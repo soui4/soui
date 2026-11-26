@@ -969,9 +969,16 @@ void SurfaceGDI::MeasureWidths(Font &font_, const char *s, int len, XYPOSITION *
 		// Map the widths given for UTF-16 characters back onto the UTF-8 input string
 		for (int ui = 0; ui < fit; ui++) {
 			unsigned int lenChar = UTF8BytesOfLead[static_cast<unsigned char>(s[i])];
+#if (WCHAR_SIZE == 2)
+			// TextWide 在 Windows 上产出 UTF-16：非 BMP 字符占两个 code unit，
+			// 这里要跳过第二个。WCHAR_SIZE==4 时（Linux/macOS，wchar_t 32 位）
+			// TextWide 产出的是 UTF-32，一个 wchar_t 就是一个完整码点；再跳一个
+			// 会让后续每个字符的位置整体错位，并在行尾非 BMP 字符处读到
+			// poses 缓冲区之外 —— 表现为选中背景只覆盖到前半行。
 			if (lenChar == 4) {	// Non-BMP
 				ui++;
 			}
+#endif
 			for (unsigned int bytePos=0; (bytePos<lenChar) && (i<len); bytePos++) {
 				positions[i++] = static_cast<XYPOSITION>(poses.buffer[ui]);
 			}
