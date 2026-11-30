@@ -9,8 +9,6 @@ SNSBEGIN
 /** Forward declaration of SHostWnd class */
 class SHostWnd;
 
-#ifdef _WIN32
-
 /** Structure to hold information for SUpdateLayeredWindowIndirect function */
 struct S_UPDATELAYEREDWINDOWINFO;
 
@@ -20,11 +18,13 @@ struct S_UPDATELAYEREDWINDOWINFO;
  */
 class SWndSurface {
   public:
+#ifdef _WIN32
     /**
      * @brief Initializes the SWndSurface functionality.
      * @return TRUE if initialization is successful, FALSE otherwise.
      */
     static BOOL Init();
+#endif /**< _WIN32 */
 
     /**
      * @brief Updates a layered window using indirect information.
@@ -34,8 +34,6 @@ class SWndSurface {
      */
     static BOOL SUpdateLayeredWindowIndirect(HWND hWnd, const S_UPDATELAYEREDWINDOWINFO *pULWInfo);
 };
-
-#endif /**< _WIN32 */
 
 /**
  * @brief Presenter class for the host window.
@@ -90,8 +88,9 @@ class SOUI_EXP SHostPresenter : public TObjRefImpl<IHostPresenter> {
      * @param pRT Pointer to the render target.
      * @param byAlpha Alpha blending value.
      * @param prcDirty Optional rectangle specifying the area to update.
+     * @return TRUE if the platform presented the layer, FALSE if the caller must fall back.
      */
-    void UpdateLayerFromRenderTarget(IRenderTarget *pRT, BYTE byAlpha, LPCRECT prcDirty = NULL);
+    BOOL UpdateLayerFromRenderTarget(IRenderTarget *pRT, BYTE byAlpha, LPCRECT prcDirty = NULL);
 };
 
 SNSEND

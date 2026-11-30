@@ -105,6 +105,87 @@ python3 -m http.server 8931 --directory demos/fun_test
 - **像素断言要成对写**：只断言"清屏后那个点是黑/白"分不清"裁剪放宽了"和"画布被整体清空"（`ctx.reset()` 就是把画布清成透明黑，读回来也是 0,0,0）。所以裁剪类用例同时在"旧裁剪内、新裁剪动作覆盖不到的地方"留一枚红色标记，要求它还在；`moving_text_after_leaked_clip_leaves_no_residue` 则要求整幅回到白色。把 `clipClearCanvas` 临时换成 `ctx.reset()` 版本重跑，这三条的"画布被清空"断言和残影用例全数失败，证明它们能挡住这种"以破坏换通过"的改法。Blt 族两条同理：单看"旧标记消失"会放过"把整块画布擦掉"的实现，必须同时要求不透明源点到达、矩形外不动。
 - 产物目录 `out.*/` 已在 `demos/fun_test/.gitignore` 里排除，不入库；`out_pt/` 之类的临时目录同理。
 
+## 分层窗口 API（UpdateLayeredWindow）的 macOS / wasm 验证
+
+`SHostPresenter::UpdateLayerFromRenderTarget` 在 Windows 与 swinx 平台共用同一段代码：非 Windows 侧
+转调 swinx 的 `UpdateLayeredWindow` / `UpdateLayeredWindowIndirect`（单份实现
+`swinx/src/layeredwindow.cpp`，cairo / CoreGraphics / Canvas2D 三个后端共用，只依赖 BitBlt /
+AlphaBlend 等 GDI 公开面）。它需要真实窗口画布，因此不在上面的无头门禁里；Linux 的行为证据来自
+下游输入法工程里的 X11 GUI 用例 `test_keymap_transparency_applies_bitmap_alpha`（不在本仓库）。
+下面补 macOS 与 wasm 两条腿。
+
+### macOS（CoreGraphics 后端）
+
+依赖：Xcode Command Line Tools，`brew install ninja pkgconf glfw3 glew`。
+
+```sh
+# 1. 构建库与桌面测试
+cmake -S . -B build-mac -G Ninja -DCMAKE_BUILD_TYPE=Debug
+cmake --build build-mac --target swinx soui4 fun_test --parallel
+
+# 2. 两个入口都进了 dylib（各应有一行 "T"；-- 缺一个就是该后端没编到定义）
+nm -gU build-mac/bin/libswinx.dylib | grep -E 'UpdateLayeredWindow(Indirect)?$'
+# 若配置了 -DSOUI_ENABLE_CORE_LIB=ON，swinx 是静态库，改用：
+# nm -g build-mac/bin/libswinx.a | grep -E 'UpdateLayeredWindow(Indirect)?$'
+
+# 3. 无头回归
+ctest --test-dir build-mac -L '^soui-headless$' --output-on-failure
+```
+
+行为检查需要登录后的桌面会话（ssh 里没有 NSApplication）：
+
+```sh
+cmake --build build-mac --target demo --parallel
+open build-mac/bin/demo.app        # 主布局 dlg_main.xml 是 translucent="1"
+```
+
+预期：窗口与桌面正常合成，拖动/改尺寸/切换透明度后没有黑底、残影或断言。CoreGraphics 后端
+的窗口画布是否真的带 alpha 取决于 cocoa 侧是否把 NSWindow 设成非不透明；本改动没有改变
+macOS 的绘制内容（只是把原来 SOUI 里的 BitBlt/AlphaBlend 搬进 swinx），所以这一条主要验证
+“链接 + 不回归”。若窗口整块不透明，按平台限制记录，不要据此改共用逻辑。
+
+`pr-core.yml` 的 `core-macos-arm64` 已经自动跑“构建 fun_test + 无头门禁”，但不会打开窗口；
+第 2 步（符号）和上面这段（透明窗口行为）仍需在 Mac 上手工确认。
+
+### wasm（Canvas2D / cairo 两个 GDI 后端）
+
+依赖：emsdk（本机验证用 6.0.13）。wasm 侧验证的是“同一份实现能编进两个 GDI 后端并保持既有
+GDI 基线”；窗口透明度的视觉合成由浏览器宿主决定，不属于该平台的验收项。
+
+```sh
+source ~/emsdk/emsdk_env.sh
+
+# 1. 两个后端分别配置（独立顶层工程，SOUI 库随 add_subdirectory 编进 wasm）
+emcmake cmake -S demos/fun_test/wasm -B build-ft-c2d -G Ninja -DCMAKE_BUILD_TYPE=Debug \
+      -DSWINX_WASM_GDI_BACKEND=canvas2d
+emcmake cmake -S demos/fun_test/wasm -B build-ft-cai -G Ninja -DCMAKE_BUILD_TYPE=Debug \
+      -DSWINX_WASM_GDI_BACKEND=cairo
+
+# 2. 编译（产物落在 demos/fun_test/out.<backend>/）
+cmake --build build-ft-c2d --target fun_test -j8
+cmake --build build-ft-cai --target fun_test -j8
+
+# 3. node 腿：证明链接、句柄/参数编组与 GDI 回归
+node demos/fun_test/wasm/run-node.js demos/fun_test/out.canvas2d/fun_test-wasm.js
+node demos/fun_test/wasm/run-node.js demos/fun_test/out.cairo/fun_test-wasm.js
+```
+
+cairo 腿应 88/88；canvas2d 腿的 `compatible_bitmap_and_pixels`、`dib_section_setpixel_updates_memory`、
+`patblt_blackness_whiteness_24bpp` 三条会失败——假 canvas 不给像素，属上面已登记的不可判定项，
+不是回归。需要判 canvas2d 的像素时按上一节起 `python3 -m http.server` 开
+`wasm/browser-runner.html?backend=out.canvas2d`。
+
+本次改动（2026-11-30，emsdk 6.0.13）实测：两个后端都编译通过
+`src/layeredwindow.cpp`，`libswinx.a` 里 `UpdateLayeredWindow` / `UpdateLayeredWindowIndirect`
+均有 `T` 定义；node 腿 cairo 88/88、canvas2d 85/88（失败的就是上述 3 条）。
+
+要在 wasm 上真正走到 `UpdateLayeredWindow`，需要把某个 SOUI wasm 演示的布局改成 `translucent="1"`
+再构建打开。浏览器宿主把多个窗口画进同一张显示画布，逐窗口“透到网页背景”不在该平台能力范围内；
+验收到“不崩、返回值正确、窗口内容按 alpha 预乘后上屏”即可。
+
+`soui-wasm-gate.yml` 目前只构建 `demos/wasm-demo` 并跑 `smoke.js`，不跑本节的 fun_test wasm 腿；
+上面的 node 命令是在 CI 之外补的编译/链接与 GDI 回归证据。
+
 ## 目录结构
 
 
