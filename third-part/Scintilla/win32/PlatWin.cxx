@@ -1,4 +1,4 @@
-// Scintilla source code edit control
+﻿// Scintilla source code edit control
 /** @file PlatWin.cxx
  ** Implementation of platform facilities on Windows.
  **/
