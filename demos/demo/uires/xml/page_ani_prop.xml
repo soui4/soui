@@ -45,7 +45,7 @@
 				<window size="-2,0" weight="1" colorBkgnd="#f5f5f5" colorBorder="#cccccc" margin="0,10,0,10" padding="10,10,10,10">
 					<text pos="5,5" colorText="#666666" font="size:12">动画演示区域 (线性布局)</text>
 					<!-- 线性布局容器 -->
-					<window name="linear_container" pos="10,30,-10,-10" layout="linearLayout" orientation="horizontal" interval="10">
+					<window name="linear_container" pos="10,30,-10,-10" layout="linearLayout" orientation="horizontal" interval="10" clipClient="1">
 						<window colorBkgnd="#ff6b6b" width="80dp" height="60dp" weight="1">
 							<text pos="5,5,-5,-5" colorText="white" align="center">静态1</text>
 						</window>
@@ -61,14 +61,12 @@
 				<!-- 控制按钮区域 -->
 				<window size="-2,-1" layout="vbox" padding="0,10,0,0">
 					<text size="-2,25" colorText="#333333" font="size:16,weight:bold">动画控制按钮:</text>
-					<window size="-2,35" layout="hbox" interval="10" margin="0,10,0,6">
-						<button name="btn_width_anim" size="130,35">宽度动画</button>
-						<button name="btn_height_anim" size="130,35">高度动画</button>
-						<button name="btn_size_anim" size="130,35">大小动画</button>
-					</window>
 					<window size="-2,35" layout="hbox" interval="10">
-						<button name="btn_weight_anim" size="130,35">权重动画</button>
-						<button name="btn_multi_anim" size="130,35">多属性动画</button>
+						<button name="btn_width_anim" size="0,35" weight="1">宽度动画</button>
+						<button name="btn_height_anim" size="0,35" weight="1">高度动画</button>
+						<button name="btn_size_anim" size="0,35" weight="1">大小动画</button>
+						<button name="btn_weight_anim" size="0,35" weight="1">权重动画</button>
+						<button name="btn_multi_anim" size="0,35" weight="1">多属性动画</button>
 					</window>
 				</window>
 			</page>
@@ -82,12 +80,10 @@
 					<window size="100,100" colorBkgnd="#ff00ff" text="right bottom" pos="0,0,8" offset="-1,-1" name="set_right_bottom"/>
 				</window>
 				<window size="-2,35" layout="hbox" interval="10">
-					<button name="btn_parallel_anim" size="150,35">并行执行</button>
-					<button name="btn_sequential_anim" size="150,35">串行执行</button>
-				</window>
-				<window size="-2,35" layout="hbox" interval="10">
-					<button name="btn_complex_anim" size="150,35">复杂依赖</button>
-					<button name="btn_set_restore" size="150,35">还原</button>
+					<button name="btn_parallel_anim" size="0,35" weight="1">并行执行</button>
+					<button name="btn_sequential_anim" size="0,35" weight="1">串行执行</button>
+					<button name="btn_complex_anim" size="0,35" weight="1">复杂依赖</button>
+					<button name="btn_set_restore" size="0,35" weight="1">还原</button>
 				</window>
 			</page>
 		</tabctrl>

@@ -116,6 +116,8 @@ UTILITIES_API XmlDoc* CreateIXmlDoc();
  * Windows reads the version from the PE resource directory. On POSIX swinx
  * serves GetFileVersionInfo*, which reads a PE file directly or the RT_VERSION
  * resource linked into the running module from a windres-compiled .rc.
+ * FreeRTOS (both the host simulator and bare metal) has no PE resources to
+ * query and always returns FALSE without touching the arguments.
  */
 BOOL UTILITIES_API PEVersion(LPCTSTR pszFileName, WORD* wMajor, WORD* wMinor, WORD* wVer3, WORD* wVer4);
 

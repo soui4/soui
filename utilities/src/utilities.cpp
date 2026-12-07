@@ -305,8 +305,12 @@ long file_length_W(const wchar_t* path) {
 // 目标是 PE 文件时解析镜像资源段，目标是本进程时读链接进来的 rc 数据。
 BOOL PEVersion(LPCTSTR pszFileName, WORD * wMajor, WORD* wMinor, WORD* wVer3, WORD* wVer4)
 {
-#if defined(FREERTOS_HOST)
-    // simulator: no PE version resources to query
+#if defined(FREERTOS_HOST) || defined(SOUI_PLATFORM_FREERTOS)
+    // FreeRTOS 的两个腿都没有可查的 PE 版本资源：模拟器（FREERTOS_HOST）
+    // 底下没有 Windows 的 VERSION.dll，裸机（SOUI_PLATFORM_FREERTOS）连
+    // swinx/src/platform/posix/version.cpp 都不参与构建。这个桩必须覆盖
+    // 两者，否则 --whole-archive 会把未使用的 PEVersion 也拉进来要求
+    // GetFileVersionInfoSizeA/GetFileVersionInfoA/VerQueryValueA 的定义。
     (void)pszFileName; (void)wMajor; (void)wMinor; (void)wVer3; (void)wVer4;
     return FALSE;
 #else
