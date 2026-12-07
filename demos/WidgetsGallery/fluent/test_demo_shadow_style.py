@@ -6,11 +6,11 @@ from pathlib import Path
 
 from PIL import Image, ImageColor
 
-REPO = Path(__file__).resolve().parents[2]
+REPO = Path(__file__).resolve().parents[3]
 DEMOS = (
     "demo", "demo2", "wxDemo", "dpidemo", "flowlayout_demo", "framelayout_demo",
     "gridctrl_demo", "hellocharts_demo", "lightbutton_demo", "mclistview_demo",
-    "propanimator_demo", "sci_demo", "wallpaper", "ipcdemo", "SoTool", "fun_test", "uieditor",
+    "propanimator_demo", "wallpaper", "ipcdemo", "SoTool", "fun_test", "uieditor",
 )
 POPUP_ONLY = {"lightbutton_demo"}
 

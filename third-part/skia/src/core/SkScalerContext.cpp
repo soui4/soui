@@ -95,8 +95,8 @@ SkScalerContext::SkScalerContext(SkTypeface* typeface, const SkDescriptor* desc)
                                      : SkMaskGamma::PreBlend())
     
     //Initialize font fallback cache
-    , fFallbackCount(0)
-    , fLastUsedFallbackCtx(NULL)
+    , fFallbackSourceId(0)
+    , fNextFallbackSourceId(1)
 {
 #ifdef DUMP_REC
     desc->assertChecksum();
@@ -113,8 +113,6 @@ SkScalerContext::SkScalerContext(SkTypeface* typeface, const SkDescriptor* desc)
         desc->findEntry(kMaskFilter_SkDescriptorTag, NULL));
 #endif
     
-    // Initialize fallback cache entries to NULL
-    memset(fFallbackFonts, 0, sizeof(fFallbackFonts));
 }
 
 SkScalerContext::~SkScalerContext() {
@@ -124,7 +122,7 @@ SkScalerContext::~SkScalerContext() {
     
     //Cleanup fallback font cache
     SkAutoMutexAcquire ac(fFallbackMutex);
-    for (int i = 0; i < fFallbackCount; ++i) {
+    for (int i = 0; i < fFallbackFonts.count(); ++i) {
         if (fFallbackFonts[i].fScalerContext) {
             SkDELETE(fFallbackFonts[i].fScalerContext);
         }
@@ -810,88 +808,187 @@ protected:
 // Font Fallback Cache Implementation
 ///////////////////////////////////////////////////////////////////////////////
 FunFontFallback SkScalerContext::s_funFontFallback = NULL;
+static SkMutex s_fontFallbackSetMutex;
+
+void SkScalerContext::SetFontFallback(FunFontFallback fun) {
+    SkAutoMutexAcquire ac(s_fontFallbackSetMutex);
+    s_funFontFallback = fun;
+}
+
+// Process-wide cache of "which typeface covers this character for this primary
+// font". SkFontMgr::matchFamilyStyleCharacter scans every installed font and is
+// the dominant cost of first paint; its answer depends only on the primary font
+// ID and the character, NOT on text size. SkGlyphCache creates one
+// SkScalerContext per font descriptor (size is part of it), so without this
+// shared cache every font size repeats the full system scan.
+struct GlobalFallbackEntry {
+    SkFontID    fPrimaryID;
+    SkUnichar   fChar;
+    SkTypeface* fFallback;   // owned: the cache holds one ref
+};
+static SkTDArray<GlobalFallbackEntry> gGlobalFallbacks;
+static SkMutex gGlobalFallbackMutex;
+static const int kMaxGlobalFallbacks = 512;
+
+static SkTypeface* queryGlobalFallback(SkFontID primaryID, SkUnichar uni) {
+    SkAutoMutexAcquire ac(gGlobalFallbackMutex);
+    for (int i = 0; i < gGlobalFallbacks.count(); ++i) {
+        const GlobalFallbackEntry& e = gGlobalFallbacks[i];
+        if (e.fPrimaryID == primaryID && e.fChar == uni) {
+            // Hand out an owned ref: a concurrent ClearFontFallbackCache()
+            // may drop the cache's ref right after we release the lock.
+            e.fFallback->ref();
+            return e.fFallback;
+        }
+    }
+    return NULL;
+}
+
+static void cacheGlobalFallback(SkFontID primaryID, SkUnichar uni, SkTypeface* fb) {
+    SkAutoMutexAcquire ac(gGlobalFallbackMutex);
+    for (int i = 0; i < gGlobalFallbacks.count(); ++i) {
+        const GlobalFallbackEntry& e = gGlobalFallbacks[i];
+        if (e.fPrimaryID == primaryID && e.fChar == uni) {
+            return;   // another thread filled it while we were scanning
+        }
+    }
+    if (gGlobalFallbacks.count() >= kMaxGlobalFallbacks) {
+        // Safe to evict: only typefaces live here. Scaler contexts are owned
+        // by SkScalerContext and keep their own refs to the typeface.
+        gGlobalFallbacks[0].fFallback->unref();
+        gGlobalFallbacks.remove(0);
+    }
+    GlobalFallbackEntry* e = gGlobalFallbacks.append();
+    e->fPrimaryID = primaryID;
+    e->fChar = uni;
+    e->fFallback = fb;
+    fb->ref();
+}
+
+static void dropGlobalFallback(SkFontID primaryID, SkUnichar uni) {
+    SkAutoMutexAcquire ac(gGlobalFallbackMutex);
+    for (int i = 0; i < gGlobalFallbacks.count(); ++i) {
+        GlobalFallbackEntry& e = gGlobalFallbacks[i];
+        if (e.fPrimaryID == primaryID && e.fChar == uni) {
+            e.fFallback->unref();
+            gGlobalFallbacks.remove(i);
+            return;
+        }
+    }
+}
+
+void SkScalerContext::ClearFontFallbackCache() {
+    SkAutoMutexAcquire ac(gGlobalFallbackMutex);
+    for (int i = 0; i < gGlobalFallbacks.count(); ++i) {
+        gGlobalFallbacks[i].fFallback->unref();
+    }
+    gGlobalFallbacks.setCount(0);
+}
+
+// The fallback context must really map this character. SkTypeface::CreateFromName
+// never returns NULL (it silently returns the default face), so a callback that
+// supplies a wrong name would otherwise occupy a cache slot forever.
+SkScalerContext* SkScalerContext::createVerifiedFallbackContext(SkTypeface* typeface,
+                                                               SkUnichar uni) {
+    size_t descSize = SkDescriptor::ComputeOverhead(1) + sizeof(Rec);
+    SkDescriptor* desc = SkDescriptor::Alloc(descSize);
+    if (!desc) {
+        typeface->unref();
+        return NULL;
+    }
+    desc->init();
+    desc->addEntry(kRec_SkDescriptorTag, sizeof(Rec), &fRec);
+    desc->computeChecksum();
+    SkScalerContext* ctx = typeface->createScalerContext(desc, true);
+    SkDescriptor::Free(desc);
+
+    if (!ctx || ctx->generateCharToGlyph(uni) == 0) {
+        SkDELETE(ctx);
+        typeface->unref();
+        return NULL;
+    }
+    ctx->fFallbackSourceId = fNextFallbackSourceId++;
+    if (fNextFallbackSourceId > 15) {
+        fNextFallbackSourceId = 1;
+    }
+    FallbackFont* slot = fFallbackFonts.append();
+    slot->fTypeface = typeface;       // takes ownership
+    slot->fScalerContext = ctx;
+    return ctx;
+}
+
 SkScalerContext* SkScalerContext::findOrCreateFallbackContext(SkUnichar uni) {
     SkAutoMutexAcquire ac(fFallbackMutex);
-    // First, try to find the char from existed fallback fonts
-    for(int i=0; i<fFallbackCount; ++i){
-        FallbackFont & context = fFallbackFonts[i];
-        if(context.fScalerContext->generateCharToGlyph(uni))
-            return context.fScalerContext;
-    }
-    // Second, try to find a fallback font that supports this character
-    SkTypeface* primaryTypeface = fTypeface.get();
-    
-    // Query system font manager for a fallback font
-    SkTypeface* fallbackTypeface = NULL;
-    if(s_funFontFallback)
-    {
-        fallbackTypeface = s_funFontFallback(primaryTypeface, uni);
-    }
-    if (!fallbackTypeface){
-        SkFontMgr* fontMgr = SkFontMgr::RefDefault();
-        if (fontMgr) {
-            SkString familyName;
-            primaryTypeface->getFamilyName(&familyName);
-            
-            SkTypeface::Style tfStyle = primaryTypeface->style();
-            int weight = (tfStyle & SkTypeface::kBold) ? SkFontStyle::kBold_Weight : SkFontStyle::kNormal_Weight;
-            SkFontStyle::Slant slant = (tfStyle & SkTypeface::kItalic) ? SkFontStyle::kItalic_Slant : SkFontStyle::kUpright_Slant;
-            SkFontStyle style(weight, SkFontStyle::kNormal_Width, slant);
-            
-#ifdef SK_FM_NEW_MATCH_FAMILY_STYLE_CHARACTER
-            fallbackTypeface = fontMgr->matchFamilyStyleCharacter(familyName.c_str(), style, NULL, 0, uni);
-#else
-            fallbackTypeface = fontMgr->matchFamilyStyleCharacter(familyName.c_str(), style, 0, uni);
-#endif
-            fontMgr->unref();
+    // First, try fonts already cached. Keep the most recently used one at the
+    // front so the common case only probes a single font.
+    const int count = fFallbackFonts.count();
+    for (int i = 0; i < count; ++i) {
+        FallbackFont& entry = fFallbackFonts[i];
+        if (entry.fScalerContext->generateCharToGlyph(uni)) {
+            if (i > 0) {
+                FallbackFont hit = entry;
+                for (int j = i; j > 0; --j) {
+                    fFallbackFonts[j] = fFallbackFonts[j - 1];
+                }
+                fFallbackFonts[0] = hit;
+            }
+            return fFallbackFonts[0].fScalerContext;
         }
     }
-    
+
+    // Second: look up the process-wide fallback typeface. The expensive system
+    // scan is size-independent, so all font descriptors share its result.
+    const SkFontID primaryID = fTypeface->uniqueID();
+    SkTypeface* fallbackTypeface = queryGlobalFallback(primaryID, uni);
+
     if (!fallbackTypeface) {
-        return NULL;  // No fallback font found
-    }    
-    // If cache is full, evict the first entry (simple LRU strategy)
-    if (fFallbackCount >= kMaxFallbackFonts) {
-        // Evict first entry
-        if (fFallbackFonts[0].fScalerContext) {
-            SkDELETE(fFallbackFonts[0].fScalerContext);
+        // Ask the business-layer callback registered by render-skia first.
+        FunFontFallback fallback = NULL;
+        {
+            SkAutoMutexAcquire acSet(s_fontFallbackSetMutex);
+            fallback = s_funFontFallback;
         }
-        if (fFallbackFonts[0].fTypeface) {
-            fFallbackFonts[0].fTypeface->unref();
+        if (fallback) {
+            fallbackTypeface = fallback(fTypeface.get(), uni);
         }
-        
-        // Shift remaining entries forward
-        for (int i = 0; i < fFallbackCount - 1; ++i) {
-            fFallbackFonts[i] = fFallbackFonts[i + 1];
+
+        // Then fall back to the system font manager (full font scan).
+        if (!fallbackTypeface) {
+            SkFontMgr* fontMgr = SkFontMgr::RefDefault();
+            if (fontMgr) {
+                SkString familyName;
+                fTypeface->getFamilyName(&familyName);
+
+                SkTypeface::Style tfStyle = fTypeface->style();
+                int weight = (tfStyle & SkTypeface::kBold) ? SkFontStyle::kBold_Weight : SkFontStyle::kNormal_Weight;
+                SkFontStyle::Slant slant = (tfStyle & SkTypeface::kItalic) ? SkFontStyle::kItalic_Slant : SkFontStyle::kUpright_Slant;
+                SkFontStyle style(weight, SkFontStyle::kNormal_Width, slant);
+
+#ifdef SK_FM_NEW_MATCH_FAMILY_STYLE_CHARACTER
+                fallbackTypeface = fontMgr->matchFamilyStyleCharacter(familyName.c_str(), style, NULL, 0, uni);
+#else
+                fallbackTypeface = fontMgr->matchFamilyStyleCharacter(familyName.c_str(), style, 0, uni);
+#endif
+                fontMgr->unref();
+            }
         }
-        fFallbackCount--;
+        if (!fallbackTypeface) {
+            return NULL;
+        }
+        // cacheGlobalFallback takes its own ref; the caller's ref is consumed
+        // by createVerifiedFallbackContext below.
+        cacheGlobalFallback(primaryID, uni, fallbackTypeface);
     }
-    
-    // Create new scaler context for the fallback font
-    // We need to get the descriptor - use the same descriptor as primary font
-    size_t descSize = SkDescriptor::ComputeOverhead(1) + sizeof(Rec);
-    SkDescriptor *desc = SkDescriptor::Alloc(descSize);
-    if (desc) {
-        desc->init();  // Initialize descriptor members before adding entries
-        desc->addEntry(kRec_SkDescriptorTag, sizeof(Rec), &fRec);
-        desc->computeChecksum();
-        
-        SkScalerContext* fallbackCtx = fallbackTypeface->createScalerContext(desc);
-        SkDescriptor::Free(desc);
-        
-        if (fallbackCtx) {
-            // Store in cache at the end
-            int newIndex = fFallbackCount++;
-            fFallbackFonts[newIndex].fTypeface = fallbackTypeface;  // Takes ownership
-            fFallbackFonts[newIndex].fScalerContext = fallbackCtx;
-            
-            return fallbackCtx;
-        }
+    // In both branches the caller owns exactly one ref here, which
+    // createVerifiedFallbackContext consumes (or releases on failure).
+
+    SkScalerContext* ctx = createVerifiedFallbackContext(fallbackTypeface, uni);
+    if (!ctx) {
+        // Selected face did not actually cover the character. Drop it so a
+        // later draw can try a different fallback instead of reusing it.
+        dropGlobalFallback(primaryID, uni);
     }
-    
-    // Failed to create context
-    fallbackTypeface->unref();
-    return NULL;
+    return ctx;
 }
 
 extern SkScalerContext* SkCreateColorScalerContext(const SkDescriptor* desc);

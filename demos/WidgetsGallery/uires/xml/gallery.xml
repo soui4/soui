@@ -808,6 +808,67 @@
                   <text text="Accent link" colorText="@color/fluent_accent" />
                 </window>
               </window>
+              <window class="gallery_card">
+                <text text="Horizontal alignment" class="section_title" />
+                <text class="meta" size="-2,36dp" multiLines="1" wordBreak="1">align sets the position of one line. distribute spreads English words (or CJK characters) across the full width.</text>
+                <window size="-2,36dp" layout="hbox" gravity="center" interval="12dp">
+                  <text text="left" class="meta" font="size:11dp" size="84dp,-1" noPrefix="1" />
+                  <text text="Left aligned" align="left" size="0,-1" weight="1" />
+                </window>
+                <window size="-2,36dp" layout="hbox" gravity="center" interval="12dp">
+                  <text text="center" class="meta" font="size:11dp" size="84dp,-1" noPrefix="1" />
+                  <text text="Center aligned" align="center" size="0,-1" weight="1" />
+                </window>
+                <window size="-2,36dp" layout="hbox" gravity="center" interval="12dp">
+                  <text text="right" class="meta" font="size:11dp" size="84dp,-1" noPrefix="1" />
+                  <text text="Right aligned" align="right" size="0,-1" weight="1" />
+                </window>
+                <window size="-2,36dp" layout="hbox" gravity="center" interval="12dp">
+                  <text text="distribute" class="meta" font="size:11dp" size="84dp,-1" noPrefix="1" />
+                  <text text="Spread this English sentence" align="distribute" size="0,-1" weight="1" />
+                </window>
+                <window size="-2,36dp" layout="hbox" gravity="center" interval="12dp">
+                  <text text="distribute / CJK" class="meta" font="size:11dp" size="84dp,-1" noPrefix="1" />
+                  <text text="中文分散对齐示例" align="distribute" size="0,-1" weight="1" />
+                </window>
+              </window>
+              <window class="gallery_card">
+                <text text="Vertical alignment" class="section_title" />
+                <text class="meta" size="-2,36dp" multiLines="1" wordBreak="1">valign positions lines inside a fixed height. distribute spreads the remaining height between lines.</text>
+                <window size="-2,-1" layout="hbox" interval="12dp">
+                  <window size="0,-1" weight="1" layout="vbox" interval="6dp">
+                    <text text="top" class="meta" font="size:11dp" noPrefix="1" />
+                    <text multiLines="1" valign="top" size="-2,96dp" font="size:14dp">First line&#10;Second line&#10;Third line</text>
+                  </window>
+                  <window size="0,-1" weight="1" layout="vbox" interval="6dp">
+                    <text text="middle" class="meta" font="size:11dp" noPrefix="1" />
+                    <text multiLines="1" valign="middle" size="-2,96dp" font="size:14dp">First line&#10;Second line&#10;Third line</text>
+                  </window>
+                  <window size="0,-1" weight="1" layout="vbox" interval="6dp">
+                    <text text="bottom" class="meta" font="size:11dp" noPrefix="1" />
+                    <text multiLines="1" valign="bottom" size="-2,96dp" font="size:14dp">First line&#10;Second line&#10;Third line</text>
+                  </window>
+                  <window size="0,-1" weight="1" layout="vbox" interval="6dp">
+                    <text text="distribute" class="meta" font="size:11dp" noPrefix="1" />
+                    <text multiLines="1" valign="distribute" size="-2,96dp" font="size:14dp">First line&#10;Second line&#10;Third line</text>
+                  </window>
+                </window>
+              </window>
+              <window class="gallery_card">
+                <text text="Distributed tab titles" class="section_title" />
+                <text class="meta" size="-2,36dp" multiLines="1" wordBreak="1">STabCtrl uses align from its own style: each title is spread across its tab.</text>
+                <gallerytabs size="-2,168dp" tabHeight="36dp" tabWidth="150dp" tabInterSize="4dp" curSel="0" tabSkin="_skin.sys.tab.page" duration="0" align="distribute">
+                  <page title="First" layout="vbox" padding="16dp,16dp,16dp,16dp" interval="8dp">
+                    <text text="First tab" class="meta" />
+                  </page>
+                  <page title="Second" layout="vbox" padding="16dp,16dp,16dp,16dp" interval="8dp">
+                    <text text="Second tab" class="meta" />
+                  </page>
+                  <page title="Third" layout="vbox" padding="16dp,16dp,16dp,16dp" interval="8dp">
+                    <text text="Third tab" class="meta" />
+                  </page>
+                </gallerytabs>
+              </window>
               <window skin="gallery_subtle" size="-2,48dp" layout="hbox" gravity="center" padding="16dp,0,16dp,0" interval="12dp">
                 <img skin="gallery_icon_info" size="20dp,20dp" msgTransparent="1" />
                 <text text="The type scale, spacing, and color tokens are shared by every specimen." class="meta" size="0,-1" weight="1" />

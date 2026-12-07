@@ -4,7 +4,7 @@ from pathlib import Path
 import shutil
 import xml.etree.ElementTree as ET
 
-DEMOS = Path(__file__).resolve().parents[1]
+DEMOS = Path(__file__).resolve().parents[2]
 
 
 def install(demo):
@@ -39,6 +39,6 @@ def install(demo):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--demo', action='append', required=True,
-                        choices=('gridctrl_demo', 'sci_demo'))
+                        choices=('gridctrl_demo',))
     for selected in parser.parse_args().demo:
         install(selected)

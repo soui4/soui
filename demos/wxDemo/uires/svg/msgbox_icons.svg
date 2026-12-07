@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="40" viewBox="0 0 200 40">
+<!-- 消息框类型图标：横向 5 帧，每帧 40x40，对应 SImageWnd 的 iconIndex 0..4。
+     帧映射由 SMessageBoxImpl::OnSetIcon 硬编码，顺序不可调整：
+       0 = MB_USERICON(中性) / 1 = MB_ICONWARNING / 2 = MB_ICONINFORMATION
+       3 = MB_ICONSTOP / 4 = MB_ICONQUESTION
+     造型统一为"实心圆 + 白色符号"：符号全部用 path/rect 画，不依赖字体，
+     否则 CoreText 在栅格化 SVG 时没有字形回退，符号会变成空白。 -->
+<!-- 0 中性 -->
+<g transform="translate(0,0)">
+  <circle cx="20" cy="20" r="17" fill="#8E8E8E"/>
+  <circle cx="20" cy="13.2" r="2" fill="#FFFFFF"/>
+  <rect x="18.2" y="18" width="3.6" height="10" rx="1.8" fill="#FFFFFF"/>
+</g>
+<!-- 1 警示（琥珀） -->
+<g transform="translate(40,0)">
+  <circle cx="20" cy="20" r="17" fill="#FFB020"/>
+  <rect x="18.2" y="11.5" width="3.6" height="11" rx="1.8" fill="#FFFFFF"/>
+  <circle cx="20" cy="26.6" r="2" fill="#FFFFFF"/>
+</g>
+<!-- 2 信息（品牌绿） -->
+<g transform="translate(80,0)">
+  <circle cx="20" cy="20" r="17" fill="#07C160"/>
+  <circle cx="20" cy="13.2" r="2" fill="#FFFFFF"/>
+  <rect x="18.2" y="18" width="3.6" height="10" rx="1.8" fill="#FFFFFF"/>
+</g>
+<!-- 3 错误（红） -->
+<g transform="translate(120,0)">
+  <circle cx="20" cy="20" r="17" fill="#FA5151"/>
+  <path d="M15 15L25 25M25 15L15 25" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"/>
+</g>
+<!-- 4 询问（蓝） -->
+<g transform="translate(160,0)">
+  <circle cx="20" cy="20" r="17" fill="#2E7CF6"/>
+  <path d="M15.6 16.4a4.4 4.4 0 1 1 5.8 4.2c-1 .4-1.4 1.1-1.4 2.1v.5"
+        fill="none" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round"/>
+  <circle cx="20" cy="27" r="2" fill="#FFFFFF"/>
+</g>
+</svg>

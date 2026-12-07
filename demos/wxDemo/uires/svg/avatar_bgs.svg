@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="40" viewBox="0 0 320 40">
+<!-- 8 avatar backgrounds, 40x40 per state. 纯色圆底：姓名首字母由控件叠加，
+     皮肤里不再画人像剪影，避免文字和剪影叠成两层。 -->
+<g transform="translate(0,0)"><circle cx="20" cy="20" r="20" fill="#5B8FF9"/></g>
+<g transform="translate(40,0)"><circle cx="20" cy="20" r="20" fill="#61DDAA"/></g>
+<g transform="translate(80,0)"><circle cx="20" cy="20" r="20" fill="#65789B"/></g>
+<g transform="translate(120,0)"><circle cx="20" cy="20" r="20" fill="#F6BD16"/></g>
+<g transform="translate(160,0)"><circle cx="20" cy="20" r="20" fill="#7262FD"/></g>
+<g transform="translate(200,0)"><circle cx="20" cy="20" r="20" fill="#78D3F8"/></g>
+<g transform="translate(240,0)"><circle cx="20" cy="20" r="20" fill="#9661BC"/></g>
+<g transform="translate(280,0)"><circle cx="20" cy="20" r="20" fill="#F08BB4"/></g>
+</svg>

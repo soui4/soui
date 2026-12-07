@@ -63,12 +63,12 @@ from typing import Any
 
 from PIL import Image, ImageChops, ImageStat
 
-REPO = Path(__file__).resolve().parents[2]
+REPO = Path(__file__).resolve().parents[3]
 OUTPUT = REPO / "output" / "remaining-fluent"
 DEMOS = (
     "demo", "demo2", "wxDemo", "flowlayout_demo", "framelayout_demo",
     "gridctrl_demo", "hellocharts_demo", "lightbutton_demo", "mclistview_demo",
-    "propanimator_demo", "sci_demo", "wallpaper", "ipc_client", "ipc_server",
+    "propanimator_demo", "wallpaper", "ipc_client", "ipc_server",
     "SoTool", "uieditor", "fun_test",
 )
 PROMPTS = {"select a render", "msgbox"}

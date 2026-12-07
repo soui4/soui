@@ -10,7 +10,7 @@
   rotate_x/y/z/fmw_test/svg_test 等被源码引用,不可改动。
 -->
 <tabctrl pos="0,0,-0,-0" colorBkgnd="@color/clr_page_bg" colorText="@color/clr_text" colorTextHover="@color/clr_title" colorTextPush="@color/clr_primary" font="face:微软雅黑,size:13" fontPush="bold:1" focusable="0" tabAlign="left" tabSkin="skin_tab_nav" tabInterSize="4" tabPos="8" tabWidth="200" tabHeight="40" iconSkin="svg_tab_misc" icon-x="18" icon-y="12" text-x="42" drawFocusRect="0">
-    <page title="drag drop" iconIndex="1" layout="vbox" padding="20,16,20,18">
+    <page title="drag drop" iconIndex="0" layout="vbox" padding="20,16,20,18">
       <!-- 页头 -->
       <text text="拖放" font="face:微软雅黑,size:22,bold:1" colorText="@color/clr_title"/>
       <text text="将文件拖入下方编辑框，观察 enableDragdrop 的接收效果" extend_top="6" font="face:微软雅黑,size:12" colorText="@color/clr_text"/>
@@ -24,18 +24,18 @@
         </window>
       </window>
     </page>
-    <page title="animation" iconIndex="2" font="adding:10" clipClient="1">
+    <page title="animation" iconIndex="1" font="adding:10" clipClient="1">
       <text pos="|0,|0" offset="-0.5,-0.5" colorText="@color/clr_text_sub">动画效果只在Vista及以上版本的操作系统能够演示</text>
       <!--注意在uianimationwnd元素中指定bkgndBlend为0还是1对性能影响-->
       <uianimationwnd pos="0,0,-0,-0" icon="skin_small_icons" aniMode="imgx:png_animode"  colorBkgnd="@color/clr_divider" bkgndBlend="0"/>
       <text pos="|0,20" offset="-0.5,0" colorText="@color/clr_title">SOUI动画演示</text>
     </page>
 
-    <page title="iectrl" iconIndex="3">
+    <page title="iectrl" iconIndex="2">
       <text pos="|0,|0" offset="-0.5,-0.5" colorText="@color/clr_text_sub">IE CTRL需要窗口句柄，在半透明宿主上不能正常显示</text>
       <iectrl pos="0,0,-0,-0" url="http://www.baidu.com"/>
     </page>
-    <page title="create window" iconIndex="4" layout="vbox" padding="20,16,20,18">
+    <page title="create window" iconIndex="3" layout="vbox" padding="20,16,20,18">
       <!-- 页头 -->
       <text text="动态创建窗口" font="face:微软雅黑,size:22,bold:1" colorText="@color/clr_title"/>
       <text text="从 XML 字符串 / 文件创建窗口树，上面输入 XML，下面预览结果" extend_top="6" font="face:微软雅黑,size:12" colorText="@color/clr_text"/>
@@ -54,14 +54,14 @@
         <window name="wnd_container" size="-2,0" weight="1" skin="svg_container_bg"/>
       </window>
     </page>
-    <page title="apple dock" iconIndex="5">
+    <page title="apple dock" iconIndex="4">
       <deskdock pos="0,0,-0,-0" skin="skin_dock_bg"  skin1="skin_png_icon_1" skin2="skin_png_icon_2" skin3="skin_png_icon_3" skin4="skin_png_icon_4"
  skin5="skin_png_icon_5" skin6="skin_png_icon_6" skin7="skin_png_icon_7" skin8="skin_png_icon_8" skin9="skin_png_icon_9" skin10="skin_png_icon_10" >
 
         <text pos="|0,|0" offset="-0.5,-0.5" font="face:黑体,bold:2,adding:20" colorText="#ff000066">多点桌面 dock演示 </text>
       </deskdock>
     </page>
-    <page title="SetWindowRgn" iconIndex="6">
+    <page title="SetWindowRgn" iconIndex="5">
       <scrollview pos="0,0,-0,-0" viewSize="-1,-1" sbSkin="skin_scrollbar" sbWid="6" sbArrowSize="0">
         <!--viewSize 根据子窗口内容自动计算-->
         <window name="wnd_rgn" pos="100,100,@100,@50" offset="-0.5,-0.5" colorBkgnd="#ff000088" cursor="hand" class="cls_border">Region</window>
@@ -70,7 +70,7 @@
         <img pos="0,[0" skin="skin_bkgnd"/>
       </scrollview>
     </page>
-    <page title="transform" iconIndex="7" layout="vbox" padding="20,16,20,18">
+    <page title="transform" iconIndex="6" layout="vbox" padding="20,16,20,18">
       <!-- 页头 -->
       <text text="矩阵变换" font="face:微软雅黑,size:22,bold:1" colorText="@color/clr_title"/>
       <text text="2D 矩阵（rotate/scale/skew/translate）、3D 旋转与表盘时钟" extend_top="6" font="face:微软雅黑,size:12" colorText="@color/clr_text"/>
@@ -106,7 +106,7 @@
       </tabctrl>
 
     </page>
-    <page title="free move" iconIndex="8" clipClient="1">
+    <page title="free move" iconIndex="7" clipClient="1">
       <text pos="20,16" text="自由窗口 free move" font="face:微软雅黑,size:22,bold:1" colorText="@color/clr_title"/>
       <text pos="20,50" text="拖动标题栏移动窗口，拉伸边缘缩放，靠近边缘自动磁吸" font="face:微软雅黑,size:12" colorText="@color/clr_text"/>
       <!-- margin 收窄到 4px:原来的 5px 非客户区会露出一圈明显浅灰边框;标题条 24 高、白底带 1px 底线,
@@ -115,7 +115,7 @@
         <text pos="|0,|0" offset="-0.5,-0.5" multilines="1" font="face:微软雅黑,size:12" colorText="@color/clr_text">drag and resize\n the host to see\n what will happen.</text>
       </freeMoveWindow>
     </page>
-  <page title="svg" iconIndex="9">
+  <page title="svg" iconIndex="8">
     <tabctrl tabHeight="36" size="-2,-2" extend_top="16" tabSkin="skin_tab_nav_top" tabInterSize="4" tabWidth="110" focusable="0" font="face:微软雅黑,size:13" colorText="@color/clr_text" colorTextHover="@color/clr_title" colorTextPush="@color/clr_primary" fontPush="bold:1" drawFocusRect="0">
       <page title="tiger">
         <img name="svg_test" pos="|0,|0" offset="-0.5,-0.5" skin="svg_tiger"/>
@@ -131,7 +131,7 @@
       </page>
     </tabctrl>
   </page>
-  <page title="webp" iconIndex="10" layout="vbox" padding="20,16,20,18">
+  <page title="webp" iconIndex="9" layout="vbox" padding="20,16,20,18">
     <!-- 页头 -->
     <text text="WebP 解码(基于 stb / libwebp)" font="face:微软雅黑,size:22,bold:1" colorText="@color/clr_title"/>
     <text text="有损 VP8 / 无损 VP8L / 透明 ALPH 三种 webp 素材经 imgdecoder-stb 解码显示" extend_top="6" font="face:微软雅黑,size:12" colorText="@color/clr_text"/>

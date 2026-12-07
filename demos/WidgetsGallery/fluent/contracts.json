@@ -11,7 +11,6 @@
     "lightbutton_demo",
     "mclistview_demo",
     "propanimator_demo",
-    "sci_demo",
     "wallpaper",
     "ipcdemo"
   ],
@@ -4692,34 +4691,6 @@
         ]
       ]
     },
-    "demos/sci_demo/uires/layout/sci.demo.xml": {
-      "size": {
-        "width": "760",
-        "height": "480"
-      },
-      "root_content_size": {},
-      "pages": 0,
-      "named": [
-        [
-          "SOUI",
-          "sci_demo",
-          "",
-          1
-        ],
-        [
-          "imgbtn",
-          "",
-          "IDCANCEL",
-          1
-        ],
-        [
-          "scintilla",
-          "sci_editor",
-          "",
-          1
-        ]
-      ]
-    },
     "demos/wallpaper/uires/xml/dlg_main.xml": {
       "size": {
         "width": "600",
@@ -5137,7 +5108,6 @@
     "lightbutton_demo": "px",
     "mclistview_demo": "dp",
     "propanimator_demo": "px",
-    "sci_demo": "dp",
     "wallpaper": "px",
     "ipcdemo": "px"
   }

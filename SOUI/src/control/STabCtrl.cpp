@@ -1,5 +1,6 @@
 ﻿#include "souistd.h"
 #include "control/STabCtrl.h"
+#include "control/SCmnCtrl.h"
 #include "animation/SInterpolatorImpl.h"
 
 SNSBEGIN
@@ -1041,33 +1042,61 @@ void STabCtrl::DrawItem(IRenderTarget *pRT, const CRect &rcItem, int iItem, DWOR
         m_pSkinIcon->DrawByIndex(pRT, rcIcon, iIcon);
     }
 
-    if (m_ptText[0].toPixelSize(GetScale()) > 0 && m_ptText[1].toPixelSize(GetScale()) > 0)
+    LPCTSTR pszTitle = GetItem(iItem)->GetTitle();
+    int nTextX = m_ptText[0].toPixelSize(GetScale());
+    int nTextY = m_ptText[1].toPixelSize(GetScale());
+    // 横排按 align=distribute 分字距；竖排按 valign=distribute 分字距。
+    BOOL bDistribute = (m_txtDir == Text_Horz) ? m_style.IsTextDistributedX() : m_style.IsTextDistributedY();
+    BOOL bDistHandled = FALSE;
+
+    if (nTextX > 0 && nTextY > 0)
     { // Draw text starting from the specified position
-        if (m_txtDir == Text_Horz)
-            pRT->TextOut(rcItem.left + m_ptText[0].toPixelSize(GetScale()), rcItem.top + m_ptText[1].toPixelSize(GetScale()), GetItem(iItem)->GetTitle(), -1);
-        else
-            TextOutV(pRT, rcItem.left + m_ptText[0].toPixelSize(GetScale()), rcItem.top + m_ptText[1].toPixelSize(GetScale()), GetItem(iItem)->GetTitle());
+        if (bDistribute)
+        {
+            CRect rcDist(nTextX + rcItem.left, nTextY + rcItem.top, rcItem.right, rcItem.bottom);
+            if (m_txtDir == Text_Horz)
+                bDistHandled = SStatic::DrawDistributedText(pRT, pszTitle, -1, &rcDist, m_style.GetTextAlign());
+            else
+                bDistHandled = SStatic::DrawDistributedTextV(pRT, pszTitle, -1, &rcDist);
+        }
+        if (!bDistHandled)
+        {
+            if (m_txtDir == Text_Horz)
+                pRT->TextOut(nTextX + rcItem.left, nTextY + rcItem.top, pszTitle, -1);
+            else
+                TextOutV(pRT, nTextX + rcItem.left, nTextY + rcItem.top, pszTitle);
+        }
     }
     else
     {
         CRect rcText = rcItem;
         UINT alignStyle = m_style.GetTextAlign();
         UINT align = alignStyle;
-        if (m_ptText[0].toPixelSize(GetScale()) < 0 && m_ptText[1].toPixelSize(GetScale()) > 0)
+        if (nTextX < 0 && nTextY > 0)
         { // Y offset specified, X centered
-            rcText.top += m_ptText[1].toPixelSize(GetScale());
+            rcText.top += nTextY;
             align = alignStyle & (DT_CENTER | DT_RIGHT | DT_SINGLELINE | DT_END_ELLIPSIS);
         }
-        else if (m_ptText[0].toPixelSize(GetScale()) > 0 && m_ptText[1].toPixelSize(GetScale()) < 0)
+        else if (nTextX > 0 && nTextY < 0)
         { // X offset specified, Y centered
-            rcText.left += m_ptText[0].toPixelSize(GetScale());
+            rcText.left += nTextX;
             align = alignStyle & (DT_VCENTER | DT_BOTTOM | DT_SINGLELINE | DT_END_ELLIPSIS);
         }
 
-        if (m_txtDir == Text_Horz)
-            pRT->DrawText(GetItem(iItem)->GetTitle(), -1, &rcText, align);
-        else
-            DrawTextV(pRT, rcText, GetItem(iItem)->GetTitle());
+        if (bDistribute)
+        {
+            if (m_txtDir == Text_Horz)
+                bDistHandled = SStatic::DrawDistributedText(pRT, pszTitle, -1, &rcText, align);
+            else
+                bDistHandled = SStatic::DrawDistributedTextV(pRT, pszTitle, -1, &rcText);
+        }
+        if (!bDistHandled)
+        {
+            if (m_txtDir == Text_Horz)
+                pRT->DrawText(pszTitle, -1, &rcText, align);
+            else
+                DrawTextV(pRT, rcText, pszTitle);
+        }
     }
 
     // Restore font and color

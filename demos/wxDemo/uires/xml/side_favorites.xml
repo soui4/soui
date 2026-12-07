@@ -1,0 +1,37 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<include>
+  <window pos="0,0,-0,-0" colorBkgnd="@color/side_bg">
+    <edit name="edit_favorite_search"
+          pos="12,10,-14,@32"
+          colorBkgnd="#FFFFFF"
+          align="left" valign="center"
+          inset="30,0,8,0"
+          notifyChange="1"
+          font="face:PingFang SC,size:13"
+          colorText="@color/text_primary"
+          cueColor="@color/text_tertiary"
+          cueText="@string/search_cue"
+          autoWordSel="0"/>
+    <img name="img_favorite_search" skin="skin_search" pos="20,18,@16,@16"/>
+
+    <listview name="lv_favorites"
+              pos="0,52,-0,-0"
+              headHeight="0"
+              focuable="0"
+              sbWid="6" sbSkin="_skin.sys.scrollbar"
+              colorBkgnd="@color/side_bg">
+      <template itemHeight="64" colorHover="@color/side_hover" colorSelected="@color/side_selected" trackMouseEvent="1">
+        <img name="item_icon" skin="skin_favorite_icon" pos="12,16,@32,@32"/>
+        <text name="item_title" pos="54,10,-12,@24" align="left" valign="middle" dotted="1"
+              colorText="@color/text_primary" font="face:PingFang SC,size:13"/>
+        <text name="item_source" pos="54,34,-12,@20" align="left" valign="middle" dotted="1"
+              colorText="@color/text_secondary" font="face:PingFang SC,size:11"/>
+      </template>
+    </listview>
+
+    <window name="favorite_list_empty" pos="0,52,-0,-0" show="0">
+      <text pos="0,0,-0,-0" align="center" valign="middle"
+            colorText="@color/text_tertiary" font="face:PingFang SC,size:12">没有找到相关收藏</text>
+    </window>
+  </window>
+</include>

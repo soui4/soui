@@ -26,6 +26,8 @@
 *               MainDlg_Skin.cpp   换肤演示
 *               MainDlg_Animation.cpp 窗口动画/托盘演示
 *               MainDlg_Misc.cpp   其余零散演示(菜单/消息框/矩阵变换等)
+*               MainDlg_LightButton.cpp 发光按钮页(基础控件分区,内嵌页面)
+*               MainDlg_PropAnimator.cpp 布局属性动画页(动画分区,内嵌页面)
 */
 
 #pragma once
@@ -36,6 +38,8 @@
 #include <helper/SDpiHelper.hpp>
 #include "trayicon/SShellTray.h"
 #include <SEdit2.h>
+#include <SLightButton.h>
+#include <valueAnimator/SAnimatorSet.h>
 
 extern UINT g_dwSkinChangeMessage;
 
@@ -79,6 +83,7 @@ public:
      */
     CMainDlg() : SHostWnd(UIRES.LAYOUT.maindlg),m_bLayoutInited(FALSE)
                  ,m_pMainTab(NULL),m_pContentsTab(NULL),m_pNavTitle(NULL)
+                 ,m_pLightButton(NULL),m_pPropAnimTarget(NULL)
     {
     }
 
@@ -207,6 +212,24 @@ protected:
 	void OnSpeedDec();                          //速度表减速
 	void OnSpeedInc();                          //速度表加速
 
+	//发光按钮页演示(基础控件分区「发光按钮」页,MainDlg_LightButton.cpp)
+	void InitLightButtonDemo();                 //设置 6 个按钮的初始预设效果
+	void OnLightButtonClick(IEvtArgs *e);       //点击按钮:选中为后续操作的目标
+	void OnLightButtonCmd(IEvtArgs *e);         //颜色/效果按钮统一分派
+
+	//布局属性动画页演示(动画分区「布局动画」页,MainDlg_PropAnimator.cpp)
+	void OnAnchorAnimation();                   //锚点位置动画
+	void OnPropWidthAnim();                     //宽度动画
+	void OnPropHeightAnim();                    //高度动画
+	void OnPropSizeAnim();                      //宽高同时变化
+	void OnPropWeightAnim();                    //权重动画
+	void OnPropMultiAnim();                     //多属性关键帧动画
+	void OnPropSetParallel();                   //AnimatorSet 并行
+	void OnPropSetSequential();                 //AnimatorSet 串行
+	void OnPropSetComplex();                    //AnimatorSet 复杂依赖
+	void OnPropSetRestore();                    //还原动画集窗口位置
+	SWindow * GetPropAnimTarget();              //懒查找动画目标窗口 animation_target
+
     //换肤演示(MainDlg_Skin.cpp)
 	bool LoadSkin();
 	HRESULT OnSkinChangeMessage(UINT uMsg, WPARAM wParam, LPARAM lParam, BOOL bHandled);
@@ -300,6 +323,38 @@ protected:
 		EVENT_NAME_HANDLER(L"ctrl_hk1",EventGetCaret::EventID,OnGetCaret)
 		EVENT_NAME_COMMAND(L"btn_speed_dec", OnSpeedDec)
 		EVENT_NAME_COMMAND(L"btn_speed_inc", OnSpeedInc)
+		//发光按钮页:点击按钮选中,面板按钮按名字分派到对应效果
+		EVENT_NAME_HANDLER(L"lightbutton1",EventCmd::EventID,OnLightButtonClick)
+		EVENT_NAME_HANDLER(L"lightbutton2",EventCmd::EventID,OnLightButtonClick)
+		EVENT_NAME_HANDLER(L"lightbutton3",EventCmd::EventID,OnLightButtonClick)
+		EVENT_NAME_HANDLER(L"lightbutton4",EventCmd::EventID,OnLightButtonClick)
+		EVENT_NAME_HANDLER(L"lightbutton5",EventCmd::EventID,OnLightButtonClick)
+		EVENT_NAME_HANDLER(L"lightbutton6",EventCmd::EventID,OnLightButtonClick)
+		EVENT_NAME_HANDLER(L"btn_green",EventCmd::EventID,OnLightButtonCmd)
+		EVENT_NAME_HANDLER(L"btn_red",EventCmd::EventID,OnLightButtonCmd)
+		EVENT_NAME_HANDLER(L"btn_yellow",EventCmd::EventID,OnLightButtonCmd)
+		EVENT_NAME_HANDLER(L"btn_blue",EventCmd::EventID,OnLightButtonCmd)
+		EVENT_NAME_HANDLER(L"btn_black",EventCmd::EventID,OnLightButtonCmd)
+		EVENT_NAME_HANDLER(L"btn_gray",EventCmd::EventID,OnLightButtonCmd)
+		EVENT_NAME_HANDLER(L"btn_light_blue",EventCmd::EventID,OnLightButtonCmd)
+		EVENT_NAME_HANDLER(L"btn_light_red",EventCmd::EventID,OnLightButtonCmd)
+		EVENT_NAME_HANDLER(L"btn_light_green",EventCmd::EventID,OnLightButtonCmd)
+		EVENT_NAME_HANDLER(L"btn_start_alarm",EventCmd::EventID,OnLightButtonCmd)
+		EVENT_NAME_HANDLER(L"btn_stop_alarm",EventCmd::EventID,OnLightButtonCmd)
+		EVENT_NAME_HANDLER(L"btn_toggle_rect",EventCmd::EventID,OnLightButtonCmd)
+		EVENT_NAME_HANDLER(L"btn_toggle_overlay",EventCmd::EventID,OnLightButtonCmd)
+
+		//布局属性动画页
+		EVENT_NAME_COMMAND(L"btn_ani", OnAnchorAnimation)
+		EVENT_NAME_COMMAND(L"btn_width_anim", OnPropWidthAnim)
+		EVENT_NAME_COMMAND(L"btn_height_anim", OnPropHeightAnim)
+		EVENT_NAME_COMMAND(L"btn_size_anim", OnPropSizeAnim)
+		EVENT_NAME_COMMAND(L"btn_weight_anim", OnPropWeightAnim)
+		EVENT_NAME_COMMAND(L"btn_multi_anim", OnPropMultiAnim)
+		EVENT_NAME_COMMAND(L"btn_parallel_anim", OnPropSetParallel)
+		EVENT_NAME_COMMAND(L"btn_sequential_anim", OnPropSetSequential)
+		EVENT_NAME_COMMAND(L"btn_complex_anim", OnPropSetComplex)
+		EVENT_NAME_COMMAND(L"btn_set_restore", OnPropSetRestore)
 
 		//宫格首页导航:卡片点击统一进入 OnNavCard,返回按钮进入 OnNavBack
 		EVENT_NAME_HANDLER(L"card_ctrls",EventCmd::EventID,OnNavCard)
@@ -349,5 +404,14 @@ private:
 	STabCtrl *  m_pMainTab;     /**<主页面容器 tab_main:0=home 宫格首页,1=contents */
 	STabCtrl *  m_pContentsTab; /**<分区页容器 tab_contents,位于 contents 页内 */
 	SWindow *   m_pNavTitle;    /**<导航栏页面标题 txt_nav_title */
+
+	//发光按钮页演示(MainDlg_LightButton.cpp)
+	SLightButton * m_pLightButton;  /**<当前选中的发光按钮,面板按钮作用于它 */
+
+	//布局属性动画页演示(MainDlg_PropAnimator.cpp)
+	SWindow *   m_pPropAnimTarget;                  /**<动画目标窗口 animation_target(懒查找) */
+	SAutoRefPtr<IValueAnimator> m_propAnimator1;    /**<锚点动画 1:持有引用以便下次点击时 end() */
+	SAutoRefPtr<IValueAnimator> m_propAnimator2;    /**<锚点动画 2 */
+	SAutoRefPtr<SAnimatorSet>   m_propAnimatorSet;  /**<AnimatorSet 演示持有的动画集 */
 
 };

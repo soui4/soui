@@ -59,7 +59,7 @@ file(GLOB SOUI_TEST_INTEG_SRC CONFIGURE_DEPENDS ${SOUI_FUN_TEST_DIR}/test_integr
 file(GLOB SOUI_TEST_E2E_SRC   CONFIGURE_DEPENDS ${SOUI_FUN_TEST_DIR}/test_e2e_*.cpp)
 file(GLOB SOUI_TEST_GUI_SRC   CONFIGURE_DEPENDS ${SOUI_FUN_TEST_DIR}/test_gui_*.cpp)
 file(GLOB SOUI_TEST_UITEST_SRC CONFIGURE_DEPENDS ${SOUI_FUN_TEST_DIR}/test_soui_uitest_*.cpp)
-
+file(GLOB SOUI_TEST_RC_SRC CONFIGURE_DEPENDS ${SOUI_FUN_TEST_DIR}/*.rc)
 # 交互式演示用例：窗口打开后等待人工点击/关闭，程序无法自行判定结束点，因此单独成组
 # 且默认不注册 —— 否则一次裸 `ctest` 会永远挂在这里。
 set(SOUI_TEST_INTERACTIVE_SRC
@@ -83,7 +83,17 @@ list(REMOVE_ITEM SOUI_TEST_UNIT_SRC
 # 3. 可执行文件
 # ---------------------------------------------------------------------------
 # 全部用例编进同一个 exe；分层只影响 CTest 注册，不影响编译产物。
-add_executable(fun_test ${CURRENT_HEADERS} ${FUN_TEST_SRC})
+add_executable(fun_test ${CURRENT_HEADERS} ${FUN_TEST_SRC} ${SOUI_TEST_RC_SRC})
+# ---------------------------------------------------------------------------
+# 6.5 版本资源集成用例
+# ---------------------------------------------------------------------------
+# POSIX 上把带 VERSIONINFO 的 .rc 经 windres 编成 COFF 数据链进 fun_test，用来验证
+# GetFileVersionInfo* 能从 rc 数据（而不是 PE 资源段）里取版本。windres 工具链
+# 不可用时 target_compile_resources 会直接返回，此时用例跳过，不影响门禁。
+target_compile_resources(fun_test ${SOUI_TEST_RC_SRC})
+if(ENABLE_RESOURCES_BUILD)
+    target_compile_definitions(fun_test PRIVATE SOUI_FUN_TEST_HAS_RC_VERSION=1)
+endif()
 
 # 头文件搜索路径。原先写成 include_directories(... PRIVATE ... PUBLIC ...)，但
 # include_directories() 并不接受 PRIVATE/PUBLIC，这两个词会被当成相对目录名解析，
@@ -248,6 +258,7 @@ endif()
 if(SOUI_ENABLE_COM_LIB)
     target_link_libraries(fun_test ${COM_LIBS} ${COM_DEP_LIBS})
 endif()
+
 
 set_target_properties(fun_test PROPERTIES
     FOLDER demos

@@ -991,6 +991,12 @@ class SOUI_EXP SWindow
     STDMETHOD_(void, Move2)(THIS_ int x, int y, int cx DEF_VAL(-1), int cy DEF_VAL(-1)) OVERRIDE;
 
     /**
+     * @brief Translates this window **and its whole subtree** by (dx, dy),
+     *        without running layout. See IWindow::OffsetWindow.
+     */
+    STDMETHOD_(void, OffsetWindow)(THIS_ int dx, int dy) OVERRIDE;
+
+    /**
      * @brief Retrieves the window text.
      * @param pBuf Buffer to receive the window text.
      * @param nBufLen Length of the buffer.

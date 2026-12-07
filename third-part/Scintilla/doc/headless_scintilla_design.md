@@ -350,12 +350,12 @@ listbox 弹出方案**。引擎对自动完成的所有逻辑（候选加载、�
 
 - **headless 下 IME 组合态光标未主动驱动**：无原生 IME 组合窗口，组合期间光标闪烁未由属主驱动。
 - 无窗口核心 E2E 只验证"资源 → 控件树 → 状态"，不含画面像素/鼠标输入/窗口事件派发；
-  字体/行号 margin、自动完成下拉框、鼠标滚轮、滚动条拖动等仍需在 `sci_demo` 中人工核对。
+  字体/行号 margin、自动完成下拉框、鼠标滚轮、滚动条拖动等仍需在 demo 的「基础控件 → 编辑器及热键 → 代码编辑器」页中人工核对。
 - `MainHWND()` 占用 `0x1` 占位值依赖"不改动即安全"的约定；若未来引擎对 window handle 有更严格要求需重审。
 
 ## 5. 构建与验证
 
-- 改动后构建受影响目标：`cmake --build build --target Scintilla ExtendCtrls sci_demo fun_test --parallel`。
+- 改动后构建受影响目标：`cmake --build build --target Scintilla ExtendCtrls demo fun_test --parallel`。
 - 无头门禁：构建 `fun_test` 后运行
   `ctest --test-dir build -L '^soui-headless$' --output-on-failure`（三层：单元/集成/无窗口核心 E2E）。
-- 光标闪烁/黑线、鼠标滚轮、滚动条拖动等 GUI 行为需在 `sci_demo` 中人工核对。
+- 光标闪烁/黑线、鼠标滚轮、滚动条拖动等 GUI 行为需在 demo 的「基础控件 → 编辑器及热键 → 代码编辑器」页中人工核对。

@@ -1,4 +1,4 @@
-#include "souistd.h"
+﻿#include "souistd.h"
 #include "control/STileView.h"
 
 SNSBEGIN
@@ -243,7 +243,7 @@ BOOL STileView::OnScroll(BOOL bVertical, UINT uCode, int nPos)
     int nNewPos = m_siVer.nPos;
     if (nOldPos != nNewPos)
     {
-        UpdateVisibleItems();
+        UpdateVisibleItems2(TRUE);
 
         // Accelerate UI refresh during scrolling
         if (uCode == SB_THUMBTRACK)
@@ -256,6 +256,11 @@ BOOL STileView::OnScroll(BOOL bVertical, UINT uCode, int nPos)
 }
 
 void STileView::UpdateVisibleItems()
+{
+    UpdateVisibleItems2(FALSE);
+}
+
+void STileView::UpdateVisibleItems2(BOOL bFastReuse)
 {
     if (!m_adapter || !GetContainer())
         return;
@@ -291,6 +296,7 @@ void STileView::UpdateVisibleItems()
 
             ItemInfo ii = { NULL, -1 };
             ii.nType = m_adapter->getItemViewType(iNewLastVisible, dwState);
+            BOOL bKeepAsIs = FALSE;
             if (iNewLastVisible >= iOldFirstVisible && iNewLastVisible < iOldLastVisible)
             {
                 // use the old visible item
@@ -300,7 +306,27 @@ void STileView::UpdateVisibleItems()
                 {
                     ii = pItemInfos[iItem];
                     pItemInfos[iItem].pItem = NULL; // Mark this row as reused
+                    // 同一数据位置 + 同一视图类型 + 相同 hover/check 状态：
+                    // 位置只由 Item2Position/GetItemRect 随滚动偏移计算，
+                    // 复用时无需重新绑定数据、测量或布局。
+                    const DWORD dwStateMask = WndState_Hover | WndState_Check;
+                    if (bFastReuse && (ii.pItem->GetState() & dwStateMask) == (dwState & dwStateMask))
+                        bKeepAsIs = TRUE;
                 }
+            }
+            if (bKeepAsIs)
+            {
+                ii.pItem->SetVisible(TRUE);
+                if (dwState & WndState_Hover)
+                    m_pHoverItem = ii.pItem;
+                m_lstItems.AddTail(ii);
+                if (m_tvItemLocator->IsLastInRow(iNewLastVisible))
+                {
+                    CRect rcKeep = m_tvItemLocator->GetItemRect(iNewLastVisible);
+                    pos += rcKeep.Height() + m_tvItemLocator->GetMarginSize();
+                }
+                iNewLastVisible++;
+                continue;
             }
             BOOL bNewItem = FALSE;
             if (!ii.pItem)

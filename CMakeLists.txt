@@ -16,7 +16,9 @@ endforeach()
 
 message(STATUS "SOUI_VER: ${SOUI_VER1}.${SOUI_VER2}.${SOUI_VER3}.${SOUI_VER4}")
 message(STATUS "install prefix=${CMAKE_INSTALL_PREFIX}")
-set(CMAKE_CONFIGURATION_TYPES Debug Release)
+# 支持的构建配置由 __cmake/global.cmake 统一声明（Debug / Release / RelWithDebInfo）。
+# 这里不要再 set(CMAKE_CONFIGURATION_TYPES ...)：普通变量会遮蔽 global.cmake 写入的缓存值，
+# 多配置生成器（Visual Studio / Xcode）生成的工程里就只剩 Debug/Release，选不到 RelWithDebInfo。
 if(NOT CMAKE_BUILD_TYPE)
 set(CMAKE_BUILD_TYPE "Release")
 endif()
@@ -102,6 +104,11 @@ option(SOUI_BUILD_HTTPCLIENT "Build HTTP client component" ON)
 #
 #
 option(SOUI_ENABLE_SVG "Enable SVG support" ON)
+
+# MSVC 下把链接期 PDB 一并装到 bin/<CONFIG>：RelWithDebInfo 的意义就是「带调试信息的
+# 发行版」，只装 DLL 不装 PDB 等于装出来的东西没法调试。非 MSVC 链接器不支持
+# $<TARGET_PDB_FILE>（MinGW 上求值会直接报 configure/generate 错误），所以只在 MSVC 生效。
+option(SOUI_INSTALL_PDB "Install MSVC PDB files next to installed binaries" ON)
 
 message(STATUS "MSVC_VERSION: ${MSVC_VERSION}")
 if(MSVC AND MSVC_VERSION EQUAL 1700)
@@ -224,12 +231,18 @@ if(NOT MSVC)
   set(CMAKE_C_FLAGS_DEBUG "${CMAKE_C_FLAGS_DEBUG} -O0")
   set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} -O2 -ffunction-sections -fdata-sections")
   set(CMAKE_C_FLAGS_RELEASE "${CMAKE_C_FLAGS_RELEASE} -O2 -ffunction-sections -fdata-sections")
+  # RelWithDebInfo：与 Release 相同的优化级别，但保留调试信息（-g，链接期不做 -s strip），
+  # 安装出去的库仍然带符号，能用 gdb/addr2line 定位；分段 + gc-sections 与 Release 一致。
+  set(CMAKE_CXX_FLAGS_RELWITHDEBINFO "${CMAKE_CXX_FLAGS_RELWITHDEBINFO} -O2 -g -ffunction-sections -fdata-sections")
+  set(CMAKE_C_FLAGS_RELWITHDEBINFO "${CMAKE_C_FLAGS_RELWITHDEBINFO} -O2 -g -ffunction-sections -fdata-sections")
   if(CMAKE_SYSTEM_NAME MATCHES "Darwin|iOS")
         set(CMAKE_SHARED_LINKER_FLAGS_RELEASE "${CMAKE_SHARED_LINKER_FLAGS_RELEASE} -Wl")
         set(CMAKE_EXE_LINKER_FLAGS_RELEASE "${CMAKE_EXE_LINKER_FLAGS_RELEASE} -Wl")
   else()
         set(CMAKE_SHARED_LINKER_FLAGS_RELEASE "${CMAKE_SHARED_LINKER_FLAGS_RELEASE} -Wl,--gc-sections -s")
         set(CMAKE_EXE_LINKER_FLAGS_RELEASE "${CMAKE_EXE_LINKER_FLAGS_RELEASE} -Wl,--gc-sections -s")
+        set(CMAKE_SHARED_LINKER_FLAGS_RELWITHDEBINFO "${CMAKE_SHARED_LINKER_FLAGS_RELWITHDEBINFO} -Wl,--gc-sections")
+        set(CMAKE_EXE_LINKER_FLAGS_RELWITHDEBINFO "${CMAKE_EXE_LINKER_FLAGS_RELWITHDEBINFO} -Wl,--gc-sections")
   endif()
 endif()
 
@@ -303,13 +316,31 @@ endforeach()
 list(REMOVE_DUPLICATES SOUI_PC_LIBS)
 string(REPLACE ";" " " SOUI_PC_LIBS "${SOUI_PC_LIBS}")
 
+# ---------------------------------------------------------------------------
+# MSVC: 把会生成链接期 PDB 的目标（DLL / MODULE / EXE）的 PDB 装到 bin/<CONFIG>，
+# 与二进制同目录，调试器可直接找到。静态库的 PDB 属于编译期目标文件，不在这里装。
+# ---------------------------------------------------------------------------
+if(MSVC AND SOUI_INSTALL_PDB)
+  foreach(_pdb_tgt ${SOUI_PUBLIC_LIBS})
+    if(TARGET ${_pdb_tgt})
+      get_target_property(_pdb_type ${_pdb_tgt} TYPE)
+      if(_pdb_type MATCHES "^(SHARED_LIBRARY|MODULE_LIBRARY|EXECUTABLE)$")
+        install(FILES "$<TARGET_PDB_FILE:${_pdb_tgt}>"
+                DESTINATION bin/$<CONFIG> OPTIONAL)
+      endif()
+    endif()
+  endforeach()
+  unset(_pdb_tgt)
+  unset(_pdb_type)
+endif()
+
 # Configure the (single) soui4-config.cmake template — reused for both direct
 # include() and find_package(soui4). Installed to __cmake for the legacy
 # include(), and to lib/cmake/soui4/ for find_package(soui4).
 configure_file("${PROJECT_SOURCE_DIR}/__cmake/soui4-config.cmake.in"
                "${PROJECT_BINARY_DIR}/soui4-config.cmake" @ONLY)
 install(FILES "${PROJECT_BINARY_DIR}/soui4-config.cmake"
-        DESTINATION ${CMAKE_INSTALL_PREFIX}/__cmake)
+        DESTINATION __cmake)
 
 # ---------------------------------------------------------------------------
 # find_package(soui4) support.
@@ -332,6 +363,13 @@ install(FILES "${PROJECT_BINARY_DIR}/soui4-config-version.cmake"
 # ---------------------------------------------------------------------------
 # pkg-config file (soui4.pc) so soui4 can be consumed without CMake.
 # ---------------------------------------------------------------------------
+# pkg-config 只能表达一个库目录：单配置生成器取当前构建类型；
+# 多配置生成器没有 CMAKE_BUILD_TYPE，按 Release 写（.pc 主要给 Unix 包管理器用）。
+if(CMAKE_BUILD_TYPE)
+  set(SOUI_PC_LIBDIR "${CMAKE_BUILD_TYPE}")
+else()
+  set(SOUI_PC_LIBDIR "Release")
+endif()
 configure_file("${PROJECT_SOURCE_DIR}/__cmake/soui4.pc.in"
                "${PROJECT_BINARY_DIR}/soui4.pc" @ONLY)
 install(FILES "${PROJECT_BINARY_DIR}/soui4.pc"

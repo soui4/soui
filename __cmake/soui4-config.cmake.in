@@ -26,11 +26,25 @@ set(SOUI_INCLUDE_DIRS
     ${includedir}/utilities/include 
     ${includedir}/SOUI/include 
     ${includedir}/controls.extend 
+    ${prefix}/third-part
+    ${prefix}/third-part/zlib
+    ${prefix}/third-part/jsoncpp
+    ${prefix}/third-part/scintilla
+    ${prefix}/third-part/sqlite3
     ${includedir}/@SWINX_CFLAGS@)
 
-# Library directories
+# Library directories.
+# 安装产物在 lib/<CONFIG>（Debug / Release / RelWithDebInfo）。单配置生成器下
+# CMAKE_BUILD_TYPE 有值，多配置生成器下为空，因此先放当前配置目录，再补齐其余配置。
 set(SOUI_LIBRARY_PATH ${libdir})
-set(SOUI_LIBRARY_DIRS ${libdir} ${libdir}/${CMAKE_BUILD_TYPE})
+set(SOUI_LIBRARY_DIRS ${libdir})
+if(CMAKE_BUILD_TYPE)
+  list(APPEND SOUI_LIBRARY_DIRS ${libdir}/${CMAKE_BUILD_TYPE})
+endif()
+foreach(_soui_cfg Debug Release RelWithDebInfo)
+  list(APPEND SOUI_LIBRARY_DIRS ${libdir}/${_soui_cfg})
+endforeach()
+list(REMOVE_DUPLICATES SOUI_LIBRARY_DIRS)
 
 # Static library configuration
 set(SOUI_ENABLE_CORE_LIB @SOUI_ENABLE_CORE_LIB@)
@@ -71,7 +85,7 @@ message(STATUS "SOUI Enable Com Lib: ${SOUI_ENABLE_COM_LIB}")
 # build they are empty and contribute nothing, because they are already bundled
 # inside the shared archives.
 # ---------------------------------------------------------------------------
-set(_soui_lib_dirs ${SOUI_LIBRARY_DIRS} "${libdir}/Release" "${libdir}/Debug")
+set(_soui_lib_dirs ${SOUI_LIBRARY_DIRS})
 
 set(_soui_targets "")
 foreach(_lib @SOUI_PUBLIC_LIBS@)

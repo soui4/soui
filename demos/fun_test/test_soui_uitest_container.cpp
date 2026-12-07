@@ -17,6 +17,8 @@
  */
 #include "test_soui_uitest_common.h"
 #include <SApp.h>
+#include <control/SCmnCtrl.h>
+#include <control/STabCtrl.h>
 #include <helper/SAdapterBase.h>
 
 using namespace SOUI;
@@ -91,6 +93,28 @@ TEST_F(SouiTestFixture, tab_switch_fires_event)
 
     EXPECT_EQ(spy.count(), 1);
     EXPECT_EQ(tabs->GetCurSel(), target);
+}
+
+// 分散对齐统一走 SwndStyle 的 align/valign 枚举，两个控件都要能从布局里读到。
+TEST_F(SouiTestFixture, distributed_align_enum_parses_on_text_and_tabctrl)
+{
+    SWindow *root = loadUi(L"<window layout='vbox' size='300,200'>"
+                           L"<text name='distText' multiLines='1' align='distribute' valign='distribute' text='ABC'/>"
+                           L"<tabctrl name='distTabs' align='distribute' valign='distribute'><page title='P1'/></tabctrl>"
+                           L"</window>");
+    ASSERT_TRUE(root != NULL);
+
+    SStatic *txt = SouiTest::findByName<SStatic>(root, "distText");
+    ASSERT_TRUE(txt != NULL);
+    EXPECT_TRUE(txt->GetStyle().IsTextDistributedX());
+    EXPECT_TRUE(txt->GetStyle().IsTextDistributedY());
+    // distribute 不应退化成 DT_CENTER/DT_RIGHT，渲染后端仍收到既有 DT_ 标志。
+    EXPECT_EQ(txt->GetStyle().GetTextAlign() & (DT_CENTER | DT_RIGHT), 0U);
+
+    STabCtrl *tabs = SouiTest::findByName<STabCtrl>(root, "distTabs");
+    ASSERT_TRUE(tabs != NULL);
+    EXPECT_TRUE(tabs->GetStyle().IsTextDistributedX());
+    EXPECT_TRUE(tabs->GetStyle().IsTextDistributedY());
 }
 
 namespace

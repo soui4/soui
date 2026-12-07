@@ -42,12 +42,6 @@ set_target_properties (${PROJECT_NAME} PROPERTIES
 )
 
 install(TARGETS ${PROJECT_NAME}
-    CONFIGURATIONS Release
-    RUNTIME DESTINATION bin/Release
-)
-
-install(TARGETS ${PROJECT_NAME}
-    CONFIGURATIONS Debug
-    RUNTIME DESTINATION bin/Debug
+    RUNTIME DESTINATION bin/$<CONFIG>
 )
 

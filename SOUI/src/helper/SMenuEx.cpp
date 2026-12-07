@@ -282,8 +282,7 @@ void SMenuExItem::OnPaint(IRenderTarget *pRT)
         // 右对齐的快捷键需要额外留出菜单项右内边距，避免贴到菜单边缘
         CRect rcKey = rcText;
         rcKey.right -= GetStyle().GetPadding().right;
-        DrawText(pRT, strKey, strKey.GetLength(), &rcKey,
-                 DT_SINGLELINE | DT_VCENTER | DT_RIGHT | DT_END_ELLIPSIS);
+        DrawText(pRT, strKey, strKey.GetLength(), &rcKey, DT_SINGLELINE | DT_VCENTER | DT_RIGHT | DT_END_ELLIPSIS);
     }
     else
     {

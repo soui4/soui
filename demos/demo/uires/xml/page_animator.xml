@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <!--
   page_animator.xml - 动画演示分区
 
@@ -6,6 +6,8 @@
   第二行为企鹅 GIF / LOGO 图标 / APNG / 多帧动画,第三行为滚动字幕;
   素材固有尺寸:horse 93x70、penguin 120x95、apng 188x103、page_icons 帧 48x48。
   interpolator 页演示插值算法对动画曲线的影响。
+  布局动画页直接内嵌 page_ani_prop(原独立 propanimator_demo 的功能与页签结构,
+  由 MainDlg_PropAnimator.cpp 驱动),不提供"打开独立窗口"入口。
   giftest/gif_test/btnSelectGif/cbx_interpolator/view_interpolator 的
   name 被 MainDlg_Misc.cpp / MainDlg_Animation.cpp 引用,不可改动。
 -->
@@ -105,7 +107,10 @@
                       thumbInRail="0" bkgndSkin="skin_slider_rail" posSkin="skin_prog_bar"
                       thumbSkin="skin_slider_thumb"/>
   </page>
-  <page title="Android动画" iconIndex="2">
+  <page title="property动画" iconIndex="2">
+    <include src="layout:page_ani_prop"/>
+  </page>
+  <page title="Android动画" iconIndex="3">
     <include src="layout:page_ani3"/>
   </page>
 </tabctrl>

@@ -9,7 +9,7 @@ import tempfile
 import unittest
 import xml.etree.ElementTree as ET
 
-REPO = Path(__file__).resolve().parents[2]
+REPO = Path(__file__).resolve().parents[3]
 SCRIPT = Path(__file__).with_name("sync_row_text.py")
 CLASS_NAME = "fluent_row_label"
 POLICY_CLASS = '<class name="fluent_row_label" padding="8dp,0,8dp,0"/>'

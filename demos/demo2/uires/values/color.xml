@@ -1,10 +1,25 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 
 <color>
+  <!-- 兼容旧示例的基础色 -->
   <red value="rgb(255,0,0)"/>
   <green value="rgb(0,255,0)"/>
   <blue value="rgb(0,0,255)"/>
   <white value="rgb(255,255,255)"/>
   <gray value="#808080"/>
-</color> 
- 
+
+  <!-- 新版浅色主题：中性底 + 白卡片 + 青色强调 -->
+  <clr_window_bg value="#F5F7FA"/>
+  <clr_card_bg value="#FFFFFF"/>
+  <clr_primary value="#0E9F9F"/>
+  <clr_primary_dark value="#0B8888"/>
+  <clr_accent_t value="#E9F7F7"/>
+  <clr_title value="#1F2329"/>
+  <clr_text value="#5F6672"/>
+  <clr_text_sub value="#9AA1AC"/>
+  <clr_line value="#E7EBEF"/>
+  <clr_track value="#E6EBF0"/>
+
+  <!-- 自绘非客户区（<ncpainter system="false">）：边框 + 标题按钮的浅色配色 -->
+  <clr_nc_border value="#D5DDE5"/>
+</color>

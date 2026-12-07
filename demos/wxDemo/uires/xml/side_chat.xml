@@ -1,0 +1,48 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<include>
+  <window pos="0,0,-0,-0" colorBkgnd="@color/side_bg">
+    <edit name="edit_session_search"
+          pos="12,10,-46,@32"
+          colorBkgnd="#FFFFFF"
+          align="left" valign="center"
+          inset="30,0,8,0"
+          notifyChange="1"
+          font="face:PingFang SC,size:13"
+          colorText="@color/text_primary"
+          cueColor="@color/text_tertiary"
+          cueText="@string/search_cue"
+          autoWordSel="0"/>
+    <img name="img_search" skin="skin_search" pos="20,18,@16,@16"/>
+    <imgbtn name="btn_add" skin="skin_plus" pos="-38,14,@24,@24" cursor="hand" tip="新建聊天"/>
+
+    <listview name="lv_sessions"
+              pos="0,52,-0,-0"
+              headHeight="0"
+              focuable="0"
+              sbWid="6" sbSkin="_skin.sys.scrollbar"
+              colorBkgnd="@color/side_bg">
+      <template itemHeight="72" colorHover="@color/side_hover" colorSelected="@color/side_selected" trackMouseEvent="1">
+        <img name="item_avatar" skin="skin_avatar" pos="12,16,@40,@40"/>
+        <text name="item_avatar_text" pos="12,16,@40,@40" align="center" valign="middle"
+              colorText="#FFFFFF" font="face:PingFang SC,size:15,bold:1"/>
+        <text name="item_name" pos="62,12,-14,@24" align="left" valign="middle" dotted="1"
+              colorText="@color/text_primary" font="face:PingFang SC,size:14,bold:1"/>
+        <text name="item_time" pos="-66,12,-12,@20" align="right" valign="middle"
+              colorText="@color/text_tertiary" font="face:PingFang SC,size:11"/>
+        <text name="item_preview" pos="62,38,-56,@22" align="left" valign="middle" dotted="1"
+              colorText="@color/text_secondary" font="face:PingFang SC,size:12"/>
+        <img name="item_pin" skin="skin_pin" pos="-58,40,@14,@14" show="0"/>
+        <window name="item_badge" pos="-30,39,-12,@18" show="0">
+          <img name="item_badge_bg" skin="skin_badge" pos="0,0,-0,-0"/>
+          <text name="item_badge_text" pos="0,0,-0,-0" align="center" valign="middle"
+                colorText="#FFFFFF" font="face:PingFang SC,size:10"/>
+        </window>
+      </template>
+    </listview>
+
+    <window name="session_empty" pos="0,52,-0,-0" show="0">
+      <text pos="0,0,-0,-0" align="center" valign="middle"
+            colorText="@color/text_tertiary" font="face:PingFang SC,size:12">没有找到相关聊天</text>
+    </window>
+  </window>
+</include>

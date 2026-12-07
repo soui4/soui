@@ -10,12 +10,12 @@ from titlebar_contract_migrations import (COMPANION, WX_MAIN, WX_PAGES, WX_ACTIO
                                          migrated_behavior, validate_companion,
                                          validate_companion_creation, wx_relocation)
 
-REPO = Path(__file__).resolve().parents[2]
+REPO = Path(__file__).resolve().parents[3]
 DEMOS = REPO / 'demos'
 BASELINE = Path(__file__).with_name('gallery_behavior.json')
 PROJECTS = ('android-demo demo demo2 dpidemo flowlayout_demo framelayout_demo '
             'fun_test gridctrl_demo hellocharts_demo ipcdemo lightbutton_demo '
-            'mclistview_demo ohos-demo propanimator_demo sci_demo screenpin SoTool '
+            'mclistview_demo ohos-demo propanimator_demo screenpin SoTool '
             'SOUIWidgetsGalleryDemo uieditor wallpaper wxDemo').split()
 MOBILE = {
     'android-demo': 'app/src/main/assets/uires',
@@ -27,7 +27,7 @@ MAIN = {
     'fun_test': 'xml/dlg_main.xml', 'gridctrl_demo': 'layout/dlg_main.xml',
     'hellocharts_demo': 'layout/dlg_main.xml', 'lightbutton_demo': 'layout/dlg_main.xml',
     'propanimator_demo': 'xml/dlg_main.xml', 'mclistview_demo': 'layout/dlg.student.sms.xml',
-    'sci_demo': 'layout/sci.demo.xml', 'SoTool': 'xml/dlg_main.xml',
+    'SoTool': 'xml/dlg_main.xml',
     'uieditor': 'xml/dlg_main.xml', 'wallpaper': 'xml/dlg_main.xml',
     'SOUIWidgetsGalleryDemo': 'xml/gallery.xml',
 }
@@ -161,16 +161,13 @@ class GalleryAlignment(unittest.TestCase):
 
     def test_layered_migrations_and_private_editor_companion(self):
         for project, path in (('demo2', 'xml/dlg_main.xml'),
-                              ('gridctrl_demo', 'layout/dlg_main.xml'),
-                              ('sci_demo', 'layout/sci.demo.xml')):
+                              ('gridctrl_demo', 'layout/dlg_main.xml')):
             document = parse(uires(project) / path)
             self.assertEqual(document.get('translucent'), '1')
             self.assertEqual(len(document.findall('.//caption')), 1)
         grid = parse(uires('gridctrl_demo') / 'layout/dlg_main.xml')
         title = grid.find('root/caption/text')
         self.assertEqual((title.get('size'), title.get('weight')), ('0,-1', '1'))
-        sci = parse(uires('sci_demo') / 'layout/sci.demo.xml')
-        self.assertIsNone(sci.find('root').get('margin'))
         editor = parse(uires('uieditor') / 'xml/dlg_main.xml')
         self.assertEqual(editor.get('translucent', '0'), '0')
         validate_companion((REPO / COMPANION).read_text(encoding='utf-8-sig'))

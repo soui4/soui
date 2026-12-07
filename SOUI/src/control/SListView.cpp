@@ -295,7 +295,7 @@ BOOL SListView::OnScroll(BOOL bVertical, UINT uCode, int nPos)
     int nNewPos = si.nPos;
     if (nOldPos != nNewPos)
     {
-        UpdateVisibleItems();
+        UpdateVisibleItems2(TRUE);
 
         // Accelerate UI refresh during scrolling
         if (uCode == SB_THUMBTRACK)
@@ -307,6 +307,11 @@ BOOL SListView::OnScroll(BOOL bVertical, UINT uCode, int nPos)
 }
 
 void SListView::UpdateVisibleItems()
+{
+    UpdateVisibleItems2(FALSE);
+}
+
+void SListView::UpdateVisibleItems2(BOOL bFastReuse)
 {
     if (!m_adapter || !GetContainer())
         return;
@@ -345,6 +350,11 @@ void SListView::UpdateVisibleItems()
 
             ItemInfo ii = { NULL, -1 };
             ii.nType = m_adapter->getItemViewType(iNewLastVisible, dwState);
+            // Reuse the panel as-is when the same data position keeps the same
+            // view type (which folds hover/check state and thus row height) AND
+            // the panel's state is unchanged. Scrolling only shifts the draw
+            // offset, so skip getView()+measure+UpdateLayout() for such rows.
+            BOOL bKeepAsIs = FALSE;
             if (iNewLastVisible >= iOldFirstVisible && iNewLastVisible < iOldLastVisible)
             {                                                   // use the old visible item
                 int iItem = iNewLastVisible - iOldFirstVisible; // (iNewLastVisible-iNewFirstVisible) +
@@ -354,7 +364,20 @@ void SListView::UpdateVisibleItems()
                 {
                     ii = pItemInfos[iItem];
                     pItemInfos[iItem].pItem = NULL; // Mark this row as reused
+                    const DWORD dwStateMask = WndState_Hover | WndState_Check;
+                    if (bFastReuse && (ii.pItem->GetState() & dwStateMask) == (dwState & dwStateMask))
+                        bKeepAsIs = TRUE;
                 }
+            }
+            if (bKeepAsIs)
+            {
+                ii.pItem->SetVisible(TRUE);
+                if (dwState & WndState_Hover)
+                    m_pHoverItem = ii.pItem;
+                m_lstItems.AddTail(ii);
+                pos += m_lvItemLocator->GetItemHeight(iNewLastVisible) + m_lvItemLocator->GetDividerSize();
+                iNewLastVisible++;
+                continue;
             }
             BOOL bNewItem = FALSE;
             if (!ii.pItem)

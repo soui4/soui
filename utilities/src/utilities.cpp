@@ -3,6 +3,7 @@
 #include <xml/SXml.h>
 #include <souicoll.h>
 #include <tchar.h>
+#include <winver.h>
 #ifdef _WIN32
 #include <shlwapi.h>
 #pragma comment(lib,"shlwapi.lib")
@@ -106,37 +107,6 @@ static int getScaleOld(HWND hWnd = NULL)
     nScale = GetDeviceCaps(screen, LOGPIXELSX) * 100 / 96;
     ReleaseDC(hWnd, screen);
     return nScale;
-}
-
-// 获取一个PE文件的version
-BOOL PEVersion(LPCTSTR pszFileName, WORD * wMajor, WORD* wMinor, WORD* wVer3, WORD* wVer4)
-{
-#if defined(FREERTOS_HOST)
-    // simulator: no PE version resources to query
-    (void)pszFileName; (void)wMajor; (void)wMinor; (void)wVer3; (void)wVer4;
-    return FALSE;
-#else
-    DWORD dwResHandle;
-    void* pBuf;
-    DWORD dwVerInfoSize = GetFileVersionInfoSize(pszFileName, &dwResHandle);
-    if (!dwVerInfoSize)
-        return FALSE;
-    pBuf = malloc(dwVerInfoSize);
-    if (!pBuf)
-        return FALSE;
-    GetFileVersionInfo(pszFileName, dwResHandle, dwVerInfoSize, pBuf);
-    UINT nVersionLen;
-    VS_FIXEDFILEINFO* pstFileVersion;
-    if (VerQueryValue(pBuf, _T("\\"), (void**)&pstFileVersion, &nVersionLen) && nVersionLen >= sizeof(VS_FIXEDFILEINFO))
-    {
-        *wVer4 = LOWORD(pstFileVersion->dwFileVersionLS);
-        *wVer3 = HIWORD(pstFileVersion->dwFileVersionLS);
-        *wMinor = LOWORD(pstFileVersion->dwFileVersionMS);
-        *wMajor = HIWORD(pstFileVersion->dwFileVersionMS);
-    }
-    free(pBuf);
-    return TRUE;
-#endif
 }
 
 static BOOL IsVerOrGreater(WORD wVers[4], WORD wMajor, WORD wMinor, WORD wSpBuild = 0)
@@ -329,6 +299,45 @@ long file_length_W(const wchar_t* path) {
     return file_length_A(str.c_str());
 }
 #endif//_WIN32
+
+// 获取一个PE文件的version。
+// Windows 走系统 VERSION.dll；POSIX 走 swinx 的 GetFileVersionInfo*：
+// 目标是 PE 文件时解析镜像资源段，目标是本进程时读链接进来的 rc 数据。
+BOOL PEVersion(LPCTSTR pszFileName, WORD * wMajor, WORD* wMinor, WORD* wVer3, WORD* wVer4)
+{
+#if defined(FREERTOS_HOST)
+    // simulator: no PE version resources to query
+    (void)pszFileName; (void)wMajor; (void)wMinor; (void)wVer3; (void)wVer4;
+    return FALSE;
+#else
+    DWORD dwResHandle;
+    void* pBuf;
+    DWORD dwVerInfoSize = GetFileVersionInfoSize(pszFileName, &dwResHandle);
+    if (!dwVerInfoSize)
+        return FALSE;
+    pBuf = malloc(dwVerInfoSize);
+    if (!pBuf)
+        return FALSE;
+    if (!GetFileVersionInfo(pszFileName, dwResHandle, dwVerInfoSize, pBuf))
+    {
+        free(pBuf);
+        return FALSE;
+    }
+    UINT nVersionLen;
+    VS_FIXEDFILEINFO* pstFileVersion;
+    BOOL bRet = VerQueryValue(pBuf, _T("\\"), (void**)&pstFileVersion, &nVersionLen)
+                && nVersionLen >= sizeof(VS_FIXEDFILEINFO);
+    if (bRet)
+    {
+        *wVer4 = LOWORD(pstFileVersion->dwFileVersionLS);
+        *wVer3 = HIWORD(pstFileVersion->dwFileVersionLS);
+        *wMinor = LOWORD(pstFileVersion->dwFileVersionMS);
+        *wMajor = HIWORD(pstFileVersion->dwFileVersionMS);
+    }
+    free(pBuf);
+    return bRet;
+#endif
+}
 
 
 HANDLE LoadIconFromMemory(const void* buf, UINT cbSize, BOOL fIcon, int width, int height, UINT cFlag) {

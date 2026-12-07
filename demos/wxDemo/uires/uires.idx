@@ -1,106 +1,61 @@
-﻿<resource>
+﻿<?xml version="1.0" encoding="utf-8"?>
+<resource>
   <UIDEF>
     <file name="XML_INIT" path="uidef\init.xml"/>
   </UIDEF>
   <LAYOUT>
-    <file name="XML_MAINWND" path="xml\dlg_main.xml"/>
-
-	  <file name="XML_PAGE_MSG" path="xml\page_msg.xml" />
-	  <file name="XML_PAGE_CONTACT" path="xml\page_contact.xml" />
-	  <file name="XML_PAGE_COLLECT" path="xml\page_collect.xml" />
-
-	  <file name="XML_PAGE_FILEHELPER" path="xml\page_comm_filehelper.xml" />
-	  <file name="XML_PAGE_GROUPCOMM" path="xml\page_comm_group.xml" />
-	  <file name="XML_PAGE_PERSONALCOMM" path="xml\page_comm_personal.xml" />
-	  <file name="XML_PAGE_GZH" path="xml\page_comm_gzh.xml" />
-	  <file name="XML_PAGE_DYH" path="xml\page_comm_dyh.xml" />
-	  <file name="XML_PAGE_NEWS" path="xml\page_comm_news.xml" />
-
-
-	  <file name="XML_DLG_SNAPSHOT" path="xml\dlg_snapshot.xml" />
+    <file name="LAYOUT_MAIN" path="xml\main.xml"/>
+    <file name="LAYOUT_SIDE_CHAT" path="xml\side_chat.xml"/>
+    <file name="LAYOUT_SIDE_CONTACTS" path="xml\side_contacts.xml"/>
+    <file name="LAYOUT_SIDE_FAVORITES" path="xml\side_favorites.xml"/>
+    <file name="LAYOUT_SIDE_SETTINGS" path="xml\side_settings.xml"/>
+    <file name="LAYOUT_PAGE_CHAT" path="xml\page_chat.xml"/>
+    <file name="LAYOUT_PAGE_CONTACTS" path="xml\page_contacts.xml"/>
+    <file name="LAYOUT_PAGE_FAVORITES" path="xml\page_favorites.xml"/>
+    <file name="LAYOUT_PAGE_SETTINGS" path="xml\page_settings.xml"/>
   </LAYOUT>
-  
+  <!-- 自定义消息框模板：由 SetMessageBoxTemplateResId("XML:MSGBOX") 按 XML 节点查表 -->
+  <XML>
+    <file name="MSGBOX" path="xml\msgbox.xml"/>
+  </XML>
   <values>
-  	<file name="string" path="values\string.xml"/>
-  	<file name="color" path="values\color.xml"/>
-  	<file name="skin" path="values\skin.xml"/>
+    <file name="string" path="values\string.xml"/>
+    <file name="color" path="values\color.xml"/>
+    <file name="skin" path="values\skin.xml"/>
   </values>
-
-	<CURSOR>
-		<file name="normal" path="cur\cur202.cur"/>
-		<file name="opt1" path="cur\cur104.cur"/>
-		<file name="opt2" path="cur\Handwriting.cur"/>
-		<file name="opt3_1" path="cur\cur110.cur"/>
-		<file name="opt3_2" path="cur\cur111.cur"/>
-		<file name="opt3_3" path="cur\cur112.cur"/>
-	</CURSOR>
-
-  <IMG>
-    <file name="traymenu_icons" path="image\traymenu_icons.png"/>
-  </IMG>
-
-	<PNG>
-		<file name="IDB_PNG_DEFAULTLOGO_48P" path="image\default_logo48.png" />
-		<file name="IDB_PNG_DEFAULTLOGO_32P" path="image\default_logo32.png" />
-		<file name="IDB_PNG_SB" path="image\sb.png" />
-		<file name="IDB_PNG_VSCROLL" path="image\vscrollbar.png" />
-		<file name="IDB_PNG_SHADOW" path="image\common\shadow.png" />
-		<file name="IDB_PNG_GREENSHADOW" path="image\common\green_shadow.png" />
-	
-		<file name="IDB_PNG_COMMON_CLOSE" path="image\common\comm_close.png" />
-		<file name="IDB_PNG_COMMON_MIN" path="image\common\comm_min.png" />
-		<file name="IDB_PNG_COMMON_MAX" path="image\common\comm_max.png" />
-		<file name="IDB_PNG_COMMON_RESTORE" path="image\common\comm_restore.png" />
-
-		<file name="IDB_PNG_SKIN" path="image\btn_skin.png" />
-		<file name="IDB_PNG_MENU" path="image\btn_menu.png" />
-
-		<file name="IDB_PNG_MESSAGE" path="image\message.png" />
-		<file name="IDB_PNG_CONTACT" path="image\contact.png" />
-		<file name="IDB_PNG_FAVORITES" path="image\favorites.png" />
-
-		<file name="IDB_PNG_SEARCH" path="image\search.png" />
-		<file name="IDB_PNG_SEARCHCANCEL" path="image\common\btn_cancel.png" />
-
-		<file name="IDB_PNG_DEFAULTPERSONAL32" path="image\personal.png" />
-		<file name="IDB_PNG_DEFAULTGROUP32" path="image\group.png" />
-		<file name="IDB_PNG_DEFAULTFILEHELPER32" path="image\filehelper.png" />
-		<file name="IDB_PNG_DEFAULTGZH32" path="image\gzh.png" />
-		<file name="IDB_PNG_DEFAULTDYH32" path="image\dyh.png" />
-		<file name="IDB_PNG_DEFAULTNEWS32" path="image\news.png" />
-
-		<file name="IDB_PNG_EMOTION" path="image\emotion.png" />
-		<file name="IDB_PNG_IMAGE" path="image\image.png" />
-		<file name="IDB_PNG_FILE" path="image\file.png" />
-		<file name="IDB_PNG_SNAPSHOT" path="image\snapshot.png" />
-		<file name="IDB_PNG_SNAPSHOT_ARROW" path="image\snapshot_arrow.png" />
-		<file name="IDB_PNG_HISTORY" path="image\history.png" />
-		<file name="IDB_PNG_SEND" path="image\send.png" />
-
-		<file name="IDB_PNG_NORMALAUDIO" path="image\audio_normal.png" />
-		<file name="IDB_PNG_DOWNAUDIO" path="image\audio_down.png" />
-		<file name="IDB_PNG_NORMALVIDEO" path="image\video_normal.png" />
-		<file name="IDB_PNG_DOWNVIDEO" path="image\video_down.png" />
-
-		<file name="IDB_PNG_NORMALAUDIOVIDEO" path="image\video_audio_normal.png" />
-		<file name="IDB_PNG_DOWNAUDIOVIDEO" path="image\video_audio_down.png" />
-		<file name="IDB_PNG_NORMALLIVE" path="image\live_normal.png" />
-		<file name="IDB_PNG_DOWNLIVE" path="image\live_down.png" />
-
-		<file name="IDB_PNG_REMINDER" path="image\reminder.png" />
-	</PNG>
-	
-  <ICON>
-    <file name="ICON_LOGO"  path="image\soui.ico"/>
-  </ICON>
-  <translator>
-    <file name="lang_cn"  path="translator\lang_cn.xml"/>
-    <file name="lang_jp"  path="translator\lang_jp.xml"/>
-  </translator>
-  <SMENU>
-    <file name="menu_tray" path="xml\menu_tray.xml"/>
-  </SMENU>
-	<smenuex>
-		<file name="emoji" path="menuex\emoji.xml"/>
-	</smenuex>
+  <svg>
+    <file name="RAIL_CHAT" path="svg\rail_chat.svg"/>
+    <file name="RAIL_CONTACTS" path="svg\rail_contacts.svg"/>
+    <file name="RAIL_FAVORITES" path="svg\rail_favorites.svg"/>
+    <file name="RAIL_SETTINGS" path="svg\rail_settings.svg"/>
+    <file name="RAIL_AVATAR" path="svg\rail_avatar.svg"/>
+    <file name="WIN_CLOSE" path="svg\win_close.svg"/>
+    <file name="WIN_MIN" path="svg\win_min.svg"/>
+    <file name="WIN_MAX" path="svg\win_max.svg"/>
+    <file name="WIN_RESTORE" path="svg\win_restore.svg"/>
+    <file name="SEARCH" path="svg\search.svg"/>
+    <file name="PLUS" path="svg\plus.svg"/>
+    <file name="CONTACT_ADD" path="svg\contact_add.svg"/>
+    <file name="PIN" path="svg\pin.svg"/>
+    <file name="CHEVRON" path="svg\chevron.svg"/>
+    <file name="BADGE" path="svg\badge.svg"/>
+    <file name="AVATAR_BGS" path="svg\avatar_bgs.svg"/>
+    <file name="BUBBLE_IN" path="svg\bubble_in.svg"/>
+    <file name="BUBBLE_OUT" path="svg\bubble_out.svg"/>
+    <file name="COMPOSER_ICONS" path="svg\composer_icons.svg"/>
+    <file name="TOOL_BG" path="svg\tool_bg.svg"/>
+    <file name="EMOJI" path="svg\emoji.svg"/>
+    <file name="SEND" path="svg\send.svg"/>
+    <file name="FAVORITE_ICONS" path="svg\favorite_icons.svg"/>
+    <file name="EMPTY_STATE" path="svg\empty_state.svg"/>
+    <file name="MENU_BG" path="svg\menu_bg.svg"/>
+    <file name="MSGBOX_BG" path="svg\msgbox_bg.svg"/>
+    <file name="MSGBOX_CLOSE" path="svg\msgbox_close.svg"/>
+    <file name="MSGBOX_ICONS" path="svg\msgbox_icons.svg"/>
+    <file name="MSGBOX_BTN_PRIMARY" path="svg\msgbox_btn_primary.svg"/>
+    <file name="MSGBOX_BTN" path="svg\msgbox_btn.svg"/>
+  </svg>
+  <smenuex>
+    <file name="emoji" path="menuex\emoji.xml"/>
+  </smenuex>
 </resource>

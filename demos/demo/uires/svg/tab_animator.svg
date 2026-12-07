@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="48" height="16" viewBox="0 0 60 20">
-  <!-- 动画分区页签图标:3 帧横排,20x20 网格,渲染到 16x16。
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="16" viewBox="0 0 80 20">
+  <!-- 动画分区页签图标:4 帧横排,20x20 网格,渲染到 16x16。
        笔画规格与 ctrl_icons 一致:主描边 1.5px、辅助线 1.3px,实心形状只用低透明填充。 -->
   <!-- frame 0: animation controls(播放圆环 + 三角) -->
   <circle cx="10" cy="10" r="7.2" fill="none" stroke="#6B7280" stroke-width="1.5"/>
@@ -8,10 +8,15 @@
   <path d="M23 15.5c4.2 0 5-11 12.5-11" fill="none" stroke="#6B7280" stroke-width="1.5" stroke-linecap="round"/>
   <circle cx="23" cy="15.5" r="1.6" fill="#B6BCC5"/>
   <circle cx="35.5" cy="4.5" r="1.6" fill="#B6BCC5"/>
-  <!-- frame 2: android animation(安卓头轮廓) -->
-  <path d="M43 13.5a7.5 5.5 0 0 1 15 0z" fill="#6B7280" fill-opacity="0.22"/>
-  <path d="M43 13.5a7.5 5.5 0 0 1 15 0" fill="none" stroke="#6B7280" stroke-width="1.5"/>
-  <path d="M46 6.4l1.4 2.6M55 6.4l-1.4 2.6" stroke="#6B7280" stroke-width="1.3" stroke-linecap="round"/>
-  <circle cx="47.8" cy="10.4" r="0.9" fill="#6B7280"/>
-  <circle cx="53.2" cy="10.4" r="0.9" fill="#6B7280"/>
+  <!-- frame 2: property animation(时间轴 + 关键帧菱形) -->
+  <line x1="43" y1="10" x2="57" y2="10" stroke="#B6BCC5" stroke-width="1.3" stroke-linecap="round"/>
+  <circle cx="43.5" cy="10" r="1.5" fill="#B6BCC5"/>
+  <circle cx="56.5" cy="10" r="1.5" fill="#B6BCC5"/>
+  <path d="M50 5.8l4.2 4.2-4.2 4.2-4.2-4.2z" fill="#6B7280" fill-opacity="0.35" stroke="#6B7280" stroke-width="1.5" stroke-linejoin="round"/>
+  <!-- frame 3: android animation(安卓头轮廓) -->
+  <path d="M63 13.5a7.5 5.5 0 0 1 15 0z" fill="#6B7280" fill-opacity="0.22"/>
+  <path d="M63 13.5a7.5 5.5 0 0 1 15 0" fill="none" stroke="#6B7280" stroke-width="1.5"/>
+  <path d="M66 6.4l1.4 2.6M75 6.4l-1.4 2.6" stroke="#6B7280" stroke-width="1.3" stroke-linecap="round"/>
+  <circle cx="67.8" cy="10.4" r="0.9" fill="#6B7280"/>
+  <circle cx="73.2" cy="10.4" r="0.9" fill="#6B7280"/>
 </svg>

@@ -40,6 +40,9 @@ UINT SwndStyle::GetTextAlign() const
     UINT uRet = 0;
     switch (m_uAlign)
     {
+    case Align_Distribute:
+        // 字距分散由控件逐字符绘制，不向渲染后端传水平对齐标志。
+        break;
     case Align_Center:
         uRet |= DT_CENTER;
         break;
@@ -49,6 +52,9 @@ UINT SwndStyle::GetTextAlign() const
     }
     switch (m_uVAlign)
     {
+    case VAlign_Distribute:
+        // 按行分散由控件调整行距，不向渲染后端传垂直对齐标志。
+        break;
     case VAlign_Middle:
         uRet |= DT_VCENTER;
         break;

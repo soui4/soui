@@ -14,6 +14,7 @@
 #include <stb_image_write.h>
 #include <commask.h>
 #include <vector>
+#include <string>
 #include <map>
 #include <cstdio>
 #define SCOM_MASK (scom_mask_render_gdi|scom_mask_imgdecoder_stb)
@@ -221,16 +222,16 @@ int _tmain(int argc, TCHAR* argv[])
     SStringT strInput, strOutput,strFormat=_T("png");
     int nSize = -1;
     int c;
-	while ((c = xgetopt(argc, argv, _T(":i:s:o:f:"))) != EOF || optarg != NULL)
+	while ((c = xgetopt(argc, argv, _T(":i:s:o:f:"))) != EOF || xoptarg != NULL)
     {
         switch (c)
         {
-        case 'i':strInput = optarg; break;
-        case 'o':strOutput = optarg; break;
-        case 's':nSize = _ttoi(optarg); break;
-		case 'f':strFormat=optarg;break;
+        case 'i':strInput = xoptarg; break;
+        case 'o':strOutput = xoptarg; break;
+        case 's':nSize = _ttoi(xoptarg); break;
+		case 'f':strFormat=xoptarg;break;
         case EOF:
-            optind++;
+            xoptind++;
             break;
         }
     }
@@ -339,9 +340,28 @@ int _tmain(int argc, TCHAR* argv[])
     return 0;
 }
 
+
 #if !defined(_WIN32) || defined(__MINGW32__)
-int main(int argc, TCHAR** argv)
+#ifdef _UNICODE
+int main(int argc, char** argv)
+{
+    std::vector<std::wstring> args(argc);
+    std::vector<TCHAR*> argvT(argc + 1, NULL);
+    for (int i = 0; i < argc; ++i)
+    {
+        int n = MultiByteToWideChar(CP_UTF8, 0, argv[i], -1, NULL, 0);
+        if (n <= 0)
+            n = 1;
+        args[i].resize(n);
+        MultiByteToWideChar(CP_UTF8, 0, argv[i], -1, &args[i][0], n);
+        argvT[i] = &args[i][0];
+    }
+    return _tmain(argc, &argvT[0]);
+}
+#else
+int main(int argc, char** argv)
 {
     return _tmain(argc, argv);
 }
+#endif
 #endif //_WIN32

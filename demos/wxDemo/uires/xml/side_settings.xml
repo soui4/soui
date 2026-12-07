@@ -1,0 +1,27 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<include>
+  <window pos="0,0,-0,-0" colorBkgnd="@color/side_bg">
+    <window pos="0,0,-0,@64" colorBkgnd="@color/panel_bg">
+      <text pos="24,0,-24,@64" align="left" valign="middle"
+            colorText="@color/text_primary" font="face:PingFang SC,size:17,bold:1">设置</text>
+      <window pos="0,-1,-0,@1" colorBkgnd="@color/list_divider"/>
+    </window>
+
+    <window pos="16,84,-16,@56" colorBkgnd="@color/side_selected">
+      <img skin="skin_rail_settings" pos="20,14,@24,@24"/>
+      <text pos="56,10,-16,@36" align="left" valign="middle"
+            colorText="@color/text_primary" font="face:PingFang SC,size:14,bold:1">通用</text>
+    </window>
+
+    <text pos="30,168,-16,@24" align="left" valign="middle"
+          colorText="@color/text_secondary" font="face:PingFang SC,size:12">界面缩放</text>
+    <text pos="30,216,-16,@24" align="left" valign="middle"
+          colorText="@color/text_secondary" font="face:PingFang SC,size:12">消息通知</text>
+    <text pos="30,264,-16,@24" align="left" valign="middle"
+          colorText="@color/text_secondary" font="face:PingFang SC,size:12">关于</text>
+
+    <window pos="0,316,-0,@1" colorBkgnd="@color/list_divider"/>
+    <text pos="30,336,-16,@52" align="left" valign="top" multiLines="1"
+          colorText="@color/text_tertiary" font="face:PingFang SC,size:11">界面缩放跟随系统，其余选项在右侧即时生效。</text>
+  </window>
+</include>

@@ -20,7 +20,10 @@
 #include <commgr2.h>
 #include <xml/SXml.h>
 #include <SouiFactory.h>
+#include <resprovider-zip/zipresprovider-param.h>
 #include <gtest/gtest.h>
+
+#include "common.h"
 
 using namespace SOUI;
 
@@ -64,6 +67,7 @@ BOOL LoadSysRes(SApplication &app, SComMgr2 &comMgr, SAutoRefPtr<IRenderFactory>
     if (comMgr.CreateImgDecoder((IObjRef **)&imgDec) && imgDec)
         renderFactory->SetImgDecoderFactory(imgDec);
 
+#ifdef _WIN32
     HMODULE hSysRes = ::LoadLibrary(_T("soui-sys-resource"));
     if (!hSysRes)
         return FALSE;
@@ -74,6 +78,20 @@ BOOL LoadSysRes(SApplication &app, SComMgr2 &comMgr, SAutoRefPtr<IRenderFactory>
         return FALSE;
     app.LoadSystemNamedResource(sysRes);
     return TRUE;
+#else
+    // 非 Windows 平台系统资源以 zip 分发（仓库根 soui-sys-resource.zip），
+    // 与 HeadlessApp::LoadSystemResource 保持一致；不能 LoadLibrary 裸名。
+    SAutoRefPtr<IResProvider> sysRes;
+    if (!comMgr.CreateResProvider_ZIP((IObjRef **)&sysRes))
+        return FALSE;
+    ZIPRES_PARAM param;
+    SStringT zipPath = getSourceDir() + _T("/../../soui-sys-resource.zip");
+    ZipFile(&param, renderFactory, zipPath, NULL);
+    if (!sysRes->Init((WPARAM)&param, 0))
+        return FALSE;
+    app.LoadSystemNamedResource(sysRes);
+    return TRUE;
+#endif
 }
 
 } // namespace

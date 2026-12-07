@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="72" height="24" viewBox="0 0 72 24">
+<!-- 3 states: normal, hover, selected -->
+<g transform="translate(0,0)"><path d="M3 5.5C3 3.6 4.6 2 6.5 2h11C19.4 2 21 3.6 21 5.5v8c0 1.9-1.6 3.5-3.5 3.5H10l-4.6 3.1V17C3.5 16.5 3 15.5 3 14.3V5.5z" fill="#8A8A8A"/><path d="M7.5 8h9M7.5 11.5h6" stroke="#FFFFFF" stroke-width="1.4" stroke-linecap="round"/></g>
+<g transform="translate(24,0)"><path d="M3 5.5C3 3.6 4.6 2 6.5 2h11C19.4 2 21 3.6 21 5.5v8c0 1.9-1.6 3.5-3.5 3.5H10l-4.6 3.1V17C3.5 16.5 3 15.5 3 14.3V5.5z" fill="#B6B6B6"/><path d="M7.5 8h9M7.5 11.5h6" stroke="#FFFFFF" stroke-width="1.4" stroke-linecap="round"/></g>
+<g transform="translate(48,0)"><path d="M3 5.5C3 3.6 4.6 2 6.5 2h11C19.4 2 21 3.6 21 5.5v8c0 1.9-1.6 3.5-3.5 3.5H10l-4.6 3.1V17C3.5 16.5 3 15.5 3 14.3V5.5z" fill="#07C160"/><path d="M7.5 8h9M7.5 11.5h6" stroke="#FFFFFF" stroke-width="1.4" stroke-linecap="round"/></g>
+</svg>

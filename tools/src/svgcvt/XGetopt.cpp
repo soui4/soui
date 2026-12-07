@@ -151,42 +151,42 @@
 //
 ///////////////////////////////////////////////////////////////////////////////
 
-TCHAR	*optarg;		// global argument pointer
-int		optind = 0; 	// global argv index
+TCHAR	*xoptarg;		// global argument pointer
+int		xoptind = 0; 	// global argv index
 
 int xgetopt(int argc, TCHAR *argv[], const TCHAR *optstring)
 {
 	static TCHAR *next = NULL;
-	if (optind == 0)
+	if (xoptind == 0)
 		next = NULL;
 
-	optarg = NULL;
+	xoptarg = NULL;
 
 	if (next == NULL || *next == _T('\0'))
 	{
-		if (optind == 0)
-			optind++;
+		if (xoptind == 0)
+			xoptind++;
 
-		if (optind >= argc || argv[optind][0] != _T('-') || argv[optind][1] == _T('\0'))
+		if (xoptind >= argc || argv[xoptind][0] != _T('-') || argv[xoptind][1] == _T('\0'))
 		{
-			optarg = NULL;
-			if (optind < argc)
-				optarg = argv[optind];
+			xoptarg = NULL;
+			if (xoptind < argc)
+				xoptarg = argv[xoptind];
 			return EOF;
 		}
 
-		if (_tcscmp(argv[optind], _T("--")) == 0)
+		if (_tcscmp(argv[xoptind], _T("--")) == 0)
 		{
-			optind++;
-			optarg = NULL;
-			if (optind < argc)
-				optarg = argv[optind];
+			xoptind++;
+			xoptarg = NULL;
+			if (xoptind < argc)
+				xoptarg = argv[xoptind];
 			return EOF;
 		}
 
-		next = argv[optind];
+		next = argv[xoptind];
 		next++;		// skip past -
-		optind++;
+		xoptind++;
 	}
 
 	TCHAR c = *next++;
@@ -200,13 +200,13 @@ int xgetopt(int argc, TCHAR *argv[], const TCHAR *optstring)
 	{
 		if (*next != _T('\0'))
 		{
-			optarg = next;
+			xoptarg = next;
 			next = NULL;
 		}
-		else if (optind < argc)
+		else if (xoptind < argc)
 		{
-			optarg = argv[optind];
-			optind++;
+			xoptarg = argv[xoptind];
+			xoptind++;
 		}
 		else
 		{

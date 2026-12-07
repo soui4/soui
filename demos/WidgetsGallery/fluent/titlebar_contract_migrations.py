@@ -8,8 +8,7 @@ WX_PAGES = tuple(f'demos/wxDemo/uires/xml/page_{p}.xml' for p in ('msg', 'contac
 WX_ACTIONS = ('btn_skin', 'btn_menu', 'btn_min', 'btn_max', 'btn_restore', 'btn_close')
 COMPANION = 'demos/uieditor/uires/xml/window_shadow.xml'
 DEMO2 = 'demos/demo2/uires/xml/dlg_main.xml'
-LAYERED = {DEMO2: '0', 'demos/gridctrl_demo/uires/layout/dlg_main.xml': None,
-           'demos/sci_demo/uires/layout/sci.demo.xml': None}
+LAYERED = {DEMO2: '0', 'demos/gridctrl_demo/uires/layout/dlg_main.xml': None}
 
 
 def require(condition, message):

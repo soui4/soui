@@ -1,58 +1,46 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-
+<!-- 新版 wxdemo 的全部图片资源均为 SVG；系统滚动条皮肤来自 SOUI 系统资源。 -->
 <skin>
-	<imglist name="skin_traymenu_icons"	src="img:traymenu_icons" states="9"/>
-	<scrollbar name="skin_scrollbar" src="PNG:IDB_PNG_SB" margin="3" hasgripper="0"/>
-	<imgframe name="skin_shadow" src="PNG:IDB_PNG_SHADOW" />
-	<imgframe name="skin_green_shadow" src="PNG:IDB_PNG_GREENSHADOW" left="5" top="5" right="5" bottom="5"/>
+  <colorrect name="skin_transparent" normal="#00000000" hover="#00000000" pushdown="#00000000" borderWidth="0"/>
+  <imglist name="skin_rail_chat" src="svg:RAIL_CHAT" states="3"/>
+  <imglist name="skin_rail_contacts" src="svg:RAIL_CONTACTS" states="3"/>
+  <imglist name="skin_rail_favorites" src="svg:RAIL_FAVORITES" states="3"/>
+  <imglist name="skin_rail_avatar" src="svg:RAIL_AVATAR"/>
+  <imglist name="skin_rail_settings" src="svg:RAIL_SETTINGS" states="3"/>
 
-	<imglist name="skin_common_close" src="PNG:IDB_PNG_COMMON_CLOSE" states="3" />
-	<imglist name="skin_common_min" src="PNG:IDB_PNG_COMMON_MIN" states="3" />
-	<imglist name="skin_common_max" src="PNG:IDB_PNG_COMMON_MAX" states="3" />
-	<imglist name="skin_common_restore" src="PNG:IDB_PNG_COMMON_RESTORE" states="3" />
+  <imglist name="skin_win_close" src="svg:WIN_CLOSE" states="3"/>
+  <imglist name="skin_win_min" src="svg:WIN_MIN" states="3"/>
+  <imglist name="skin_win_max" src="svg:WIN_MAX" states="3"/>
+  <imglist name="skin_win_restore" src="svg:WIN_RESTORE" states="3"/>
 
-	<imglist name="skin_btn_skin" src="PNG:IDB_PNG_SKIN" states="3" />
-	<imglist name="skin_btn_menu" src="PNG:IDB_PNG_MENU" states="3" />
+  <imgframe name="skin_search" src="svg:SEARCH" margin="0"/>
+  <!-- 搜索框右侧的两个按钮：24x24 三态横条（normal / hover / pushdown）。
+       原来是单帧 imgframe，导致整个按钮在任何状态都是同一张图，悬停没有反馈。 -->
+  <imglist name="skin_plus" src="svg:PLUS" states="3"/>
+  <imglist name="skin_contact_add" src="svg:CONTACT_ADD" states="3"/>
+  <imgframe name="skin_pin" src="svg:PIN" margin="0"/>
+  <imgframe name="skin_chevron" src="svg:CHEVRON" margin="0"/>
 
-	<imgframe name="skin_default_logo32p" src="PNG:IDB_PNG_DEFAULTLOGO_32P" />
+  <imgframe name="skin_badge" src="svg:BADGE" margin="9"/>
+  <imglist name="skin_avatar" src="svg:AVATAR_BGS" states="8"/>
+  <imgframe name="skin_bubble_in" src="svg:BUBBLE_IN" margin="16,12,12,16"/>
+  <imgframe name="skin_bubble_out" src="svg:BUBBLE_OUT" margin="16,12,12,16"/>
+  <imglist name="skin_composer" src="svg:COMPOSER_ICONS" states="8"/>
+  <imglist name="skin_tool" src="svg:TOOL_BG" states="3"/>
+  <imglist name="skin_emoji" src="svg:EMOJI" states="24"/>
+  <imglist name="skin_send" src="svg:SEND" states="3"/>
+  <imglist name="skin_favorite_icon" src="svg:FAVORITE_ICONS" states="6"/>
+  <imgframe name="skin_empty" src="svg:EMPTY_STATE" margin="0"/>
+  <!-- 表情弹出菜单的底：9 宫格，margin 要大于圆角半径+投影宽度 -->
+  <imgframe name="skin_menu_bg" src="svg:MENU_BG" margin="10,10,10,10"/>
 
-	<imglist name="skin_message" src="PNG:IDB_PNG_MESSAGE" states="3" />
-	<imglist name="skin_contact" src="PNG:IDB_PNG_CONTACT" states="3" />
-	<imglist name="skin_favorites" src="PNG:IDB_PNG_FAVORITES" states="3" />
-
-	<imgframe name="skin_search" src="PNG:IDB_PNG_SEARCH" />
-	<imglist name="skin_search_cancel" src="PNG:IDB_PNG_SEARCHCANCEL" states="3" />
-
-	<imgframe name="skin_default_personal32" src="PNG:IDB_PNG_DEFAULTPERSONAL32" />
-	<imgframe name="skin_default_group32" src="PNG:IDB_PNG_DEFAULTGROUP32" />
-	<imgframe name="skin_default_filehelper32" src="PNG:IDB_PNG_DEFAULTFILEHELPER32" />
-	<imgframe name="skin_default_gzh32" src="PNG:IDB_PNG_DEFAULTGZH32" />
-	<imgframe name="skin_default_dyh32" src="PNG:IDB_PNG_DEFAULTDYH32" />
-	<imgframe name="skin_default_news32" src="PNG:IDB_PNG_DEFAULTNEWS32" />
-
-	<imglist name="skin_emotion" src="PNG:IDB_PNG_EMOTION" states="3" />
-	<imglist name="skin_image" src="PNG:IDB_PNG_IMAGE" states="3" />
-	<imglist name="skin_file" src="PNG:IDB_PNG_FILE" states="3" />
-	<imglist name="skin_snapshot" src="PNG:IDB_PNG_SNAPSHOT" states="3" />
-	<imglist name="skin_snapshot_arrow" src="PNG:IDB_PNG_SNAPSHOT_ARROW" states="3" />
-	<imglist name="skin_history" src="PNG:IDB_PNG_HISTORY" states="3" />
-	<imglist name="skin_send" src="PNG:IDB_PNG_SEND" states="4" />
-
-	<imgframe name="skin_audio_normal" src="PNG:IDB_PNG_NORMALAUDIO" />
-	<imgframe name="skin_audio_down" src="PNG:IDB_PNG_DOWNAUDIO" />
-	<group name="skin_audio" normal="skin_audio_normal" hover="skin_audio_down" pushDown="skin_audio_down" />
-
-	<imgframe name="skin_video_normal" src="PNG:IDB_PNG_NORMALVIDEO" />
-	<imgframe name="skin_video_down" src="PNG:IDB_PNG_DOWNVIDEO" />
-	<group name="skin_video" normal="skin_video_normal" hover="skin_video_down" pushDown="skin_video_down" />
-
-	<imgframe name="skin_audio_video_normal" src="PNG:IDB_PNG_NORMALAUDIOVIDEO" />
-	<imgframe name="skin_audio_video_down" src="PNG:IDB_PNG_DOWNAUDIOVIDEO" />
-	<group name="skin_audio_video" normal="skin_audio_video_normal" hover="skin_audio_video_down" pushDown="skin_audio_video_down" />
-
-	<imgframe name="skin_live_normal" src="PNG:IDB_PNG_NORMALLIVE" />
-	<imgframe name="skin_live_down" src="PNG:IDB_PNG_DOWNLIVE" />
-	<group name="skin_live" normal="skin_live_normal" hover="skin_live_down" pushDown="skin_live_down" />
-
-	<imgframe name="skin_reminder" src="PNG:IDB_PNG_REMINDER" />
+  <!-- ===== 自定义消息框（xml/msgbox.xml）=====
+       一律用本工程的 svg，不走 _skin.sys.* 系统资源，这样弹窗的圆角、
+       描边、品牌绿和主界面完全一致，也不会因为系统资源缺失而变成方块。
+       margin 必须 >= 圆角半径，否则九宫格的圆角弧会被拉伸。 -->
+  <imgframe name="skin_msgbox_bg" src="svg:MSGBOX_BG" margin="12,12,12,12"/>
+  <imglist name="skin_msgbox_close" src="svg:MSGBOX_CLOSE" states="4"/>
+  <imglist name="skin_msgbox_icon" src="svg:MSGBOX_ICONS" states="5"/>
+  <imgframe name="skin_msgbox_btn_primary" src="svg:MSGBOX_BTN_PRIMARY" states="4" margin="6,6,6,6"/>
+  <imgframe name="skin_msgbox_btn" src="svg:MSGBOX_BTN" states="4" margin="6,6,6,6"/>
 </skin>

@@ -1,4 +1,4 @@
-//stamp:01dd76efbc8d4475
+//stamp:01dd85312f8b2f54
 /*<------------------------------------------------------------------------------------------------->*/
 #define DEFINE_UIRES(name, type, file_path)\
     name type file_path
@@ -35,6 +35,8 @@ DEFINE_UIRES(page_webkit,	LAYOUT,	"uires/xml/page_webkit.xml")
 DEFINE_UIRES(page_about,	LAYOUT,	"uires/xml/page_about.xml")
 DEFINE_UIRES(page_animator,	LAYOUT,	"uires/xml/page_animator.xml")
 DEFINE_UIRES(page_morectrl,	LAYOUT,	"uires/xml/page_morectrl.xml")
+DEFINE_UIRES(page_lightbutton,	LAYOUT,	"uires/xml/page_lightbutton.xml")
+DEFINE_UIRES(page_ani_prop,	LAYOUT,	"uires/xml/page_ani_prop.xml")
 DEFINE_UIRES(treectrl,	LAYOUT,	"uires/xml/treectrl.xml")
 DEFINE_UIRES(page_script,	LAYOUT,	"uires/xml/page_script.xml")
 DEFINE_UIRES(dlg_formatmsg,	LAYOUT,	"uires/xml/dlg_formatmsg.xml")

@@ -1,47 +1,118 @@
-﻿<SOUI name="mainWindow" title="@string/title" bigIcon="ICON_LOGO:32" smallIcon="ICON_LOGO:16" margin="5,5,5,5"  resizable="1" wndType="appMain"
-appWnd="1"
-translucent="0" 
->
-  <ncpainter system="false" borderWidth="5dp" titleHeight="30dp" skinBorder="_skin.sys.wnd.bkgnd" 
-             skinActive="skin_active" skinInactive="skin_inactive"
-             colorActiveTitle="@color/white"
-             colorInactiveTitle="@color/white"
-             layout="hbox" gravity="center" >
+﻿<?xml version="1.0" encoding="utf-8"?>
+<!-- translucent="0"：宿主直接画在窗口画布上。X11 后端的窗口画布是**服务端后备存储**——
+     帧先画进一块 X pixmap，帧结束用一条 xcb_copy_area 把脏矩形搬上窗口。整帧只有这一个
+     请求改动窗口像素，合成器不会看到"只清了屏、控件还没画"的中间态；这正是直绘窗口表面
+     时闪烁的根因，而"一次提交"由平台画布负责，不在宿主层做（详见 swinx/doc/FLICKER_DEBUG.md）。-->
+<SOUI name="mainWindow" title="@string/title" bigIcon="ICON_LOGO:32" smallIcon="ICON_LOGO:16"
+      width="932" height="574" minsize="860,560" margin="5,5,5,5"
+      resizable="1" wndType="appMain" appWnd="1" translucent="0">
+  <!-- 自绘非客户区（沿用 master 的 ncpainter 方案）：system="false" 让 SNcPainter 接管
+       WM_NCCALCSIZE / WM_NCPAINT / WM_NCHITTEST。**只在真 Win32 上生效**：swinx 平台
+       （X11 / Wayland / macOS / 移动端）没有非客户区模型，SNcPainter::InitFromXml 会
+       忽略本节点，标题栏与边框改由窗口管理器提供（见 soui_window.c 的宿主样式）。
+       Windows 上这里的 width/height 是**整个窗口**尺寸
+       （含 4dp*2 边框 + 38dp 标题栏），内容区由 SHostWnd 扣掉 NC 尺寸后得到。
+       sysid_* 是 SOUI 内建 ID：按钮事件由 SHostWnd 转成 WM_SYSCOMMAND；标题文字由
+       XML 的 title 经 WM_SETTEXT 填进 sysid_title，激活/非激活色由下面两个属性控制。 -->
+  <ncpainter system="false" borderWidth="4dp" titleHeight="38dp"
+             skinBorder="demo_nc_border" skinActive="skin_active" skinInactive="skin_inactive"
+             colorActiveTitle="@color/clr_title" colorInactiveTitle="@color/clr_text_sub"
+             layout="hbox" gravity="center" padding="12,0,10,0" interval="8">
     <icon id="sysid_icon" src="ICON_LOGO:16"/>
-    <text id="sysid_title"/>
+    <text id="sysid_title" font="size:14,bold:1"/>
+    <text text="pure C / interface/capi" font="size:12" colorText="@color/clr_text_sub" extend_left="8"/>
     <window size="0,0" weight="1"/>
-    <imgbtn id="sysid_min" skin="_skin.sys.btn.minimize" animate="1" />
-    <window>
-      <imgbtn id="sysid_max" skin="_skin.sys.btn.maximize"  pos="0,0" animate="1" />
-      <imgbtn id="sysid_restore" skin="_skin.sys.btn.restore"  pos="0,0" show="0" animate="1" />
+    <imgbtn id="sysid_min" skin="demo_nc_btn_min" size="30,30" tip="Minimize"/>
+    <window size="30,30">
+      <imgbtn id="sysid_max" skin="demo_nc_btn_max" pos="0,0" size="30,30" tip="Maximize"/>
+      <imgbtn id="sysid_restore" skin="demo_nc_btn_restore" pos="0,0" size="30,30" show="0" tip="Restore"/>
     </window>
-    <imgbtn id="sysid_close" skin="_skin.sys.btn.close"  tip="close" animate="1"/>
+    <imgbtn id="sysid_close" skin="demo_nc_btn_close" size="30,30" tip="Close"/>
   </ncpainter>
-  <root skin="_skin.sys.wnd.bkgnd" cache="1"  width="600" height="400" layout="vbox" gravity="center">
-    <window size="-2,30" layout="hbox" interval="10">
-      <window size="0,0" weight="1"/>
-      <button size="100,30" name="btn_flash" text="flash" tip="Flash Window"/>
-      <button size="100,30" name="btn_menu" text="menu" tip="Show Menu"/>
-      <button size="100,30" name="btn_menuex" text="menuex" tip="Show MenuEx"/>
-      <button size="100,30" name="btn_dialog" text="dialog" tip="Show Dialog"/>
-      <testCtrl size="-1,30" name="testWnd" text="hello c" colorBkgnd="#cccccc"/>
-      <window size="0,0" weight="1"/>
+
+  <root colorBkgnd="@color/clr_window_bg" cache="1" layout="vbox"
+        padding="0,0,0,0" interval="0">
+    <window size="-2,0" weight="1" layout="vbox" padding="18,14,18,12" interval="12">
+    <!-- 顶部介绍区 + 自定义控件 -->
+    <window size="-2,92" skin="demo_header" layout="hbox" gravity="center"
+            padding="22,0,22,0" interval="12">
+      <window size="0,-2" weight="1" layout="vbox" interval="6">
+        <text text="SOUI in Pure C" font="size:24,bold:1" colorText="@color/clr_title"/>
+        <text text="capi macros  ·  custom controls  ·  adapters  ·  event slots"
+              font="size:13" colorText="@color/clr_text"/>
+        <text text="No C++ required - every call is a C API macro." class="demo_hint"/>
+      </window>
+      <testCtrl size="230,56" name="testWnd" text="C API READY" tip="Click to repaint"/>
     </window>
-    <window size="-2,30" layout="hbox">
-      <sliderbar size="0,-2" weight="1" name="tst_slider" min="0" max="100" value="50" font="test:12,test2:24"/>
-      <text size="100,-2" name="txt_pos" colorText="@color/red" text="50"/>
+
+    <!-- 操作栏：按钮 + 状态反馈 -->
+    <window size="-2,40" layout="hbox" gravity="center" interval="10">
+      <button size="122,34" name="btn_menu" class="demo_btn" skin="demo_btn_soft"
+              text="Standard menu" tip="IMenu"/>
+      <button size="122,34" name="btn_menuex" class="demo_btn" skin="demo_btn_soft"
+              text="Skinned menu" tip="IMenuEx"/>
+      <button size="122,34" name="btn_dialog" class="demo_btn" skin="demo_btn_primary"
+              text="Modal dialog" colorText="#FFFFFF" tip="IHostDialog"/>
+      <button size="122,34" name="btn_flash" class="demo_btn" skin="demo_btn_soft"
+              text="Flash window" tip="Native HWND"/>
+      <window size="0,0" weight="1"/>
+      <text name="txt_status" size="220,-2" text="Ready - click a control"
+            font="size:12" colorText="@color/clr_primary" textAlign="right"/>
     </window>
-    <window size="-2,0" weight="1" layout="hbox">
-      <listview size="0,-2" weight="1" name="lv_test" margin="1,1,1,1" colorBorder="@color/red">
-        <template itemHeight="50" layout="hbox" gravity="center" skin="skin_item_bk">
-          <text name="txt_test"/>
-        </template>
-      </listview>
-      <window size="100,-2" layout="vbox" interval="10">
+
+    <!-- 内容区：左侧列表 + 右侧交互面板 -->
+    <window size="-2,0" weight="1" layout="hbox" interval="12">
+      <window size="0,-2" weight="1" skin="demo_card" layout="vbox"
+              padding="14,12,14,12" interval="8">
+        <window size="-2,-1" layout="hbox" gravity="center">
+          <text text="Adapter list" font="size:16,bold:1" colorText="@color/clr_title"/>
+          <window size="0,0" weight="1"/>
+          <text name="txt_count" text="5 items" font="size:12" colorText="@color/clr_text_sub"/>
+        </window>
+        <listview size="-2,0" weight="1" name="lv_test" hotTrack="1" margin="0,2,0,0">
+          <template itemHeight="56" height="56" skin="demo_item"
+                    layout="hbox" gravity="center" padding="10,6,10,6" interval="12" trackMouseEvent="1">
+            <img skin="demo_dot" size="8,8" msgTransparent="1"/>
+            <window size="0,-2" weight="1" layout="vbox" interval="2">
+              <text name="txt_test" size="-2,-1" font="size:14,bold:1"
+                    colorText="@color/clr_title" msgTransparent="1"/>
+              <text name="txt_sub" size="-2,-1" font="size:12"
+                    colorText="@color/clr_text_sub" msgTransparent="1"/>
+            </window>
+            <window size="86,24" skin="demo_badge" layout="hbox" gravity="center" msgTransparent="1">
+              <text name="txt_badge" text="READY" font="size:11,bold:1"
+                    colorText="@color/clr_primary" textAlign="center" msgTransparent="1"/>
+            </window>
+          </template>
+        </listview>
+      </window>
+
+      <window size="264,-2" skin="demo_card" layout="vbox"
+              padding="16,14,16,14" interval="12">
+        <text text="Slider &amp; data" font="size:16,bold:1" colorText="@color/clr_title"/>
+        <text text="Drag the thumb.&#10;The C callback updates the value."
+              class="demo_hint" size="-2,34" multiLines="1"/>
+        <window size="-2,36" layout="hbox" gravity="center" interval="10">
+          <sliderbar size="0,36" weight="1" name="tst_slider" range="0,100" value="50"/>
+          <text size="46,36" name="txt_pos" text="50" font="size:18,bold:1"
+                colorText="@color/clr_primary" textAlign="right"/>
+        </window>
+        <hr size="-2,1" lineColor="@color/clr_line"/>
+        <text text="ILvAdapter in C" font="size:13,bold:1" colorText="@color/clr_title"/>
+        <button size="-2,34" name="btn_add" class="demo_btn" skin="demo_btn_primary"
+                text="Add item" colorText="#FFFFFF"/>
+        <button size="-2,34" name="btn_clean" class="demo_btn" skin="demo_btn_soft"
+                text="Clear all"/>
         <window size="0,0" weight="1"/>
-        <button size="-2,30" name="btn_add" text="Add"/>
-        <button size="-2,30" name="btn_clean" text="Clean"/>
+        <text text="observer -&gt; onChanged() -&gt; list refresh" class="demo_hint" size="-2,18"/>
+      </window>
+    </window>
+
+      <!-- 状态栏 -->
+      <window size="-2,22" layout="hbox" gravity="center">
+        <text text="SOUI C API demo" font="size:11" colorText="@color/clr_text_sub"/>
         <window size="0,0" weight="1"/>
+        <text text="@string/ver" font="size:11" colorText="@color/clr_text_sub"/>
       </window>
     </window>
   </root>

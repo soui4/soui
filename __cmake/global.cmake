@@ -15,6 +15,9 @@ set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
 set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
 
+# 多配置生成器（Visual Studio / Xcode / Ninja Multi-Config）暴露的配置列表。
+# RelWithDebInfo 必须在这里：各库的 install 规则统一用 bin/$<CONFIG>、lib/$<CONFIG>，
+# 只要配置被生成，`cmake --install <build> --config RelWithDebInfo` 就能装出对应产物。
 set(CMAKE_CONFIGURATION_TYPES "Debug;Release;RelWithDebInfo" CACHE STRING "possible configurations" FORCE)
 
 if (SOUI_ENABLE_CORE_LIB)

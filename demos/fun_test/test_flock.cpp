@@ -88,7 +88,9 @@ void reap_child(pid_t pid)
 }
 
 // Derive the lock-file path exactly like TSemRwLock<kSharedNumber>::init does
-// (keep in sync with sharedmem.h: /tmp/soui_flock_<sanitized>.lock).
+// (keep in sync with sharedmem.h: /tmp/<SWINX_IPC_NAMESPACE>-flock-<sanitized>.lock).
+// SWINX_IPC_NAMESPACE comes from the same PUBLIC compile definition the swinx
+// target exports, so the build under test and this helper always agree.
 // Used only to assert exclusion/release at the raw fcntl level.
 std::string flock_path(const char *name)
 {
@@ -106,18 +108,14 @@ std::string flock_path(const char *name)
             c = '_';
         }
     }
-    return std::string(dir) + "soui_flock_" + s + ".lock";
+    return std::string(dir) + SWINX_IPC_NAMESPACE + "-flock-" + s + ".lock";
 }
 
-// The per-platform name of the global handle table backing shared memory.
+// The name of the global handle table backing shared memory.
 // Keep in sync with kGlobalShareMemName in sysobjs.cpp.
 const char *global_table_shm_name()
 {
-#if defined(__APPLE__)
-    return "/share_soui_A95AB24431E7";
-#else
-    return "/share_mem_soui-2BACFFE6-9ED7-4AC8-B699-A95AB24431E7";
-#endif
+    return "/" SWINX_IPC_NAMESPACE "-gtable";
 }
 
 // fork a child that takes the swinx exclusive lock for `name` through

@@ -64,7 +64,7 @@ Windows x64 Debug，`SOUI_ENABLE_GUI_SMOKE=ON`。本机 v143 ATL 不完整，构
 python -X utf8 -B demos/fluent/build_resources.py
 python -X utf8 -B demos/fluent/generate_chrome_resources.py --check
 python -X utf8 -B demos/fluent/check_contracts.py
-cmake --build build --config Debug --target demo demo2 wxDemo flowlayout_demo framelayout_demo gridctrl_demo hellocharts_demo lightbutton_demo mclistview_demo propanimator_demo sci_demo wallpaper ipc_client ipc_server fun_test --parallel 4
+cmake --build build --config Debug --target demo demo2 wxDemo flowlayout_demo framelayout_demo gridctrl_demo hellocharts_demo lightbutton_demo mclistview_demo propanimator_demo wallpaper ipc_client ipc_server fun_test --parallel 4
 ctest --test-dir build -C Debug -N -L '^soui-headless$'
 ctest --test-dir build -C Debug -L '^soui-headless$' --output-on-failure
 ctest --test-dir build -C Debug -R 'soui_(fluent|demo_fluent)|FluentDockStatesE2E|FluentPopupChromeE2E' --output-on-failure

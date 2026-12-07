@@ -1,0 +1,97 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<include>
+  <window pos="0,0,-0,-0" colorBkgnd="@color/chat_bg">
+    <window pos="0,0,-0,@64" colorBkgnd="@color/panel_bg">
+      <text name="chat_title" pos="24,0,-140,@64" align="left" valign="middle" dotted="1"
+            colorText="@color/text_primary" font="face:PingFang SC,size:17,bold:1"/>
+      <text name="chat_subtitle" pos="-360,0,-120,@64" align="right" valign="middle" dotted="1"
+            colorText="@color/text_tertiary" font="face:PingFang SC,size:12"/>
+      <button name="btn_chat_more" pos="-60,16,@32,@32" skin="skin_tool" cursor="hand" tip="聊天信息">
+        <img skin="skin_composer" iconIndex="7" pos="4,4,@24,@24" msgTransparent="1"/>
+      </button>
+      <window pos="0,-1,-0,@1" colorBkgnd="@color/list_divider"/>
+    </window>
+
+    <listview name="lv_messages"
+              pos="0,64,-0,-166"
+              headHeight="0"
+              focuable="0"
+              sbWid="6" sbSkin="_skin.sys.scrollbar"
+              colorBkgnd="@color/chat_bg">
+      <template defHeight="72" trackMouseEvent="0">
+        <item_time>
+          <text name="time_text" pos="0,6,-0,@20" align="center" valign="middle"
+                colorText="@color/text_tertiary" font="face:PingFang SC,size:11"/>
+        </item_time>
+        <item_in>
+          <img name="item_avatar" skin="skin_avatar" pos="14,10,@36,@36"/>
+          <text name="item_avatar_text" pos="14,10,@36,@36" align="center" valign="middle"
+                colorText="#FFFFFF" font="face:PingFang SC,size:14,bold:1"/>
+          <window name="item_bubble" skin="skin_bubble_in" pos="60,10,@280,@44">
+            <text name="item_text" pos="12,8,-12,-8" align="left" valign="top" multiLines="1"
+                  colorText="@color/text_primary" font="face:PingFang SC,size:14"/>
+          </window>
+          <img name="item_emoji0" skin="skin_emoji" iconIndex="0" pos="12,10,@28,@28" show="0"/>
+          <img name="item_emoji1" skin="skin_emoji" iconIndex="0" pos="12,10,@28,@28" show="0"/>
+          <img name="item_emoji2" skin="skin_emoji" iconIndex="0" pos="12,10,@28,@28" show="0"/>
+          <img name="item_emoji3" skin="skin_emoji" iconIndex="0" pos="12,10,@28,@28" show="0"/>
+        </item_in>
+        <item_out>
+          <img name="item_avatar" skin="skin_avatar" pos="-50,10,@36,@36"/>
+          <text name="item_avatar_text" pos="-50,10,@36,@36" align="center" valign="middle"
+                colorText="#FFFFFF" font="face:PingFang SC,size:14,bold:1"/>
+          <window name="item_bubble" skin="skin_bubble_out" pos="-330,10,-60,@44">
+            <text name="item_text" pos="12,8,-12,-8" align="left" valign="top" multiLines="1"
+                  colorText="@color/text_primary" font="face:PingFang SC,size:14"/>
+          </window>
+          <img name="item_emoji0" skin="skin_emoji" iconIndex="0" pos="12,10,@28,@28" show="0"/>
+          <img name="item_emoji1" skin="skin_emoji" iconIndex="0" pos="12,10,@28,@28" show="0"/>
+          <img name="item_emoji2" skin="skin_emoji" iconIndex="0" pos="12,10,@28,@28" show="0"/>
+          <img name="item_emoji3" skin="skin_emoji" iconIndex="0" pos="12,10,@28,@28" show="0"/>
+        </item_out>
+      </template>
+    </listview>
+
+    <!-- 表情输入改用 SMenuEx 弹出菜单（资源 menuex/emoji.xml），不再占用
+         聊天页的布局空间，消息列表也就不需要为它让出高度。 -->
+
+    <window pos="0,-166,-0,-0" colorBkgnd="@color/panel_bg">
+      <window pos="0,0,-0,@1" colorBkgnd="@color/list_divider"/>
+      <button name="tb_emoji" pos="16,10,@32,@32" skin="skin_tool" cursor="hand" tip="表情">
+        <img skin="skin_composer" iconIndex="0" pos="4,4,-4,-4" msgTransparent="1"/>
+      </button>
+      <button name="tb_image" pos="56,10,@32,@32" skin="skin_tool" cursor="hand" tip="图片">
+        <img skin="skin_composer" iconIndex="1" pos="4,4,-4,-4" msgTransparent="1"/>
+      </button>
+      <button name="tb_file" pos="96,10,@32,@32" skin="skin_tool" cursor="hand" tip="文件">
+        <img skin="skin_composer" iconIndex="2" pos="4,4,-4,-4" msgTransparent="1"/>
+      </button>
+      <button name="tb_capture" pos="136,10,@32,@32" skin="skin_tool" cursor="hand" tip="截图">
+        <img skin="skin_composer" iconIndex="3" pos="4,4,-4,-4" msgTransparent="1"/>
+      </button>
+      <button name="tb_history" pos="176,10,@32,@32" skin="skin_tool" cursor="hand" tip="聊天记录">
+        <img skin="skin_composer" iconIndex="4" pos="4,4,-4,-4" msgTransparent="1"/>
+      </button>
+      <button name="tb_voice" pos="216,10,@32,@32" skin="skin_tool" cursor="hand" tip="语音消息">
+        <img skin="skin_composer" iconIndex="5" pos="4,4,-4,-4" msgTransparent="1"/>
+      </button>
+      <button name="tb_video" pos="256,10,@32,@32" skin="skin_tool" cursor="hand" tip="视频通话">
+        <img skin="skin_composer" iconIndex="6" pos="4,4,-4,-4" msgTransparent="1"/>
+      </button>
+
+      <edit name="edit_message"
+                pos="14,48,-14,-52"
+                colorBkgnd="#FFFFFF"
+                colorText="@color/text_primary"
+                font="face:PingFang SC,size:14"
+                multiLines="1" wordWrap="1" wantReturn="1"
+                vscrollBar="1" sbWid="6" sbSkin="_skin.sys.scrollbar"
+                autoVscroll="1"/>
+      <!-- 底部一行：提示 + 发送按钮。-44 = 32(高) + 12(下边距)。负 y 表示“距父窗口
+           底边”的偏移，要带上自身高度，否则整行会掉到父窗口外被裁掉。 -->
+      <text name="composer_hint" pos="16,-44,-110,@32" align="left" val="middle"
+            colorText="@color/text_tertiary" font="face:PingFang SC,size:11">@string/chat_hint</text>
+      <imgbtn name="btn_send" skin="skin_send" pos="-94,-44,@80,@32" cursor="hand" tip="@string/send"/>
+    </window>
+  </window>
+</include>

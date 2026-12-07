@@ -1,0 +1,43 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<include>
+  <window pos="0,0,-0,-0" colorBkgnd="@color/chat_bg">
+    <window pos="0,0,-0,@64" colorBkgnd="@color/panel_bg">
+      <text name="settings_page_title" pos="24,0,-24,@64" align="left" valign="middle"
+            colorText="@color/text_primary" font="face:PingFang SC,size:17,bold:1">设置</text>
+      <window pos="0,-1,-0,@1" colorBkgnd="@color/list_divider"/>
+    </window>
+
+    <window pos="0,64,-0,-0">
+      <window pos="40,32,-40,-56" colorBkgnd="@color/panel_bg">
+        <text pos="32,28,-32,@32" align="left" valign="middle"
+              colorText="@color/text_primary" font="face:PingFang SC,size:18,bold:1">通用</text>
+        <window pos="32,70,-32,@1" colorBkgnd="@color/list_divider"/>
+
+        <!-- 界面缩放：跟随系统 DPI，不做手工档位。布局全部使用 dp，SDpiHandler 在
+             WM_INITDIALOG / WM_DPICHANGED 上把 host 缩放到系统倍率。 -->
+        <text pos="32,92,-32,@26" align="left" valign="middle"
+              colorText="@color/text_primary" font="face:PingFang SC,size:14,bold:1">界面缩放</text>
+        <text pos="32,120,-32,@40" align="left" valign="top" multiLines="1"
+              colorText="@color/text_secondary" font="face:PingFang SC,size:12">跟随系统放大倍数。布局尺寸统一使用 dp，系统 DPI 变化时窗口与控件自动重新布局。</text>
+        <window pos="32,170,-32,@64" colorBkgnd="@color/side_bg">
+          <text name="setting_scale_value" pos="20,0,-300,@64" align="left" valign="middle"
+                colorText="@color/accent" font="face:PingFang SC,size:20,bold:1"/>
+          <text name="setting_scale_note" pos="-280,0,-20,@64" align="right" valign="middle"
+                colorText="@color/text_secondary" font="face:PingFang SC,size:12"/>
+        </window>
+
+        <window pos="32,258,-32,@1" colorBkgnd="@color/list_divider"/>
+        <text pos="32,278,-32,@26" align="left" valign="middle"
+              colorText="@color/text_primary" font="face:PingFang SC,size:14,bold:1">消息通知</text>
+        <check name="setting_notify" pos="32,308,-32,@28" text="接收新消息通知"
+               colorText="@color/text_primary" font="face:PingFang SC,size:13" checked="1"/>
+
+        <window pos="32,356,-32,@1" colorBkgnd="@color/list_divider"/>
+        <text pos="32,376,-32,@26" align="left" valign="middle"
+              colorText="@color/text_primary" font="face:PingFang SC,size:14,bold:1">关于</text>
+        <text name="setting_info" pos="32,406,-32,@140" align="left" valign="top" multiLines="1"
+              colorText="@color/text_secondary" font="face:PingFang SC,size:12"/>
+      </window>
+    </window>
+  </window>
+</include>

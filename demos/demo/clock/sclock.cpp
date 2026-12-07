@@ -1,7 +1,7 @@
 ﻿#include "stdafx.h"
 #include "sclock.h"
 
-namespace SOUI{
+SNSBEGIN
 
 SClock::SClock()
 {
@@ -96,4 +96,4 @@ int SClock::OnCreate(void*)
 	return 0;
 }
 
-}
+SNSEND

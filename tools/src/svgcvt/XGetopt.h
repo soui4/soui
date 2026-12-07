@@ -1,4 +1,4 @@
-// XGetopt.h  Version 1.2
+﻿// XGetopt.h  Version 1.2
 //
 // Author:  Hans Dietrich
 //          hdietrich2@hotmail.com
@@ -15,8 +15,10 @@
 #ifndef XGETOPT_H
 #define XGETOPT_H
 
-extern int optind, opterr;
-extern TCHAR *optarg;
+// 不用 optarg/optind：POSIX <unistd.h> 已把 optarg 声明为 char*，而本工具的
+// TCHAR 在 UNICODE 构建下是 wchar_t，同名会直接冲突。加 x 前缀隔离。
+extern int xoptind, xopterr;
+extern TCHAR *xoptarg;
 
 int xgetopt(int argc, TCHAR *argv[], const TCHAR *optstring);
 

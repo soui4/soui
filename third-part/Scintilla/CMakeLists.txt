@@ -6,10 +6,6 @@ if(NOT CMAKE_SYSTEM_NAME MATCHES Windows)
 add_compile_options(-Wno-deprecated-declarations)
 endif()
 
-include_directories(${CMAKE_CURRENT_SOURCE_DIR}/src)
-include_directories(${CMAKE_CURRENT_SOURCE_DIR}/include)
-include_directories(${CMAKE_CURRENT_SOURCE_DIR}/lexlib)
-
 file(GLOB_RECURSE CURRENT_HEADERS  *.h *.hpp)
 file(GLOB_RECURSE CURRENT_SRCS *.cxx)
 file(GLOB_RECURSE CURRENT_RC *.rc *.rc2)
@@ -21,6 +17,16 @@ source_group("Resource Files" FILES ${CURRENT_RC})
 add_definitions(-DSCI_LEXER -DSTATIC_BUILD -D_CRT_SECURE_NO_WARNINGS)
 
 add_library(Scintilla STATIC ${CURRENT_HEADERS} ${CURRENT_SRCS} ${CURRENT_RC})
+
+# 头路径挂在 target 上而不是 include_directories：BUILD_INTERFACE 给树内消费方
+# （src/、lexlib/ 是编译期需要的），INSTALL_INTERFACE 给装出去之后的消费方——
+# 只导出 include/（见文末 install(DIRECTORY)），lexlib/src 属实现细节。
+target_include_directories(Scintilla PUBLIC
+    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src>
+    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/lexlib>
+    $<INSTALL_INTERFACE:third-part/scintilla>
+)
 
 if (CMAKE_SYSTEM_NAME MATCHES Windows)
     target_link_libraries(Scintilla PUBLIC imm32)
@@ -43,16 +49,16 @@ set_target_properties (Scintilla PROPERTIES
     FOLDER third-part
 )
 
-install(TARGETS Scintilla
-    CONFIGURATIONS Release
-    RUNTIME DESTINATION bin/Release
-    LIBRARY DESTINATION lib/Release
-    ARCHIVE DESTINATION lib/Release
+# 头文件供外部工程引用：include/ 是 Scintilla 的公有头目录（Scintilla.h / SciLexer.h /
+# ILexer.h / ScintillaHeadless.h 等），lexlib、src 属实现细节，不导出。
+# 外部工程加 -I<prefix>/third-part/scintilla 后直接 #include <Scintilla.h>。
+install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/include/"
+    DESTINATION third-part/scintilla
+    FILES_MATCHING PATTERN "*.h"
 )
 
 install(TARGETS Scintilla
-    CONFIGURATIONS Debug
-    RUNTIME DESTINATION bin/Debug
-    LIBRARY DESTINATION lib/Debug
-    ARCHIVE DESTINATION lib/Debug
+    RUNTIME DESTINATION bin/$<CONFIG>
+    LIBRARY DESTINATION lib/$<CONFIG>
+    ARCHIVE DESTINATION lib/$<CONFIG>
 )

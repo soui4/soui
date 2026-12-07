@@ -211,6 +211,17 @@ class SOUI_EXP SMCListView
     void UpdateVisibleItems() OVERRIDE;
 
     /**
+     * @brief Update visible items, optionally reusing unchanged rows as-is.
+     *
+     * Scrolling only shifts the draw offset; when a row keeps the same data
+     * position, view type and state, its bound data / row height / layout are
+     * still valid and getView()+measure+UpdateLayout() can be skipped. Only the
+     * scroll path passes bFastReuse=TRUE - data/scale/size changes must rebuild
+     * every visible row through the parameterless override.
+     */
+    virtual void UpdateVisibleItems2(BOOL bFastReuse);
+
+    /**
      * @brief Update a specific visible item
      * @param iItem Index of the item
      */

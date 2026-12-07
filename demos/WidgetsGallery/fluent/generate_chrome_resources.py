@@ -28,11 +28,11 @@ import xml.parsers.expat as expat
 
 from PIL import ImageColor
 
-REPO = Path(__file__).resolve().parents[2]
+REPO = Path(__file__).resolve().parents[3]
 TARGETS = (
     "demo", "demo2", "wxDemo", "flowlayout_demo", "framelayout_demo",
     "gridctrl_demo", "hellocharts_demo", "lightbutton_demo", "mclistview_demo",
-    "propanimator_demo", "sci_demo", "wallpaper", "ipcdemo",
+    "propanimator_demo", "wallpaper", "ipcdemo",
 )
 WINDOW_TARGETS = frozenset({
     "demo", "wxDemo", "flowlayout_demo", "framelayout_demo", "hellocharts_demo",

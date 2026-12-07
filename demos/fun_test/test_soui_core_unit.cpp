@@ -1,6 +1,7 @@
 ﻿#include <souistd.h>
 #include <core/SLayoutSize.h>
 #include <core/SWnd.h>
+#include <control/SCmnCtrl.h>
 #include <matrix/SMatrix.h>
 #include <valueAnimator/SValueAnimator.h>
 #include <xml/SXml.h>
@@ -39,6 +40,52 @@ TEST(soui_layout_size, invalid_size_does_not_produce_pixels)
     size.setInvalid();
     EXPECT_FALSE(size.isValid());
     EXPECT_EQ(size.toPixelSize(200), 0);
+}
+
+TEST(soui_distributed_text, gap_calculation_respects_edge_cases)
+{
+    // 剩余空间按字符间隙数（n-1）向下取整，零头留在右侧。
+    EXPECT_EQ(SStatic::CalcDistributeGap(100, 40, 4), 20);
+    EXPECT_EQ(SStatic::CalcDistributeGap(101, 40, 4), 20);
+    // 按行分散时用同一函数把剩余高度分到 nLines-1 个行间隙。
+    EXPECT_EQ(SStatic::CalcDistributeGap(100, 40, 3), 30);
+    // 单字、刚好铺满、文本更宽时不做分散，交由原绘制路径处理省略号/裁剪。
+    EXPECT_EQ(SStatic::CalcDistributeGap(100, 40, 1), 0);
+    EXPECT_EQ(SStatic::CalcDistributeGap(100, 100, 4), 0);
+    EXPECT_EQ(SStatic::CalcDistributeGap(100, 110, 4), 0);
+}
+
+TEST(soui_distributed_text, text_units_group_english_words_but_not_cjk)
+{
+    // 单元长度以 TCHAR 为单位：非 Unicode 构建（SOUI_USE_UNICODE=OFF，本仓库
+    // swinx 配置）里是 UTF-8 字节，一个汉字占 3 个字节；Unicode 构建里是一个
+    // wchar_t。所以“汉字各自成单元”不能把返回值硬编码成 1，这里用同一函数逐
+    // 单元前进，验证英文按单词分组、两个汉字恰好走两步到空格。
+    LPCTSTR text = _T("Hi中文 42");
+
+    // "Hi" 作为一个英文单词单元
+    EXPECT_EQ(SStatic::GetTextUnitLength(text, 7), 2);
+    EXPECT_EQ(SStatic::GetTextUnitLength(text, 1), 1); // 截断在单词内部时只取可用长度
+    EXPECT_EQ(SStatic::GetTextUnitLength(text, 0), 0);
+    EXPECT_EQ(SStatic::GetTextUnitLength(NULL, 4), 0);
+
+    // 从 "Hi" 之后开始：每个汉字各自是一个单元，走两步刚好到达空格。
+    LPCTSTR p = text + 2;
+    int n1 = SStatic::GetTextUnitLength(p, (int)_tcslen(p));
+    EXPECT_GT(n1, 0);
+    p += n1;
+    int n2 = SStatic::GetTextUnitLength(p, (int)_tcslen(p));
+    EXPECT_GT(n2, 0);
+    p += n2;
+    EXPECT_EQ(*p, _T(' ')); // 若两个汉字被合并成一个单元，这里会落到 '4' 而失败
+
+    // 空格是独立单元
+    int nSpace = SStatic::GetTextUnitLength(p, (int)_tcslen(p));
+    EXPECT_EQ(nSpace, 1);
+
+    // 数字串 "42" 作为一个单元
+    p += nSpace;
+    EXPECT_EQ(SStatic::GetTextUnitLength(p, (int)_tcslen(p)), 2);
 }
 
 TEST(soui_matrix, inverse_restores_points_after_pivot_scale)

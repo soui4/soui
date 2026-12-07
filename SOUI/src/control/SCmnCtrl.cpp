@@ -27,38 +27,212 @@ void SStatic::DrawText(IRenderTarget *pRT, LPCTSTR pszBuf, int cchText, LPRECT p
         uFormat |= DT_NOPREFIX;
     if (!GetStyle().GetMultiLines())
     {
-        OnDrawLine(pRT, pszBuf, 0, cchText, pRect, uFormat);
+        DrawTextLine(pRT, pszBuf, 0, cchText, pRect, uFormat);
+        return;
+    }
+
+    if (GetStyle().IsTextDistributedY() && !(uFormat & DT_CALCRECT))
+    {
+        // 分别用行距 0/1 测量：高度差即行数-1，从而反推自然高度与行数。
+        CRect rcMeasure(pRect->left, pRect->top, pRect->right, pRect->top + 100000);
+        CRect rcNatural = rcMeasure;
+        DrawMultiLine(pRT, pszBuf, cchText, &rcNatural, uFormat | DT_CALCRECT, 0);
+        CRect rcWithOne = rcMeasure;
+        DrawMultiLine(pRT, pszBuf, cchText, &rcWithOne, uFormat | DT_CALCRECT, 1);
+        int nLines = rcWithOne.Height() - rcNatural.Height() + 1;
+        int nGap = CalcDistributeGap(pRect->bottom - pRect->top, rcNatural.Height(), nLines);
+        if (nGap > 0)
+        {
+            DrawMultiLine(pRT, pszBuf, cchText, pRect, uFormat, nGap);
+            return;
+        }
+        // 高度不足时回退到默认行距，保持原有裁剪语义。
+        DrawMultiLine(pRT, pszBuf, cchText, pRect, uFormat, m_nLineInter);
+        return;
+    }
+
+    if (uFormat & (DT_VCENTER | DT_BOTTOM) && !(uFormat & DT_CALCRECT))
+    {
+        // static multiline control supports vertical centering and bottom alignment
+        CRect rcText = *pRect;
+        DrawMultiLine(pRT, pszBuf, cchText, &rcText, uFormat | DT_CALCRECT, m_nLineInter);
+        CSize szTxt = rcText.Size();
+        rcText = *pRect;
+        switch (GetStyle().GetTextAlign() & (DT_VCENTER | DT_BOTTOM))
+        {
+        case DT_VCENTER:
+            rcText.DeflateRect(0, (rcText.Height() - szTxt.cy) / 2);
+            break;
+        case DT_BOTTOM:
+            rcText.DeflateRect(0, (rcText.Height() - szTxt.cy));
+            break;
+        }
+        DrawMultiLine(pRT, pszBuf, cchText, &rcText, uFormat, m_nLineInter);
     }
     else
     {
-        if (uFormat & (DT_VCENTER | DT_BOTTOM) && !(uFormat & DT_CALCRECT))
-        {
-            // static multiline control supports vertical centering and bottom alignment
-            CRect rcText = *pRect;
-            DrawMultiLine(pRT, pszBuf, cchText, &rcText, uFormat | DT_CALCRECT);
-            CSize szTxt = rcText.Size();
-            rcText = *pRect;
-            switch (GetStyle().GetTextAlign() & (DT_VCENTER | DT_BOTTOM))
-            {
-            case DT_VCENTER:
-                rcText.DeflateRect(0, (rcText.Height() - szTxt.cy) / 2);
-                break;
-            case DT_BOTTOM:
-                rcText.DeflateRect(0, (rcText.Height() - szTxt.cy));
-                break;
-            }
-            DrawMultiLine(pRT, pszBuf, cchText, &rcText, uFormat);
-        }
-        else
-        {
-            DrawMultiLine(pRT, pszBuf, cchText, pRect, uFormat);
-        }
+        DrawMultiLine(pRT, pszBuf, cchText, pRect, uFormat, m_nLineInter);
     }
 }
 
 void SStatic::OnDrawLine(IRenderTarget *pRT, LPCTSTR pszBuf, int iBegin, int cchText, LPRECT pRect, UINT uFormat)
 {
     pRT->DrawText(pszBuf + iBegin, cchText, pRect, uFormat);
+}
+
+void SStatic::DrawTextLine(IRenderTarget *pRT, LPCTSTR pszBuf, int iBegin, int cchText, LPRECT pRect, UINT uFormat)
+{
+    if (GetStyle().IsTextDistributedX() && !(uFormat & DT_CALCRECT) && DrawDistributedText(pRT, pszBuf + iBegin, cchText, pRect, uFormat, this))
+        return;
+    OnDrawLine(pRT, pszBuf, iBegin, cchText, pRect, uFormat);
+}
+
+int SStatic::CalcDistributeGap(int nAvail, int nTextWidth, int nChars)
+{
+    if (nChars <= 1 || nAvail <= nTextWidth)
+        return 0;
+    return (nAvail - nTextWidth) / (nChars - 1);
+}
+
+static bool IsAsciiWordChar(TCHAR c)
+{
+    return (c >= _T('a') && c <= _T('z')) || (c >= _T('A') && c <= _T('Z')) || (c >= _T('0') && c <= _T('9')) || c == _T('_');
+}
+
+int SStatic::GetTextUnitLength(LPCTSTR pszText, int cchLeft)
+{
+    if (!pszText || cchLeft <= 0)
+        return 0;
+    LPCTSTR pEnd = pszText + cchLeft;
+    if (!IsAsciiWordChar(*pszText))
+    {
+        int nLen = (int)(CharNext(pszText) - pszText);
+        if (nLen <= 0)
+            nLen = 1;
+        return nLen < cchLeft ? nLen : cchLeft;
+    }
+    LPCTSTR p = pszText;
+    while (p < pEnd && IsAsciiWordChar(*p))
+        p = CharNext(p);
+    if (p > pEnd)
+        p = pEnd;
+    return (int)(p - pszText);
+}
+
+BOOL SStatic::DrawDistributedText(IRenderTarget *pRT, LPCTSTR pszText, int cchText, LPRECT pRect, UINT uFormat, SStatic *pOwner)
+{
+    if (!pszText || !pRect)
+        return FALSE;
+    if (cchText < 0)
+        cchText = (int)_tcslen(pszText);
+    if (cchText <= 0)
+        return FALSE;
+
+    // 与 DrawMultiLine 一致：未设置 DT_NOPREFIX 时跳过 & 前缀标记。
+    BOOL bNoPrefix = (uFormat & DT_NOPREFIX) != 0;
+    LPCTSTR pEnd = pszText + cchText;
+    int nChars = 0;
+    int nTextWid = 0;
+    LPCTSTR p = pszText;
+    while (p < pEnd)
+    {
+        int nLen = GetTextUnitLength(p, (int)(pEnd - p));
+        if (nLen <= 0)
+            break;
+        if (!bNoPrefix && *p == _T('&'))
+        {
+            p += nLen;
+            continue;
+        }
+        SIZE sz;
+        if (pOwner)
+            sz = pOwner->OnMeasureText(pRT, p, nLen);
+        else
+            pRT->MeasureText(p, nLen, &sz);
+        nTextWid += sz.cx;
+        nChars++;
+        p += nLen;
+    }
+
+    int nGap = CalcDistributeGap(pRect->right - pRect->left, nTextWid, nChars);
+    if (nGap <= 0)
+        return FALSE;
+
+    // 分散对齐本身决定水平位置；保留 DT_VCENTER/DT_BOTTOM 等垂直格式。
+    UINT uCharFmt = uFormat & ~(DT_CENTER | DT_RIGHT | DT_WORDBREAK);
+    int x = pRect->left;
+    p = pszText;
+    while (p < pEnd)
+    {
+        int nLen = GetTextUnitLength(p, (int)(pEnd - p));
+        if (nLen <= 0)
+            break;
+        if (!bNoPrefix && *p == _T('&'))
+        {
+            p += nLen;
+            continue;
+        }
+        SIZE sz;
+        if (pOwner)
+            sz = pOwner->OnMeasureText(pRT, p, nLen);
+        else
+            pRT->MeasureText(p, nLen, &sz);
+        CRect rcChar(x, pRect->top, x + sz.cx + nGap, pRect->bottom);
+        if (pOwner)
+            pOwner->OnDrawLine(pRT, pszText, (int)(p - pszText), nLen, &rcChar, uCharFmt);
+        else
+            pRT->DrawText(p, nLen, &rcChar, uCharFmt);
+        x += sz.cx + nGap;
+        p += nLen;
+    }
+    return TRUE;
+}
+
+BOOL SStatic::DrawDistributedTextV(IRenderTarget *pRT, LPCTSTR pszText, int cchText, LPRECT pRect)
+{
+    if (!pszText || !pRect)
+        return FALSE;
+    if (cchText < 0)
+        cchText = (int)_tcslen(pszText);
+    if (cchText <= 0)
+        return FALSE;
+
+    LPCTSTR pEnd = pszText + cchText;
+    int nChars = 0;
+    int nTextHei = 0;
+    LPCTSTR p = pszText;
+    while (p < pEnd)
+    {
+        int nLen = GetTextUnitLength(p, (int)(pEnd - p));
+        if (nLen <= 0)
+            break;
+        SIZE sz;
+        pRT->MeasureText(p, nLen, &sz);
+        nTextHei += sz.cy;
+        nChars++;
+        p += nLen;
+    }
+
+    int nAvail = pRect->bottom - pRect->top;
+    int nGap = CalcDistributeGap(nAvail, nTextHei, nChars);
+    if (nGap <= 0)
+        return FALSE;
+
+    // 剩余不足一个像素的零头留在底部，整体保持垂直居中。
+    int y = pRect->top + (nAvail - nTextHei - nGap * (nChars - 1)) / 2;
+    p = pszText;
+    while (p < pEnd)
+    {
+        int nLen = GetTextUnitLength(p, (int)(pEnd - p));
+        if (nLen <= 0)
+            break;
+        SIZE sz;
+        pRT->MeasureText(p, nLen, &sz);
+        pRT->TextOut(pRect->left + (pRect->right - pRect->left - sz.cx) / 2, y, p, nLen);
+        y += sz.cy + nGap;
+        p += nLen;
+    }
+    return TRUE;
 }
 
 static bool IsAlpha(TCHAR c)
@@ -135,7 +309,7 @@ static LPCTSTR WordNext(LPCTSTR pszBuf, bool bWordbreak)
     return p;
 }
 
-void SStatic::DrawMultiLine(IRenderTarget *pRT, LPCTSTR pszBuf, int cchText, LPRECT pRect, UINT uFormat)
+void SStatic::DrawMultiLine(IRenderTarget *pRT, LPCTSTR pszBuf, int cchText, LPRECT pRect, UINT uFormat, int nLineInter)
 {
     int i = 0, nLine = 1;
     if (cchText == -1)
@@ -145,7 +319,6 @@ void SStatic::DrawMultiLine(IRenderTarget *pRT, LPCTSTR pszBuf, int cchText, LPR
     SIZE szWord = OnMeasureText(pRT, _T("A"), 1);
     int nLineHei = szWord.cy;
     int nRight = pRect->right;
-    int nLineWid = pRect->right - pRect->left;
     pRect->right = pRect->left;
 
     LPCTSTR pLineHead = p1, pLineTail = p1;
@@ -160,9 +333,9 @@ void SStatic::DrawMultiLine(IRenderTarget *pRT, LPCTSTR pszBuf, int cchText, LPR
             if (pLineTail > pLineHead && !(uFormat & DT_CALCRECT))
             {
                 CRect rcText(pRect->left, pt.y, nRight, pt.y + nLineHei);
-                OnDrawLine(pRT, pszBuf, (int)(pLineHead - pszBuf), (int)(pLineTail - pLineHead), &rcText, uFormat);
+                DrawTextLine(pRT, pszBuf, (int)(pLineHead - pszBuf), (int)(pLineTail - pLineHead), &rcText, uFormat);
             }
-            pt.y += nLineHei + m_nLineInter;
+            pt.y += nLineHei + nLineInter;
             pt.x = pRect->left;
             nLine++;
             i += (int)(p2 - p1);
@@ -185,59 +358,29 @@ void SStatic::DrawMultiLine(IRenderTarget *pRT, LPCTSTR pszBuf, int cchText, LPR
             continue;
         }
         szWord = OnMeasureText(pRT, p1, (int)(p2 - p1));
-        if (pt.x + szWord.cx > nRight)
-        { // When a line exceeds the boundary, also ensure the current line is not empty
-
-            if (pLineTail > pLineHead)
+        if (pt.x + szWord.cx > nRight && pLineTail > pLineHead)
+        { // 整词换行；当前行为空时保留整词并允许溢出裁剪，不拆开英文单词
+            if (!(uFormat & DT_CALCRECT))
             {
-                if (!(uFormat & DT_CALCRECT))
-                {
-                    CRect rcText(pRect->left, pt.y, nRight, pt.y + nLineHei);
-                    OnDrawLine(pRT, pszBuf, (int)(pLineHead - pszBuf), (int)(pLineTail - pLineHead), &rcText, uFormat);
-                }
-
-                // modify by baozi 20190312
-                // When displaying multi-line text, if the height of the next line exceeds the text box, do not output the next line's text.
-                if (pt.y + nLineHei + m_nLineInter > pRect->bottom)
-                { // Restrict drawing to the valid region.
-                    pLineHead = pLineTail;
-                    break;
-                }
-
-                pLineHead = p1;
-
-                pt.y += nLineHei + m_nLineInter;
-                pt.x = pRect->left;
-                nLine++;
-
-                continue;
+                CRect rcText(pRect->left, pt.y, nRight, pt.y + nLineHei);
+                DrawTextLine(pRT, pszBuf, (int)(pLineHead - pszBuf), (int)(pLineTail - pLineHead), &rcText, uFormat);
             }
-            else
-            { // word is too long to draw in a single line
-                LPCTSTR p3 = p1;
-                SIZE szChar;
-                szWord.cx = 0;
-                while (p3 < p2)
-                {
-                    LPCTSTR p4 = CharNext(p3);
-                    szChar = OnMeasureText(pRT, p3, (int)(p4 - p3));
-                    if (szWord.cx + szChar.cx > nLineWid)
-                    {
-                        if (p3 == p1)
-                        { // a line will contain at least one char.
-                            p2 = p4;
-                            szWord.cx = szChar.cx;
-                        }
-                        else
-                        {
-                            p2 = p3;
-                        }
-                        break;
-                    }
-                    szWord.cx += szChar.cx;
-                    p3 = p4;
-                }
+
+            // modify by baozi 20190312
+            // When displaying multi-line text, if the height of the next line exceeds the text box, do not output the next line's text.
+            if (pt.y + nLineHei + nLineInter > pRect->bottom)
+            { // Restrict drawing to the valid region.
+                pLineHead = pLineTail;
+                break;
             }
+
+            pLineHead = p1;
+
+            pt.y += nLineHei + nLineInter;
+            pt.x = pRect->left;
+            nLine++;
+
+            continue;
         }
         pt.x += szWord.cx;
         if (pt.x > pRect->right && uFormat & DT_CALCRECT)
@@ -255,7 +398,7 @@ void SStatic::DrawMultiLine(IRenderTarget *pRT, LPCTSTR pszBuf, int cchText, LPR
     else if (pLineTail > pLineHead)
     {
         CRect rcText(pRect->left, pt.y, nRight, pt.y + nLineHei);
-        OnDrawLine(pRT, pszBuf, (int)(pLineHead - pszBuf), (int)(pLineTail - pLineHead), &rcText, uFormat);
+        DrawTextLine(pRT, pszBuf, (int)(pLineHead - pszBuf), (int)(pLineTail - pLineHead), &rcText, uFormat);
     }
 }
 

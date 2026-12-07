@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="72" height="24" viewBox="0 0 72 24">
+<!-- 3 states: transparent, hover, pressed — shared hover plate for icon buttons -->
+<g transform="translate(0,0)"><rect x="1" y="1" width="22" height="22" rx="6" fill="#00000000"/></g>
+<g transform="translate(24,0)"><rect x="1" y="1" width="22" height="22" rx="6" fill="#F0F0F0"/></g>
+<g transform="translate(48,0)"><rect x="1" y="1" width="22" height="22" rx="6" fill="#E2E2E2"/></g>
+</svg>

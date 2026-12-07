@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="32" viewBox="0 0 192 32">
+<!-- 6 favorite type icons -->
+<g transform="translate(0,0)"><path d="M8 4h11l5 5v19H8z" fill="#5B8FF9"/><path d="M19 4v5h5" fill="#3D72C4"/></g>
+<g transform="translate(32,0)"><rect x="4" y="6" width="24" height="20" rx="3" fill="#61DDAA"/><circle cx="11" cy="12" r="2.5" fill="#FFF"/><path d="M6 24l7-7 4 4 4-5 5 8z" fill="#FFF"/></g>
+<g transform="translate(64,0)"><path d="M10 20a6 6 0 010-9l3-3M22 12a6 6 0 010 9l-3 3M12 16h8" stroke="#F6BD16" stroke-width="2.4" fill="none" stroke-linecap="round"/></g>
+<g transform="translate(96,0)"><path d="M9 22V8l14-3v17" stroke="#9661BC" stroke-width="2" fill="none"/><circle cx="9" cy="23" r="3" fill="#9661BC"/><circle cx="23" cy="21" r="3" fill="#9661BC"/></g>
+<g transform="translate(128,0)"><path d="M16 4c-5 0-9 4-9 9 0 6 9 15 9 15s9-9 9-15c0-5-4-9-9-9z" fill="#FA5151"/><circle cx="16" cy="13" r="3.2" fill="#FFF"/></g>
+<g transform="translate(160,0)"><rect x="5" y="5" width="22" height="22" rx="4" fill="#78D3F8"/><path d="M10 12h12M10 17h12M10 22h7" stroke="#FFF" stroke-width="2" stroke-linecap="round"/></g>
+</svg>

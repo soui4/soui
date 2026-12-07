@@ -20,13 +20,13 @@ import xml.etree.ElementTree as ET
 
 from PIL import Image, ImageColor
 
-REPO = Path(__file__).resolve().parents[2]
+REPO = Path(__file__).resolve().parents[3]
 SCRIPT = Path(__file__).with_name("generate_chrome_resources.py")
 REFERENCE = REPO / "demos/dpidemo/generate_popup_shadow.py"
 TARGETS = (
     "demo", "demo2", "wxDemo", "flowlayout_demo", "framelayout_demo",
     "gridctrl_demo", "hellocharts_demo", "lightbutton_demo", "mclistview_demo",
-    "propanimator_demo", "sci_demo", "wallpaper", "ipcdemo",
+    "propanimator_demo", "wallpaper", "ipcdemo",
 )
 WINDOW_TARGETS = {
     "demo", "wxDemo", "flowlayout_demo", "framelayout_demo", "hellocharts_demo",
@@ -34,7 +34,7 @@ WINDOW_TARGETS = {
 }
 # Generator fixtures keep their original scope; shipped hosts gained layered
 # chrome independently. Do not infer permission from whatever files exist.
-SHIPPED_WINDOW_TARGETS = WINDOW_TARGETS | {"demo2", "gridctrl_demo", "sci_demo"}
+SHIPPED_WINDOW_TARGETS = WINDOW_TARGETS | {"demo2", "gridctrl_demo"}
 WINDOW_ALPHAS = {"light": (0.30, 0.08), "dark": (0.34, 0.10)}
 MARGIN = "26,20,26,32"
 PALETTE = ("<?xml version='1.0' encoding='utf-8'?>\r\n<skin>\r\n"

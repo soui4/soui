@@ -6,6 +6,15 @@
 
 #define DEF_UPDATEINTERVAL 0
 
+/** 高精度滚动标记：WM_MOUSEWHEEL 的 wParam 低位（MK_* 掩码）带这一位时，
+ *  delta 的单位是像素而不是行。触控板 / Magic Mouse 这类设备一次手势会连发
+ *  几十个事件，只有按像素滚才能和系统其它滚动区域手感一致。
+ *  由平台后端（当前是 macOS 的 scrollWheel）设置，Windows 后端不带这一位，
+ *  行为完全不变。 */
+#ifndef MK_PRECISE_SCROLL
+#define MK_PRECISE_SCROLL 0x0100
+#endif
+
 SNSBEGIN
 
 CRect SPanel::GetScrollBarRect(BOOL bVert) const
@@ -387,6 +396,12 @@ CRect SPanel::GetClientRect() const
     return m_rcClient;
 }
 
+void SPanel::OffsetWindow(int dx, int dy)
+{
+    __baseCls::OffsetWindow(dx, dy);
+    m_rcClient.OffsetRect(dx, dy);
+}
+
 UINT SPanel::OnNcHitTest(const CPoint &pt)
 {
     if (m_dragSb == SSB_VERT)
@@ -406,6 +421,15 @@ UINT SPanel::OnNcHitTest(const CPoint &pt)
 
 void SPanel::OnNcLButtonDown(UINT nFlags, CPoint point)
 {
+    // A press on the scrollbar must take over from an in-flight fling. The
+    // animator writes m_si*.nPos on every frame while thumb tracking writes
+    // SCROLLINFO::nTrackPos; leaving it running makes the thumb and the content
+    // diverge during the drag and keeps the content moving after the mouse is
+    // released. HandleMouseDrag() already cancels fling on client presses, so
+    // the NC (scrollbar) path needs the same treatment.
+    StopFlingAnimation();
+    CancelDragGesture();
+
     SetCapture();
     if (m_sbVert.OnMouseDown(point))
         m_dragSb = SSB_VERT;
@@ -516,32 +540,74 @@ BOOL SPanel::OnMouseWheel(UINT nFlags, short zDelta, CPoint pt)
         return TRUE;
 
     BOOL bVertScroll = HasScrollBar(TRUE);
+    BOOL bPrecise = (nFlags & MK_PRECISE_SCROLL) != 0;
+    // 只把 MK_* 的真实按键状态继续往下传，精确滚动的标记位不能混进鼠标消息。
+    UINT nMods = nFlags & ~MK_PRECISE_SCROLL;
 
-    m_zDelta += zDelta;
-    short delta = m_zDelta / WHEEL_DELTA;
-    m_zDelta %= WHEEL_DELTA;
-
-    short nLines = delta > 0 ? delta : (-delta);
-    short i = 0;
-    for (; i < nLines; i++)
-    {
-        // Returning FALSE means scrolling can no longer proceed, and it can be passed through to the parent window
-        if (!OnScroll(bVertScroll, delta > 0 ? SB_LINEUP : SB_LINEDOWN, 0))
+    // 一次滚轮事件必须合并成"一次"位置变更。
+    // 每调用一次 OnScroll，SScrollView 就要按新 origin 重排内容：内容真的变了
+    // （切页、加控件）时这是一次全量 measure + layout，设置界面 460 个窗口、
+    // 130 多个文本，单次就是几十毫秒；把事件拆成 N 行循环等于一个事件做 N 次。
+    // 这里先算出总位移，再一次性提交 —— 稳态下走的是纯平移（见
+    // SScrollView::OnViewOriginChanged），单次只有几十微秒。
+    int nPixels = 0; // 本次事件请求的位移（滚动位置单位，正=向下）
+    // WM_MOUSEWHEEL 的 delta 表示滚动方向：正=向上滚，对应滚动位置减小。
+    // 旧代码用 SB_LINEUP/SB_LINEDOWN 表达这一语义，合并成一次位置变更后
+    // 必须保留这个负号，否则所有平台（Windows/Linux/macOS/...）方向都会反过来。
+    if (bPrecise)
+    { // 高精度设备：delta 已经是像素
+        nPixels = -zDelta;
+    }
+    else
+    { // 传统滚轮：delta 是 WHEEL_DELTA(120) 的倍数，一行 = scrollSpeed 像素
+        m_zDelta += zDelta;
+        int nLines = m_zDelta / WHEEL_DELTA;
+        m_zDelta %= WHEEL_DELTA;
+        if (nLines != 0)
         {
-            break;
+            int nLineSize = GetScrollLineSize(bVertScroll);
+            if (nLineSize <= 0)
+                nLineSize = 1;
+            nPixels = -nLines * nLineSize;
         }
-        ScrollUpdate();
     }
-    // 自己滚过的格数即"已消费"；一格都没滚时，剩余量交给父窗口，父窗口也只滚 0 格
-    // 就说明整条链都没人消费这一格，返回值给宿主据此把滚轮放行给外部环境。
-    BOOL bConsumed = (i > 0);
-    if (i < nLines)
-    { // Returning FALSE means scrolling can no longer proceed, and it can be passed through to the parent window
-        delta = (nLines - i) * WHEEL_DELTA * (delta > 0 ? 1 : -1);
-        if (SWindow::OnMouseWheel(nFlags, delta, pt))
+
+    BOOL bConsumed = FALSE;
+    if (nPixels != 0)
+    {
+        SCROLLINFO *psi = bVertScroll ? (&m_siVer) : (&m_siHoz);
+        int nOldPos = psi->nPos;
+        // SB_THUMBTRACK 表示"直接给目标位置"：一次位置变更、一次重排。
+        // 滚不动时 OnScroll 返回 FALSE（nPage 为 0 的情况也一样），余量继续往上传。
+        if (OnScroll(bVertScroll, SB_THUMBTRACK, nOldPos + nPixels))
+        {
+            // SB_THUMBTRACK 本身不刷新滑块，滚轮滚动时滑块也要跟着走。
+            OnScrollUpdatePart(bVertScroll, SB_THUMBTRACK);
             bConsumed = TRUE;
+        }
+        // 到头了没滚完的余量继续传给父窗口：整条链都没人消费时宿主据此把滚轮
+        // 放行给外部环境（与逐行滚动时代的语义一致）。nLeft 是滚动位置单位，
+        // 转回 WM_MOUSEWHEEL 的 delta 同样要取反。
+        int nLeft = nOldPos + nPixels - psi->nPos;
+        if (nLeft != 0)
+        {
+            if (bPrecise)
+            {
+                if (SWindow::OnMouseWheel(nMods | MK_PRECISE_SCROLL, (short)-nLeft, pt))
+                    bConsumed = TRUE;
+            }
+            else
+            {
+                int nLineSize = GetScrollLineSize(bVertScroll);
+                if (nLineSize <= 0)
+                    nLineSize = 1;
+                int nLeftLines = nLeft / nLineSize;
+                if (nLeftLines != 0 && SWindow::OnMouseWheel(nMods, (short)(-nLeftLines * WHEEL_DELTA), pt))
+                    bConsumed = TRUE;
+            }
+        }
     }
-    if (nLines != 0)
+    if (nPixels != 0)
     {
         // Show scrollbar with fade-in and auto-hide on wheel scroll
         if (bVertScroll)
@@ -550,7 +616,7 @@ BOOL SPanel::OnMouseWheel(UINT nFlags, short zDelta, CPoint pt)
             m_sbHorz.OnMouseWheel();
 
         HWND hHost = GetContainer()->GetHostHwnd();
-        ::SendMessage(hHost, WM_MOUSEMOVE, nFlags, MAKELPARAM(pt.x, pt.y));
+        ::SendMessage(hHost, WM_MOUSEMOVE, nMods, MAKELPARAM(pt.x, pt.y));
         ::SendMessage(hHost, WM_SETCURSOR, WPARAM(hHost), MAKELPARAM(HTCLIENT, WM_MOUSEMOVE));
     }
     return bConsumed;
@@ -748,9 +814,58 @@ void SScrollView::OnSize(UINT nType, CSize size)
     UpdateScrollBar();
 }
 
+/** 所有可见后代是否都已经排过版。
+ *
+ * 平移不做测量，它假定"每个孩子的矩形都是对着当前 origin 排好的"。只要有一个
+ * 可见后代还处于 dirty 状态就说明这个前提不成立，必须回落到完整重排：
+ *   - 切页时新页可能从未布局过（隐藏页不参与布局，脏标记一直停在 dirty_self），
+ *     平移会把它留在旧位置/空位置上，表现就是切过去的整页空白；
+ *   - 内容尺寸真的变了（改文字、加控件）会经 RequestRelayout 把脏标记冒泡到
+ *     SScrollView 自己身上，由 m_layoutDirty 那一层判定拦下。
+ * 不可见子树直接跳过：它不参与显示，脏不脏不影响这次滚动；等它 SetVisible
+ * 时会重新 RequestRelayout，那时再走完整重排。
+ */
+static BOOL _IsVisibleSubtreeLaidOut(const SWindow *pWnd)
+{
+    if (!pWnd->IsVisible(FALSE))
+        return TRUE;
+    if (pWnd->IsLayoutDirty())
+        return FALSE;
+    const SWindow *pChild = pWnd->GetWindow(GSW_FIRSTCHILD);
+    while (pChild)
+    {
+        if (!_IsVisibleSubtreeLaidOut(pChild))
+            return FALSE;
+        pChild = pChild->GetWindow(GSW_NEXTSIBLING);
+    }
+    return TRUE;
+}
+
 void SScrollView::OnViewOriginChanged(CPoint ptOld, CPoint ptNew)
 {
-    UpdateChildrenPosition();
+    // 滚动只是"把已经排好版的内容整体平移"：内容几何一点没变，没必要重新测量
+    // 和排版。走完整重排时代价随内容规模线性增长（设置界面 10 个页面 / 460 个
+    // 窗口 / 130 多个文本要重新 MeasureText，单次几十毫秒），滚轮事件一密集就
+    // 冻住；平移只改坐标，单次几十微秒。
+    if (m_layoutDirty == dirty_clean && m_szView.cx > 0 && m_szView.cy > 0 && _IsVisibleSubtreeLaidOut(this))
+    {
+        int dx = ptOld.x - ptNew.x;
+        int dy = ptOld.y - ptNew.y;
+        SWindow *pChild = GetWindow(GSW_FIRSTCHILD);
+        while (pChild)
+        {
+            pChild->OffsetWindow(dx, dy);
+            pChild = pChild->GetWindow(GSW_NEXTSIBLING);
+        }
+    }
+    else
+    { // 还没排过版，或内容已脏：交给完整布局按新 origin 重新摆放
+        m_layoutDirty = dirty_self;
+        UpdateChildrenPosition();
+        // 与 SWindow::OnRelayout 的收尾保持一致：可见时才认为布局已同步，
+        // 这样后续滚动才能回到平移路径；不可见就保持脏，等真正显示时再排。
+        m_layoutDirty = IsVisible(FALSE) ? dirty_clean : dirty_self;
+    }
     EventScrollViewOriginChanged evt(this);
     evt.ptOldOrigin = ptOld;
     evt.ptNewOrigin = ptNew;
@@ -783,8 +898,6 @@ void SScrollView::SetViewOrigin(POINT pt)
         SetScrollPos(FALSE, m_ptOrigin.x, TRUE);
     if (GetScrollPos(TRUE) != pt.y)
         SetScrollPos(TRUE, m_ptOrigin.y, TRUE);
-
-    m_layoutDirty = dirty_self;
 
     OnViewOriginChanged(ptOld, pt);
 
@@ -1672,6 +1785,10 @@ void SPanel::onAnimationUpdate(IValueAnimator *pAnimator)
     {
         return;
     }
+    // Thumb tracking owns the scroll position for the whole drag. A fling frame
+    // writing nPos behind the thumb's back would desync the thumb from content.
+    if (m_sbVert.IsThumbTracking() || m_sbHorz.IsThumbTracking())
+        return;
     if (pAnimator == m_pFlingAnimatorV)
     {
         ScrollToPos(TRUE, (int)m_pFlingAnimatorV->getValue());

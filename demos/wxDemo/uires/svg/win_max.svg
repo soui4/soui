@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="72" height="24" viewBox="0 0 72 24">
+<!-- 3 states: normal, hover, pressed -->
+<g transform="translate(0,0)"><rect x="6" y="5.5" width="12" height="13" rx="1.5" fill="none" stroke="#9A9A9A" stroke-width="1.5"/></g>
+<g transform="translate(24,0)"><rect x="1" y="1" width="22" height="22" rx="6" fill="#3D3D3D"/><rect x="6" y="5.5" width="12" height="13" rx="1.5" fill="none" stroke="#FFFFFF" stroke-width="1.5"/></g>
+<g transform="translate(48,0)"><rect x="1" y="1" width="22" height="22" rx="6" fill="#4A4A4A"/><rect x="6" y="5.5" width="12" height="13" rx="1.5" fill="none" stroke="#FFFFFF" stroke-width="1.5"/></g>
+</svg>

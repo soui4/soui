@@ -1,4 +1,4 @@
-//stamp:01dd5c23eec8d647
+//stamp:01dd7747aaebf9ef
 /*<------------------------------------------------------------------------------------------------->*/
 #define DEFINE_UIRES(name, type, file_path)\
     name type file_path
@@ -180,6 +180,7 @@ DEFINE_UIRES(GALLERY_DARK_GALLERY_SPINNER,	SVG,	"uires/svg/gallery/dark/gallery_
 DEFINE_UIRES(GALLERY_DARK_GALLERY_SEPARATOR,	SVG,	"uires/svg/gallery/dark/gallery_separator.svg")
 DEFINE_UIRES(GALLERY_LIGHT_GALLERY_TREE_EXPANDER,	SVG,	"uires/svg/gallery/light/gallery_tree_expander.svg")
 DEFINE_UIRES(GALLERY_DARK_GALLERY_TREE_EXPANDER,	SVG,	"uires/svg/gallery/dark/gallery_tree_expander.svg")
+DEFINE_UIRES(logo,	SVG,	"uires/svg/logo.svg")
 DEFINE_UIRES(fluent_light,	values,	"uires/values/fluent_light.xml")
 DEFINE_UIRES(theme_color_light,	values,	"uires/values/theme_color_light.xml")
 DEFINE_UIRES(fluent_dark,	values,	"uires/values/fluent_dark.xml")
@@ -190,3 +191,4 @@ DEFINE_UIRES(window_dark,	img,	"uires/image/window_dark.png")
 DEFINE_UIRES(popup_dark,	img,	"uires/image/popup_dark.png")
 DEFINE_UIRES(gallery_actions,	SMENU,	"uires/xml/gallery_actions.xml")
 DEFINE_UIRES(gallery_view,	SMENU,	"uires/xml/gallery_view.xml")
+DEFINE_UIRES(icon_logo,	icon,	"uires/image/logo.ico")

@@ -147,7 +147,7 @@
 
   <!-- 宫格首页及导航使用的 SVG 图标(nanosvg 兼容雪碧图,states 为横向分帧数) -->
   <imglist name="svg_home_icons" src="svg:home_icons" states="8"/>
-  <imglist name="svg_ctrl_icons" src="svg:ctrl_icons" states="18"/>
+  <imglist name="svg_ctrl_icons" src="svg:ctrl_icons" states="19"/>
   <imglist name="svg_card_bg" src="svg:card_bg" states="3"/>
   <imglist name="svg_btn_skin" src="svg:btn_skin" states="3"/>
   <imglist name="svg_btn_menu" src="svg:btn_menu" states="3"/>
@@ -162,7 +162,7 @@
   <imglist name="skin_svg_radio_num" src="svg:radio_num" states="3"/>
   <imglist name="svg_tab_page" src="svg:tab_page" states="6"/>
   <imglist name="svg_tab_layout" src="svg:tab_layout" states="6"/>
-  <imglist name="svg_tab_animator" src="svg:tab_animator" states="3"/>
+  <imglist name="svg_tab_animator" src="svg:tab_animator" states="4"/>
   <imglist name="svg_tab_misc" src="svg:tab_misc" states="11"/>
   <!-- 左侧竖排导航页签:normal 透明 / hover 白底 / 选中浅青底圆角+左侧 3px 主色指示条(页切换主导航需要指示条强化当前位置),
        替代 _skin.sys.tab.page 的系统默认页签;左 20px 九宫格保护区包住圆角与指示条不被拉伸 -->

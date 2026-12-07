@@ -12,7 +12,7 @@ import subprocess
 import sys
 import tempfile
 
-REPO = Path(__file__).resolve().parents[2]
+REPO = Path(__file__).resolve().parents[3]
 
 
 def main():

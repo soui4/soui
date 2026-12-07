@@ -110,9 +110,14 @@ UTILITIES_API StringW* CreateIStringW(LPCWSTR src);
  */
 UTILITIES_API XmlDoc* CreateIXmlDoc();
 
-#ifdef _WIN32
+/**
+ * @brief Reads the fixed file version from a PE image or an embedded version resource.
+ *
+ * Windows reads the version from the PE resource directory. On POSIX swinx
+ * serves GetFileVersionInfo*, which reads a PE file directly or the RT_VERSION
+ * resource linked into the running module from a windres-compiled .rc.
+ */
 BOOL UTILITIES_API PEVersion(LPCTSTR pszFileName, WORD* wMajor, WORD* wMinor, WORD* wVer3, WORD* wVer4);
-#endif//_WIN32
 
 /**
  * @brief Gets the scaling factor of a window.

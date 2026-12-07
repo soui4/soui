@@ -153,6 +153,18 @@ BOOL SRealWnd::OnRelayout(const CRect &rcWnd)
     return TRUE;
 }
 
+void SRealWnd::OffsetWindow(int dx, int dy)
+{
+    __baseCls::OffsetWindow(dx, dy);
+
+    HWND hRealWnd = GetRealHwnd(FALSE);
+    if (::IsWindow(hRealWnd))
+    {
+        CRect rcWnd = GetWindowRect();
+        SetRealWndPos(hRealWnd, &rcWnd);
+    }
+}
+
 void SRealWnd::SetRealWndPos(HWND hRealWnd, const CRect *prc)
 {
     if (!m_pRealWndHandler->OnRealWndPosition(this, prc))

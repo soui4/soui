@@ -13,6 +13,7 @@
 #include "SkMatrix.h"
 #include "SkPaint.h"
 #include "SkThread.h"
+#include "SkTDArray.h"
 #include "SkTypeface.h"
 
 struct SkGlyph;
@@ -167,35 +168,35 @@ public:
         fact correspond to a different font/context. In that case, we use the
         base-glyph-count to know how to translate back into local glyph space.
      */
-    uint16_t charToGlyphID(SkUnichar uni) {
+    /** Map a unichar to a glyph ID. When font fallback was used, *usedCtx
+        receives the context that produced the glyph (NULL means this context).
+        The out-parameter lives on the caller's stack, so concurrent draws can
+        never overwrite each other's result. Borrowed pointer: do NOT unref().
+     */
+    uint16_t charToGlyphID(SkUnichar uni, SkScalerContext** usedCtx = NULL) {
+        if (usedCtx) {
+            *usedCtx = NULL;
+        }
         // Try primary font first
         uint16_t glyphID = generateCharToGlyph(uni);
         
-        // Reset fallback context tracker
-        fLastUsedFallbackCtx = NULL;
-        
         //Font fallback: if primary font doesn't support this character
         if (glyphID == 0 && uni != 0) {
-            // Try to find or create a fallback context
             SkScalerContext* fallbackCtx = findOrCreateFallbackContext(uni);
             if (fallbackCtx) {
                 glyphID = fallbackCtx->generateCharToGlyph(uni);
-                if (glyphID != 0) {
-                    fLastUsedFallbackCtx = fallbackCtx;  // Track which context was used
+                if (glyphID != 0 && usedCtx) {
+                    *usedCtx = fallbackCtx;
                 }
             }
         }
         
         return glyphID;
     }
-    
-    /** Return the scaler context that was actually used for the last charToGlyphID call.
-        Returns NULL if the primary context was used.
-        Caller should NOT unref() the returned pointer.
-     */
-    SkScalerContext* getLastUsedFallbackContext() const {
-        return fLastUsedFallbackCtx;
-    }
+
+    /** 0 for the primary font, 1..15 for a cached fallback font. Used to keep
+        glyphs from different fonts in separate cache slots. */
+    int fallbackSourceId() const { return fFallbackSourceId; }
 
     /** Map the glyphID to its glyph index, and then to its char code. Unmapped
         glyphs return zero.
@@ -228,9 +229,12 @@ public:
 
     static SkMaskGamma::PreBlend GetMaskPreBlend(const Rec& rec);
     static FunFontFallback s_funFontFallback; /**< Functor for font fallback */
-    static void SetFontFallback(FunFontFallback fun){
-        s_funFontFallback = fun;
-    }
+    static void SetFontFallback(FunFontFallback fun);
+
+    /** Drop the process-wide fallback typeface selection cache. Must be called
+        when the business-layer fallback callback changes, otherwise a runtime
+        switch of the second font would keep using the old selection. */
+    static void ClearFontFallbackCache();
 protected:
     Rec         fRec;
 
@@ -312,13 +316,14 @@ private:
         SkScalerContext*      fScalerContext;  /**< Scaler context for this fallback (owned) */
     };
 
-    static const int kMaxFallbackFonts = 8;  /**< Maximum number of cached fallback fonts */
-    FallbackFont          fFallbackFonts[kMaxFallbackFonts];  /**< Array of cached fallback fonts */
-    int                   fFallbackCount;    /**< Number of active fallback fonts */
-    mutable SkMutex       fFallbackMutex;    /**< Mutex for thread-safe access to fallback fonts */
+    // Fallback contexts are owned until this context dies: glyph caches hold
+    // borrowed pointers to them, so evicting one would leave a dangling pointer.
+    SkTDArray<FallbackFont> fFallbackFonts;   /**< Owned fallback fonts, MRU first */
+    mutable SkMutex         fFallbackMutex;   /**< Mutex for thread-safe access to fallback fonts */
     
     // Helper methods for fallback management
     SkScalerContext* findOrCreateFallbackContext(SkUnichar uni);  /**< Find or create fallback context for character */
+    SkScalerContext* createVerifiedFallbackContext(SkTypeface* typeface, SkUnichar uni);
     // SkMaskGamma::PreBlend converts linear masks to gamma correcting masks.
 protected:
     // Visible to subclasses so that generateImage can apply the pre-blend directly.
@@ -328,8 +333,9 @@ private:
     // and the pre-blend applied as a final step.
     const SkMaskGamma::PreBlend fPreBlendForFilter;
 
-    // Track the last used fallback context
-    SkScalerContext* fLastUsedFallbackCtx;
+    // 0 = primary font, >0 for a fallback context (stable per context).
+    int fFallbackSourceId;
+    int fNextFallbackSourceId;
 };
 
 #define kRec_SkDescriptorTag            SkSetFourByteTag('s', 'r', 'e', 'c')

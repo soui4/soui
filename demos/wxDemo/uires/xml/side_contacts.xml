@@ -1,0 +1,44 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<include>
+  <window pos="0,0,-0,-0" colorBkgnd="@color/side_bg">
+    <edit name="edit_contact_search"
+          pos="12,10,-46,@32"
+          colorBkgnd="#FFFFFF"
+          align="left" valign="center"
+          inset="30,0,8,0"
+          notifyChange="1"
+          font="face:PingFang SC,size:13"
+          colorText="@color/text_primary"
+          cueColor="@color/text_tertiary"
+          cueText="@string/search_cue"
+          autoWordSel="0"/>
+    <img name="img_contact_search" skin="skin_search" pos="20,18,@16,@16"/>
+    <imgbtn name="btn_add_contact" skin="skin_contact_add" pos="-38,14,@24,@24" cursor="hand" tip="添加朋友"/>
+
+    <listview name="lv_contacts"
+              pos="0,52,-0,-0"
+              headHeight="0"
+              focuable="0"
+              sbWid="6" sbSkin="_skin.sys.scrollbar"
+              colorBkgnd="@color/side_bg">
+      <template defHeight="56" colorHover="@color/side_hover" colorSelected="@color/side_selected" trackMouseEvent="1">
+        <item_header>
+          <text name="group_title" pos="14,2,-10,@26" align="left" valign="middle"
+                colorText="@color/text_secondary" font="face:PingFang SC,size:12,bold:1"/>
+        </item_header>
+        <item_contact>
+          <img name="item_avatar" skin="skin_avatar" pos="12,8,@40,@40"/>
+          <text name="item_avatar_text" pos="12,8,@40,@40" align="center" valign="middle"
+                colorText="#FFFFFF" font="face:PingFang SC,size:15,bold:1"/>
+          <text name="item_name" pos="62,8,-14,@40" align="left" valign="middle" dotted="1"
+                colorText="@color/text_primary" font="face:PingFang SC,size:14"/>
+        </item_contact>
+      </template>
+    </listview>
+
+    <window name="contact_empty" pos="0,52,-0,-0" show="0">
+      <text pos="0,0,-0,-0" align="center" valign="middle"
+            colorText="@color/text_tertiary" font="face:PingFang SC,size:12">没有找到相关联系人</text>
+    </window>
+  </window>
+</include>

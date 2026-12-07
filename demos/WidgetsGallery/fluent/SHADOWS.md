@@ -12,7 +12,7 @@
 - 所有已接线 shadow PNG（含参考共 58 张、浅/深色）alpha 与当前 dpidemo 对应主题完全一致；面板填充仍来自各 demo 的原 token。
 - 保持 100×100 RGBA、面板 (18,12,64,64)、圆角 8、九宫格 26/20/26/32 和阴影留白 18/12/18/24dp；透明外缘与四边渐变逐像素检查。
 - 原 layered 主窗保持内容尺寸、重复绑定不累加，最大化/还原、DPI、菜单定位/键盘与销毁沿用现有 GUI 回归。
-- demo2/gridctrl_demo/lightbutton_demo/sci_demo、fun_test 与 uieditor 仍保留原 NC/non-layered 主窗；原生菜单由系统绘制，不额外叠加栅格阴影。uieditor 的 child/停靠浮窗也保持原模式。fun_test 有 window PNG，但原主窗 `translucent="0"`，不能把素材对齐宣称为主窗已新增可见阴影。
+- demo2/gridctrl_demo/lightbutton_demo、fun_test 与 uieditor 仍保留原 NC/non-layered 主窗；原生菜单由系统绘制，不额外叠加栅格阴影。uieditor 的 child/停靠浮窗也保持原模式。fun_test 有 window PNG，但原主窗 `translucent="0"`，不能把素材对齐宣称为主窗已新增可见阴影。
 - 仅生成阴影，不重跑全量 palette/icon 模板；fun_test 的加密 ZIP 必须同步并逐文件校验。
 
 ## 实施顺序与验证计划
@@ -49,7 +49,7 @@
 | 同上，SoTool/uieditor/fun_test/dpidemo分别用 `test*.py` / 参考用 `test_popup_shadow.py` | 11 + 49 + 9 + 1 tests通过，合计193（含新增用例） |
 | `python -B demos/fluent/generate_chrome_resources.py --check` | 0 files differ |
 | `python -B demos/fluent/check_contracts.py` | 13目录 / 57份原布局菜单，0 errors |
-| `cmake --build build --config Debug --parallel 4 --target demo demo2 wxDemo dpidemo flowlayout_demo framelayout_demo gridctrl_demo hellocharts_demo lightbutton_demo mclistview_demo propanimator_demo sci_demo wallpaper ipc_client ipc_server SoTool uieditor fun_test` | Windows x64 Debug全部18 target成功 |
+| `cmake --build build --config Debug --parallel 4 --target demo demo2 wxDemo dpidemo flowlayout_demo framelayout_demo gridctrl_demo hellocharts_demo lightbutton_demo mclistview_demo propanimator_demo wallpaper ipc_client ipc_server SoTool uieditor fun_test` | Windows x64 Debug全部18 target成功 |
 | `ctest --test-dir build -C Debug -L '^soui-headless$' --output-on-failure` | 530注册，529通过，1原有Disabled |
 | `ctest --test-dir build -C Debug -L '^soui-gui$' --output-on-failure` | 18通过；包含Chrome/max-restore/DPI、Popup/keyboard/destruction、私有菜单/浮动重停靠 |
 | `gui_smoke.py --demo <17个待改桌面目标> --single-theme --phase shadow-style-main-20261014` | 17/17主窗PID-scoped PrintWindow烟测通过，清理已启动进程 |

@@ -28,7 +28,7 @@
 | 范围 | 对齐点／保留项 | 已有证据层级 |
 | --- | --- | --- |
 | demo、demo2、dpidemo、flowlayout_demo、framelayout_demo、fun_test | 主窗／普通对话框、菜单、明暗色；纯拖动／尺寸演示 caption 保留 | Gallery 契约、相关回归、Windows 构建；已有 GUI 烟测覆盖部分交互 |
-| gridctrl_demo、hellocharts_demo、lightbutton_demo、propanimator_demo、mclistview_demo、sci_demo | 标题栏及状态按钮；表格／编辑／动画演示和窗口模式保留 | Gallery 契约、相关项目回归、Windows 构建 |
+| gridctrl_demo、hellocharts_demo、lightbutton_demo、propanimator_demo、mclistview_demo | 标题栏及状态按钮；表格／编辑／动画演示和窗口模式保留 | Gallery 契约、相关项目回归、Windows 构建 |
 | ipcdemo | client/server 同时覆盖 | Gallery 契约、两个 Windows 目标构建 |
 | SoTool、uieditor、wallpaper | 工具主窗／菜单；UIEditor 私有域、紧凑对话框字段和按钮互不遮挡 | 工具契约与负向变异、Windows 构建；已有 GUI 烟测覆盖部分交互 |
 | wxDemo | 三个业务页右上角窗口操作；保留 64px 侧栏、全页拖动 caption 及拖动／尺寸演示 | Gallery 契约及 DPI 留白断言、Windows 构建 |
@@ -95,7 +95,7 @@ python -B demos/fluent/test_gallery_alignment.py -v
 ```text
 demo demo2 dpidemo flowlayout_demo framelayout_demo fun_test
 gridctrl_demo hellocharts_demo ipc_client ipc_server lightbutton_demo
-mclistview_demo propanimator_demo sci_demo screenpin SoTool
+mclistview_demo propanimator_demo screenpin SoTool
 SOUIWidgetsGalleryDemo uieditor wallpaper wxDemo
 ```
 
@@ -115,7 +115,6 @@ python -B demos/wallpaper/test_fluent_static.py
 python -B demos/wallpaper/verify_fluent.py
 python -B demos/gridctrl_demo/verify_fluent.py --self-test
 python -B demos/mclistview_demo/verify_fluent.py --self-test
-python -B demos/sci_demo/verify_fluent.py --self-test
 python -B demos/hellocharts_demo/check_fluent_contract.py
 python -B demos/lightbutton_demo/check_fluent_contract.py
 python -B demos/demo2/check_fluent_contract.py --self-test

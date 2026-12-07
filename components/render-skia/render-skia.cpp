@@ -9,6 +9,7 @@
 #include <effects/SkBlurMaskFilter.h>
 #include <effects/SkDropShadowImageFilter.h>
 #include <core/SkGraphics.h>
+#include <core/SkThread.h>
 #include <core/SkPathMeasure.h>
 #include <core/SkImageFilter.h>
 #include <src/core/SkScalerContext.h>
@@ -328,6 +329,10 @@ SRenderFactory_Skia::SRenderFactory_Skia()
 SRenderFactory_Skia::~SRenderFactory_Skia()
 {
     m_defFont = NULL;
+    // Release the process-wide fallback typeface cache before Skia tears down
+    // its own caches. Unlike an atexit hook, this stays valid when render-skia
+    // is loaded/unloaded repeatedly as a plugin.
+    SkScalerContext::ClearFontFallbackCache();
     SkGraphics::Term();
     SGPURenderEnv::Release();
 }
@@ -3974,31 +3979,59 @@ EXTERN_C BOOL Render_Skia_SCreateInstance(IObjRef **ppRenderFactory)
 }
 
 static FontFallback s_fontFallback = NULL;
+static SkMutex s_fontFallbackMutex;
+
+// FontFallback receives wchar_t units: UTF-16 units on Windows, UTF-32 on
+// platforms where wchar_t is 4 bytes. The old code cast &uniChar to wchar_t*
+// and always reported length 1, which truncated non-BMP characters.
+static size_t fontFallbackWord(SkUnichar uniChar, wchar_t word[2]) {
+    if (sizeof(wchar_t) == 4 || uniChar <= 0xFFFF) {
+        word[0] = (wchar_t)uniChar;
+        return 1;
+    }
+    SkUnichar c = uniChar - 0x10000;
+    word[0] = (wchar_t)(0xD800 + (c >> 10));
+    word[1] = (wchar_t)(0xDC00 + (c & 0x3FF));
+    return 2;
+}
+
 SkTypeface *SkiaFontFallback(SkTypeface *font, SkUnichar uniChar)
 {
-    if (!s_fontFallback)
+    FontFallback callback = NULL;
+    {
+        SkAutoMutexAcquire ac(s_fontFallbackMutex);
+        callback = s_fontFallback;
+    }
+    if (!callback)
         return NULL;
     SkString curFontName;
     font->getFamilyName(&curFontName);
 
+    wchar_t word[2] = { 0, 0 };
+    size_t wordLen = fontFallbackWord(uniChar, word);
     char fontName[100] = { 0 };
     int nCharSet = DEFAULT_CHARSET;
-    if (!s_fontFallback(curFontName.c_str(), (const wchar_t*)&uniChar, 1, fontName, &nCharSet))
+    if (!callback(curFontName.c_str(), word, wordLen, fontName, &nCharSet))
         return NULL;
-    return SkTypeface::CreateFromName(fontName, font->style(), nCharSet);
+    return SkTypeface::CreateFromName(fontName, font->style(), (unsigned)nCharSet);
 }
 
 EXTERN_C void Render_Skia_SetFontFallback(FontFallback fontFallback)
 {
-    s_fontFallback = fontFallback;
-    if (fontFallback)
+    FontFallback old = NULL;
     {
-        SkScalerContext::SetFontFallback(SkiaFontFallback);
+        SkAutoMutexAcquire ac(s_fontFallbackMutex);
+        old = s_fontFallback;
+        s_fontFallback = fontFallback;
     }
-    else
-    {
-        SkScalerContext::SetFontFallback(NULL);
-    }
+    if (old == fontFallback)
+        return;
+    SkScalerContext::SetFontFallback(fontFallback ? SkiaFontFallback : NULL);
+    // Cached glyphs and the shared typeface-selection cache came from the
+    // previous callback; drop both so a runtime change of the second font
+    // takes effect immediately.
+    SkScalerContext::ClearFontFallbackCache();
+    SkGraphics::PurgeFontCache();
 }
 
 EXTERN_C void Render_Skia_EnableGPU(BOOL bEnable)

@@ -1,9 +1,39 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-
 <skin>
-  <gradation name="skin_active" colorFrom="rgb(15,17,20)" colorTo="rgb(153,180,209)" vertical="false"/>
-  <gradation name="skin_inactive" colorFrom="rgb(191,205,219)" colorTo="rgb(191,205,219)" vertical="false"/>
+  <!-- 标题栏与卡片：用 gradation / colorrect 代替旧版立体位图，保持 C 示例零新增图片依赖。
+       skin_active / skin_inactive 供 <ncpainter> 的 SNcPanel 绘制激活/非激活标题栏。 -->
+  <gradation name="skin_active" colorFrom="#FFFFFF" colorTo="#F2F6F9" vertical="true"/>
+  <gradation name="skin_inactive" colorFrom="#F5F7FA" colorTo="#E9EDF1" vertical="true"/>
+  <gradation name="demo_header" colorFrom="rgb(229,247,246)" colorTo="rgb(240,247,252)" vertical="false"/>
 
+  <!-- 自绘非客户区：边框是四段独立绘制的细带，用纯色避免圆角在接缝处错位。 -->
+  <colorrect name="demo_nc_border" normal="@color/clr_nc_border"/>
+
+  <!-- 标题栏系统按钮：自制浅色扁平图标，三态横排（normal/hover/push）。
+       图片走 IMG: 命名资源（在 uires.idx 登记，由 uiresbuilder 生成 rc2/resource.h）。-->
+  <imglist name="demo_nc_btn_min" src="img:png_nc_min" states="3"/>
+  <imglist name="demo_nc_btn_max" src="img:png_nc_max" states="3"/>
+  <imglist name="demo_nc_btn_restore" src="img:png_nc_restore" states="3"/>
+  <imglist name="demo_nc_btn_close" src="img:png_nc_close" states="3"/>
+
+  <colorrect name="demo_title_border" normal="@color/clr_line" normalBorder="@color/clr_line" borderWidth="1"/>
+  <colorrect name="demo_card" normal="@color/clr_card_bg" normalBorder="@color/clr_line" borderWidth="1" cornerRadius="8"/>
+  <colorrect name="demo_item" normal="#FFFFFF" hover="#F1F9F9" pushdown="#E4F4F4" cornerRadius="6"/>
+  <colorrect name="demo_btn_soft" normal="#F1F4F7" hover="#E4EBF2" pushdown="#D7E1EA" cornerRadius="6"/>
+  <colorrect name="demo_btn_primary" normal="@color/clr_primary" hover="@color/clr_primary_dark" pushdown="@color/clr_primary_dark" cornerRadius="6"/>
+  <colorrect name="demo_divider" normal="@color/clr_line"/>
+
+  <!-- 滑块：track / bar / thumb 三个皮肤由 uidef/init.xml 设为 sliderbar 默认值 -->
+  <colorrect name="demo_prog_track" normal="@color/clr_track" cornerRadius="4"/>
+  <colorrect name="demo_prog_bar" normal="@color/clr_primary" cornerRadius="4"/>
+  <colorrect name="demo_slider_thumb" normal="@color/clr_primary" hover="@color/clr_primary_dark"
+             pushdown="@color/clr_primary_dark" normalBorder="#FFFFFF" borderWidth="2" cornerRadius="8"/>
+
+  <!-- 列表项的小圆点与状态徽标 -->
+  <colorrect name="demo_dot" normal="@color/clr_primary" cornerRadius="4"/>
+  <colorrect name="demo_badge" normal="@color/clr_accent_t" cornerRadius="8"/>
+
+  <!-- 自绘菜单（IMenuEx）：沿用原有图标资源，换成扁平化配色 -->
   <imglist name="TrayMenu_btn_circulation" src="ImgTrayMenu:circulation" states="8" />
   <imglist name="TrayMenu_btn_ilike" src="ImgTrayMenu:ilike" states="4" />
   <imglist name="TrayMenu_btn_next" src="ImgTrayMenu:next" states="3" />
@@ -12,8 +42,10 @@
   <imglist name="TrayMenu_btn_pre" src="ImgTrayMenu:pre" states="3" />
   <imglist name="TrayMenu_btn_volume" src="ImgTrayMenu:volume" states="4" />
   <imglist name="TrayMenu_menu_ico" src="ImgTrayMenu:menu_ico" states="3" />
-  <colorrect name="TrayMenu_menu_bkgnd" hover="#cccccc" />
-  <colorrect name="TrayMenu_menu_sep" normal="#cccccc" />
+  <colorrect name="TrayMenu_menu_bkgnd" normal="@color/clr_card_bg" hover="#F1F9F9" cornerRadius="4" />
+  <colorrect name="TrayMenu_menu_sep" normal="@color/clr_line" />
   <imgframe name="TrayMenu_border" src="ImgTrayMenu:png_menu_border" margin="2,2,2,2" />
+
+  <!-- 列表项背景（保留旧资源名，便于对照原版） -->
   <imgframe name="skin_item_bk" src="img:png_item_bk" states="3" margin="2,2,2,2"/>
 </skin>

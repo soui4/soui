@@ -1,5 +1,9 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-  <string>
-    <title value=""/>
-    <ver value="1.0"/>
-  </string>
+<string>
+  <app_title value="微信"/>
+  <!-- 与 LICENSE.txt、demos/demo 的「关于」页保持一致的两个官方群号。 -->
+  <qq_group value="SOUI 交流群：229313785 / 385438344"/>
+  <search_cue value="搜索"/>
+  <send value="发送(S)"/>
+  <chat_hint value="Enter 发送 · Shift+Enter 换行"/>
+</string>

@@ -56,4 +56,14 @@
 typedef DWORD SWND;
 typedef ULONG_PTR HSTREEITEM;
 
+#define CR_INVALID 0x00FFFFFF
+
+#ifndef GetAValue
+#define GetAValue(rgb) (LOBYTE(rgb >> 24))
+#endif /**< GetAValue */
+
+#ifndef RGBA
+#define RGBA(r, g, b, a) ((r) | (g) << 8 | (b) << 16 | ((uint32_t)a) << 24)
+#endif /**< RGBA */
+
 #endif /**< __SDEFINE__H__ */

@@ -134,6 +134,18 @@ class SOUI_EXP SRealWnd : public TWindowProxy<IRealWnd> {
     virtual BOOL OnRelayout(const CRect &rcWnd) OVERRIDE;
 
     /**
+     * @brief Shift the hosted native HWND together with the SOUI subtree.
+     *
+     * SScrollView translates its content for a scroll instead of re-laying it
+     * out, and a translation never goes through OnRelayout, so a real window
+     * (RICHEdit/ActiveX/…) has to be moved explicitly.
+     *
+     * @param dx Horizontal translation applied to the window rectangles
+     * @param dy Vertical translation applied to the window rectangles
+     */
+    STDMETHOD_(void, OffsetWindow)(THIS_ int dx, int dy) OVERRIDE;
+
+    /**
      * @brief Handle show window event
      * @param bShow Whether to show the window
      * @param nStatus Status code

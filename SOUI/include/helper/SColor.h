@@ -6,16 +6,7 @@
 #endif /**< !WIN32_LEAN_AND_MEAN */
 
 #include <windows.h>
-
-#define CR_INVALID 0x00FFFFFF
-
-#ifndef GetAValue
-#define GetAValue(rgb) (LOBYTE(rgb >> 24))
-#endif /**< GetAValue */
-
-#ifndef RGBA
-#define RGBA(r, g, b, a) ((r) | (g) << 8 | (b) << 16 | ((uint32_t)a) << 24)
-#endif /**< RGBA */
+#include <core/SDefine.h>
 
 /**
  * @class SColor

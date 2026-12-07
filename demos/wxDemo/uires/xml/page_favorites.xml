@@ -1,0 +1,29 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<include>
+  <window pos="0,0,-0,-0" colorBkgnd="@color/chat_bg">
+    <window pos="0,0,-0,@64" colorBkgnd="@color/panel_bg">
+      <text name="favorite_page_title" pos="24,0,-24,@64" align="left" valign="middle"
+            colorText="@color/text_primary" font="face:PingFang SC,size:17,bold:1">收藏</text>
+      <window pos="0,-1,-0,@1" colorBkgnd="@color/list_divider"/>
+    </window>
+    <window pos="0,64,-0,-0" colorBkgnd="@color/chat_bg">
+      <window name="favorite_empty" pos="0,0,-0,-0">
+        <img skin="skin_empty" pos="|-60,|-100,@120,@120"/>
+        <text pos="0,|-40,-0,@30" align="center" valign="middle"
+              colorText="@color/text_tertiary" font="face:PingFang SC,size:13">在左侧选择一条收藏记录</text>
+      </window>
+      <window name="favorite_detail" pos="0,0,-0,-0" show="0">
+        <window pos="|-300,40,@600,@440" colorBkgnd="@color/panel_bg">
+          <img name="favorite_icon" skin="skin_favorite_icon" pos="32,32,@32,@32"/>
+          <text name="favorite_title" pos="76,28,-32,@38" align="left" valign="middle" dotted="1"
+                colorText="@color/text_primary" font="face:PingFang SC,size:18,bold:1"/>
+          <text name="favorite_meta" pos="32,80,-32,@24" align="left" valign="middle"
+                colorText="@color/text_secondary" font="face:PingFang SC,size:12"/>
+          <window pos="32,116,-32,@1" colorBkgnd="@color/list_divider"/>
+          <text name="favorite_summary" pos="32,136,-32,-32" align="left" valign="top" multiLines="1"
+                colorText="@color/text_primary" font="face:PingFang SC,size:14"/>
+        </window>
+      </window>
+    </window>
+  </window>
+</include>

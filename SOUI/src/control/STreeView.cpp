@@ -1,4 +1,4 @@
-#include "souistd.h"
+﻿#include "souistd.h"
 #include "control/STreeView.h"
 
 SNSBEGIN
@@ -1063,6 +1063,11 @@ void STreeView::UpdateScrollBar()
 
 void STreeView::UpdateVisibleItems()
 {
+    UpdateVisibleItems2(FALSE);
+}
+
+void STreeView::UpdateVisibleItems2(BOOL bFastReuse)
+{
     if (!m_adapter || !GetContainer())
         return;
     SAutoEnableHostPrivUiDef enableUiDef(this);
@@ -1117,10 +1122,22 @@ void STreeView::UpdateVisibleItems()
         ItemInfo ii;
         ii.nType = m_adapter->getViewType(hItem);
         BOOL bNewItem = FALSE;
+        BOOL bKeepAsIs = FALSE;
         if (pFind && pFind->m_value.nType == ii.nType)
         { // re use the previous item;
             ii = pFind->m_value;
             pMapOld->RemoveKey(hItem);
+            // 同一个 HSTREEITEM + 同一视图类型 + 相同 hover/check 状态：
+            // 绘制位置由 Item2Position(m_siVer.nPos) 算出，行高/宽度仍有效，
+            // 滚动时无需重新绑定数据、测量或布局。
+            DWORD dwWantState = 0;
+            if (IsItemSelected(hItem))
+                dwWantState |= WndState_Check;
+            if (m_pHoverItem && hItem == (HSTREEITEM)m_pHoverItem->GetItemIndex())
+                dwWantState |= WndState_Hover;
+            const DWORD dwStateMask = WndState_Hover | WndState_Check;
+            if (bFastReuse && (ii.pItem->GetState() & dwStateMask) == dwWantState)
+                bKeepAsIs = TRUE;
         }
         else
         {
@@ -1139,6 +1156,16 @@ void STreeView::UpdateVisibleItems()
             ii.pItem->SetItemIndex(hItem);
         }
         m_pVisibleMap->SetAt(hItem, ii);
+        if (bKeepAsIs)
+        {
+            ii.pItem->SetVisible(TRUE);
+            m_visible_items.AddTail(ii);
+            nOffset += m_tvItemLocator->GetItemHeight(hItem);
+            if (nOffset >= rcClient.Height())
+                break;
+            hItem = m_adapter->GetNextVisibleItem(hItem);
+            continue;
+        }
         ii.pItem->SetVisible(TRUE);
 
         ii.pItem->SetSelected(IsItemSelected(hItem), FALSE);
@@ -1547,7 +1574,7 @@ BOOL STreeView::OnScroll(BOOL bVertical, UINT uCode, int nPos)
     int nNewPos = m_siVer.nPos;
     if (nOldPos != nNewPos)
     {
-        UpdateVisibleItems();
+        UpdateVisibleItems2(TRUE);
 
         // Accelerate UI refresh during scrolling
         if (uCode == SB_THUMBTRACK)

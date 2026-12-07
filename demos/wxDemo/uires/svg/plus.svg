@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="72" height="24" viewBox="0 0 72 24">
+<!-- 新建聊天按钮，3 态（normal / hover / pushdown），每帧 24x24。
+     造型是"描边空心圆 + 十字"，三态共用同一几何，只换填充与描边色：
+       normal   空心细描边，和搜索框里的放大镜同一灰阶，不抢视线
+       hover    圆填充浅灰当悬停底板（等价于工具栏的 skin_tool 底板）
+       pushdown 填充再深一档、图标转深色，按下反馈明确 -->
+<g transform="translate(0,0)">
+  <circle cx="12" cy="12" r="10" fill="none" stroke="#8E8E8E" stroke-width="1.5"/>
+  <path d="M12 7v10M7 12h10" stroke="#8E8E8E" stroke-width="1.7" stroke-linecap="round"/>
+</g>
+<g transform="translate(24,0)">
+  <circle cx="12" cy="12" r="10" fill="#EFEFEF"/>
+  <path d="M12 7v10M7 12h10" stroke="#4A4A4A" stroke-width="1.7" stroke-linecap="round"/>
+</g>
+<g transform="translate(48,0)">
+  <circle cx="12" cy="12" r="10" fill="#E0E0E0"/>
+  <path d="M12 7v10M7 12h10" stroke="#191919" stroke-width="1.7" stroke-linecap="round"/>
+</g>
+</svg>

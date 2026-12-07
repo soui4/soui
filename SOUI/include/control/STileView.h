@@ -226,6 +226,10 @@ class SOUI_EXP STileView
      */
     void UpdateVisibleItems() OVERRIDE;
 
+    /** 滚动路径专用：数据位置、视图类型与状态未变的条目只改绘制偏移，
+     *  跳过 getView/测量/UpdateLayout；其它路径仍走无参版本全量重建。 */
+    virtual void UpdateVisibleItems2(BOOL bFastReuse);
+
     /**
      * @brief Updates a specific visible item.
      * @param iItem Index of the item.

@@ -128,6 +128,14 @@ class STipCtrl
     TIPID m_id; /**< Tooltip ID */
 
     UINT m_tipAlign; /**< Tooltip alignment */
+
+    /**
+     * 提示窗口当前是否由本对象显示着。
+     * 不能用 IsWindowVisible() 代替：macOS 上 ShowWindow(SW_HIDE) 之后该函数立刻返回
+     * FALSE，而窗口可能还在屏幕上；反过来，窗口一旦隐藏，新文案就不该立刻显示——
+     * TA_AUTO 模式的显示位置来自 RelayEvent 在"窗口不可见"时做的定位，抢在定位之前
+     * 显示会把提示画到 (0,0)（屏幕左上角）。 */
+    BOOL m_bTipShown;
 };
 
 SNSEND

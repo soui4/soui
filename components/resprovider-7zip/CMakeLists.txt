@@ -43,17 +43,9 @@ set_target_properties (resprovider-7zip PROPERTIES
 )
 
 install(TARGETS resprovider-7zip
-    CONFIGURATIONS Release
-    RUNTIME DESTINATION bin/Release
-    LIBRARY DESTINATION lib/Release
-    ARCHIVE DESTINATION lib/Release
-)
-
-install(TARGETS resprovider-7zip
-    CONFIGURATIONS Debug
-    RUNTIME DESTINATION bin/Debug
-    LIBRARY DESTINATION lib/Debug
-    ARCHIVE DESTINATION lib/Debug
+    RUNTIME DESTINATION bin/$<CONFIG>
+    LIBRARY DESTINATION lib/$<CONFIG>
+    ARCHIVE DESTINATION lib/$<CONFIG>
 )
 
 install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/zip7resprovider-param.h"

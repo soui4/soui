@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 40 40">
+<!-- 弹出菜单底：9 宫格 margin=10。圆角 9 < margin，四角不会被拉伸；
+     白底铺满整张图，中间 20x20 区域才参与拉伸，所以留白完全由 menuRoot 的
+     padding 决定，不受拉伸影响。 -->
+<rect x="0.5" y="0.5" width="39" height="39" rx="9" fill="#FFFFFF" stroke="#DCDCDC" stroke-width="1"/>
+</svg>

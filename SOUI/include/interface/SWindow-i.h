@@ -350,6 +350,35 @@ DECLARE_INTERFACE_(IWindow, IObject)
     STDMETHOD_(void, Move2)(THIS_ int x, int y, int cx DEF_VAL(-1), int cy DEF_VAL(-1)) PURE;
 
     /**
+     * @brief Translate this window **and its whole subtree** by (dx, dy),
+     *        without running layout.
+     *
+     * Used by SScrollView: scrolling is a pure translation of already laid-out
+     * content, so changing the view origin must not re-run measure + layout of
+     * the content tree. A wrap-content child re-measures its entire subtree
+     * inside LayoutChildren (text controls go through MeasureText again), which
+     * makes one scroll step of a page with a few hundred windows cost tens of
+     * milliseconds — far more than a frame, hence the freeze.
+     *
+     * Contract:
+     *  - Window rectangles are absolute host-client coordinates in SOUI, so the
+     *    offset is applied recursively.
+     *  - Only geometry moves: no measure/layout, no WM_SIZE / WM_NCCALCSIZE,
+     *    no EventSwndPos/EventSwndSize, and layout dirty flags stay untouched.
+     *  - Therefore a window must observe this call for every cached value that
+     *    is derived from its absolute rectangle. SWindow drops its layered and
+     *    cached render targets; SPanel additionally offsets its cached client
+     *    rect (m_rcClient), SRealWnd moves the native HWND. Any other control
+     *    caching absolute geometry has to override this method as well.
+     *  - Callers must ensure the subtree really is laid out (dirty flags clean);
+     *    translating a subtree that was never measured leaves it empty.
+     *
+     * @param dx int -- horizontal offset
+     * @param dy int -- vertical offset
+     */
+    STDMETHOD_(void, OffsetWindow)(THIS_ int dx, int dy) PURE;
+
+    /**
      * @brief Move the window to the specified position
      * @param prect LPCRECT--Window coordinates
      * @return

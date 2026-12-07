@@ -10,7 +10,7 @@ from pathlib import Path
 import shutil
 import xml.etree.ElementTree as ET
 
-REPO = Path(__file__).resolve().parents[2]
+REPO = Path(__file__).resolve().parents[3]
 REFERENCE = REPO / "demos/dpidemo/uires"
 OMITTED = {
     "chat_bg", "shape_test", "fluent_overlay", "fluent_tile_accent",

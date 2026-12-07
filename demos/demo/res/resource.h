@@ -1,4 +1,4 @@
-﻿//stamp:37f3dd874b5992d7
+﻿//stamp:3baf6b29db70164f
 /*<------------------------------------------------------------------------------------------------->*/
 /*该文件由uiresbuilder生成，请不要手动修改*/
 /*<------------------------------------------------------------------------------------------------->*/
@@ -50,6 +50,8 @@
 			const TCHAR * page_about;
 			const TCHAR * page_animator;
 			const TCHAR * page_morectrl;
+			const TCHAR * page_lightbutton;
+			const TCHAR * page_ani_prop;
 			const TCHAR * treectrl;
 			const TCHAR * page_script;
 			const TCHAR * dlg_formatmsg;
@@ -381,6 +383,8 @@ struct _UIRES UIRES={
 			_T("LAYOUT:page_about"),
 			_T("LAYOUT:page_animator"),
 			_T("LAYOUT:page_morectrl"),
+			_T("LAYOUT:page_lightbutton"),
+			_T("LAYOUT:page_ani_prop"),
 			_T("LAYOUT:treectrl"),
 			_T("LAYOUT:page_script"),
 			_T("LAYOUT:dlg_formatmsg"),
@@ -675,6 +679,7 @@ struct _R{
 		 const wchar_t * name_3d_test;
 		 const wchar_t * ani_hot;
 		 const wchar_t * ani_test;
+		 const wchar_t * animation_target;
 		 const wchar_t * btn4_1;
 		 const wchar_t * btn4_2;
 		 const wchar_t * btn4_3;
@@ -683,32 +688,50 @@ struct _R{
 		 const wchar_t * btn4_6;
 		 const wchar_t * btnSelectGif;
 		 const wchar_t * btnSwitch;
+		 const wchar_t * btn_ani;
 		 const wchar_t * btn_ani_hostwnd;
 		 const wchar_t * btn_animator;
 		 const wchar_t * btn_append_msg;
 		 const wchar_t * btn_back;
+		 const wchar_t * btn_black;
+		 const wchar_t * btn_blue;
 		 const wchar_t * btn_builtinskin;
 		 const wchar_t * btn_close;
+		 const wchar_t * btn_complex_anim;
 		 const wchar_t * btn_create_by_temp;
 		 const wchar_t * btn_createchildren;
 		 const wchar_t * btn_display;
 		 const wchar_t * btn_filewnd;
 		 const wchar_t * btn_go_offcial_url;
+		 const wchar_t * btn_gray;
+		 const wchar_t * btn_green;
+		 const wchar_t * btn_height_anim;
 		 const wchar_t * btn_hidetst;
 		 const wchar_t * btn_icon;
 		 const wchar_t * btn_init_listbox;
 		 const wchar_t * btn_insert_gif;
+		 const wchar_t * btn_light_blue;
+		 const wchar_t * btn_light_green;
+		 const wchar_t * btn_light_red;
 		 const wchar_t * btn_lrc;
 		 const wchar_t * btn_menu;
 		 const wchar_t * btn_msgbox;
+		 const wchar_t * btn_multi_anim;
 		 const wchar_t * btn_open_wrap_content;
+		 const wchar_t * btn_parallel_anim;
+		 const wchar_t * btn_red;
 		 const wchar_t * btn_richedit_open;
 		 const wchar_t * btn_richedit_save;
 		 const wchar_t * btn_run;
+		 const wchar_t * btn_sequential_anim;
 		 const wchar_t * btn_set_prop_value;
+		 const wchar_t * btn_set_restore;
+		 const wchar_t * btn_size_anim;
 		 const wchar_t * btn_skin;
 		 const wchar_t * btn_speed_dec;
 		 const wchar_t * btn_speed_inc;
+		 const wchar_t * btn_start_alarm;
+		 const wchar_t * btn_stop_alarm;
 		 const wchar_t * btn_tank_restart;
 		 const wchar_t * btn_tank_start;
 		 const wchar_t * btn_test;
@@ -716,14 +739,19 @@ struct _R{
 		 const wchar_t * btn_tetris_start;
 		 const wchar_t * btn_text;
 		 const wchar_t * btn_tip;
+		 const wchar_t * btn_toggle_overlay;
+		 const wchar_t * btn_toggle_rect;
 		 const wchar_t * btn_uninstall;
 		 const wchar_t * btn_webkit_back;
 		 const wchar_t * btn_webkit_fore;
 		 const wchar_t * btn_webkit_go;
 		 const wchar_t * btn_webkit_refresh;
+		 const wchar_t * btn_weight_anim;
+		 const wchar_t * btn_width_anim;
 		 const wchar_t * btn_xxl_hint;
 		 const wchar_t * btn_xxl_restart;
 		 const wchar_t * btn_xxl_shuffle;
+		 const wchar_t * btn_yellow;
 		 const wchar_t * button1st;
 		 const wchar_t * button2nd;
 		 const wchar_t * button3rd;
@@ -803,6 +831,7 @@ struct _R{
 		 const wchar_t * edit_repeat;
 		 const wchar_t * edit_rotate;
 		 const wchar_t * edit_scale;
+		 const wchar_t * edit_scintilla;
 		 const wchar_t * edit_skew;
 		 const wchar_t * edit_spin;
 		 const wchar_t * edit_translate;
@@ -860,6 +889,13 @@ struct _R{
 		 const wchar_t * ip_test;
 		 const wchar_t * lb_test;
 		 const wchar_t * lc_test;
+		 const wchar_t * lightbutton1;
+		 const wchar_t * lightbutton2;
+		 const wchar_t * lightbutton3;
+		 const wchar_t * lightbutton4;
+		 const wchar_t * lightbutton5;
+		 const wchar_t * lightbutton6;
+		 const wchar_t * linear_container;
 		 const wchar_t * lv_test_fix;
 		 const wchar_t * lv_test_fix_horz;
 		 const wchar_t * lv_test_flex;
@@ -896,6 +932,7 @@ struct _R{
 		 const wchar_t * page_edit;
 		 const wchar_t * page_fix_height_listview;
 		 const wchar_t * page_flex_height_listview;
+		 const wchar_t * page_lightbutton;
 		 const wchar_t * page_listbox;
 		 const wchar_t * page_listctrl;
 		 const wchar_t * page_mclistview;
@@ -904,6 +941,7 @@ struct _R{
 		 const wchar_t * page_property;
 		 const wchar_t * page_radio_button;
 		 const wchar_t * page_richedit;
+		 const wchar_t * page_scintilla;
 		 const wchar_t * page_splitwnd;
 		 const wchar_t * page_tileview;
 		 const wchar_t * page_treectrl;
@@ -946,6 +984,10 @@ struct _R{
 		 const wchar_t * rotate_z;
 		 const wchar_t * sb_test1;
 		 const wchar_t * sb_test2;
+		 const wchar_t * set_left_bottom;
+		 const wchar_t * set_left_top;
+		 const wchar_t * set_right_bottom;
+		 const wchar_t * set_right_top;
 		 const wchar_t * size2_1;
 		 const wchar_t * slider_test;
 		 const wchar_t * slider_test2;
@@ -956,6 +998,7 @@ struct _R{
 		 const wchar_t * tab_contents;
 		 const wchar_t * tab_ctrls;
 		 const wchar_t * tab_main;
+		 const wchar_t * tab_propanim;
 		 const wchar_t * tab_radio2;
 		 const wchar_t * text1_1;
 		 const wchar_t * text1_1_1;
@@ -1005,6 +1048,11 @@ struct _R{
 		 const wchar_t * waveProgress1;
 		 const wchar_t * waveProgress2;
 		 const wchar_t * webkit_toolbar;
+		 const wchar_t * win_center;
+		 const wchar_t * win_left_bottom;
+		 const wchar_t * win_left_top;
+		 const wchar_t * win_right_bottom;
+		 const wchar_t * win_right_top;
 		 const wchar_t * wke_test;
 		 const wchar_t * wnd_ani_host;
 		 const wchar_t * wnd_container;
@@ -1031,6 +1079,7 @@ struct _R{
 		int name_3d_test;
 		int ani_hot;
 		int ani_test;
+		int animation_target;
 		int btn4_1;
 		int btn4_2;
 		int btn4_3;
@@ -1039,32 +1088,50 @@ struct _R{
 		int btn4_6;
 		int btnSelectGif;
 		int btnSwitch;
+		int btn_ani;
 		int btn_ani_hostwnd;
 		int btn_animator;
 		int btn_append_msg;
 		int btn_back;
+		int btn_black;
+		int btn_blue;
 		int btn_builtinskin;
 		int btn_close;
+		int btn_complex_anim;
 		int btn_create_by_temp;
 		int btn_createchildren;
 		int btn_display;
 		int btn_filewnd;
 		int btn_go_offcial_url;
+		int btn_gray;
+		int btn_green;
+		int btn_height_anim;
 		int btn_hidetst;
 		int btn_icon;
 		int btn_init_listbox;
 		int btn_insert_gif;
+		int btn_light_blue;
+		int btn_light_green;
+		int btn_light_red;
 		int btn_lrc;
 		int btn_menu;
 		int btn_msgbox;
+		int btn_multi_anim;
 		int btn_open_wrap_content;
+		int btn_parallel_anim;
+		int btn_red;
 		int btn_richedit_open;
 		int btn_richedit_save;
 		int btn_run;
+		int btn_sequential_anim;
 		int btn_set_prop_value;
+		int btn_set_restore;
+		int btn_size_anim;
 		int btn_skin;
 		int btn_speed_dec;
 		int btn_speed_inc;
+		int btn_start_alarm;
+		int btn_stop_alarm;
 		int btn_tank_restart;
 		int btn_tank_start;
 		int btn_test;
@@ -1072,14 +1139,19 @@ struct _R{
 		int btn_tetris_start;
 		int btn_text;
 		int btn_tip;
+		int btn_toggle_overlay;
+		int btn_toggle_rect;
 		int btn_uninstall;
 		int btn_webkit_back;
 		int btn_webkit_fore;
 		int btn_webkit_go;
 		int btn_webkit_refresh;
+		int btn_weight_anim;
+		int btn_width_anim;
 		int btn_xxl_hint;
 		int btn_xxl_restart;
 		int btn_xxl_shuffle;
+		int btn_yellow;
 		int button1st;
 		int button2nd;
 		int button3rd;
@@ -1159,6 +1231,7 @@ struct _R{
 		int edit_repeat;
 		int edit_rotate;
 		int edit_scale;
+		int edit_scintilla;
 		int edit_skew;
 		int edit_spin;
 		int edit_translate;
@@ -1216,6 +1289,13 @@ struct _R{
 		int ip_test;
 		int lb_test;
 		int lc_test;
+		int lightbutton1;
+		int lightbutton2;
+		int lightbutton3;
+		int lightbutton4;
+		int lightbutton5;
+		int lightbutton6;
+		int linear_container;
 		int lv_test_fix;
 		int lv_test_fix_horz;
 		int lv_test_flex;
@@ -1252,6 +1332,7 @@ struct _R{
 		int page_edit;
 		int page_fix_height_listview;
 		int page_flex_height_listview;
+		int page_lightbutton;
 		int page_listbox;
 		int page_listctrl;
 		int page_mclistview;
@@ -1260,6 +1341,7 @@ struct _R{
 		int page_property;
 		int page_radio_button;
 		int page_richedit;
+		int page_scintilla;
 		int page_splitwnd;
 		int page_tileview;
 		int page_treectrl;
@@ -1302,6 +1384,10 @@ struct _R{
 		int rotate_z;
 		int sb_test1;
 		int sb_test2;
+		int set_left_bottom;
+		int set_left_top;
+		int set_right_bottom;
+		int set_right_top;
 		int size2_1;
 		int slider_test;
 		int slider_test2;
@@ -1312,6 +1398,7 @@ struct _R{
 		int tab_contents;
 		int tab_ctrls;
 		int tab_main;
+		int tab_propanim;
 		int tab_radio2;
 		int text1_1;
 		int text1_1_1;
@@ -1361,6 +1448,11 @@ struct _R{
 		int waveProgress1;
 		int waveProgress2;
 		int webkit_toolbar;
+		int win_center;
+		int win_left_bottom;
+		int win_left_top;
+		int win_right_bottom;
+		int win_right_top;
 		int wke_test;
 		int wnd_ani_host;
 		int wnd_container;
@@ -1425,61 +1517,85 @@ struct _R{
 #ifdef __cplusplus
 	struct {
 		enum {
-			name_3d_test = 65733,
-			ani_hot = 65821,
+			name_3d_test = 65734,
+			ani_hot = 65863,
 			ani_test = 65582,
-			btn4_1 = 65637,
-			btn4_2 = 65638,
-			btn4_3 = 65639,
-			btn4_4 = 65640,
-			btn4_5 = 65641,
-			btn4_6 = 65642,
-			btnSelectGif = 65745,
-			btnSwitch = 65836,
-			btn_ani_hostwnd = 65832,
-			btn_animator = 65827,
+			animation_target = 65781,
+			btn4_1 = 65638,
+			btn4_2 = 65639,
+			btn4_3 = 65640,
+			btn4_4 = 65641,
+			btn4_5 = 65642,
+			btn4_6 = 65643,
+			btnSelectGif = 65746,
+			btnSwitch = 65878,
+			btn_ani = 65779,
+			btn_ani_hostwnd = 65874,
+			btn_animator = 65869,
 			btn_append_msg = 65612,
-			btn_back = 65692,
+			btn_back = 65693,
+			btn_black = 65764,
+			btn_blue = 65763,
 			btn_builtinskin = 51,
-			btn_close = 65823,
-			btn_create_by_temp = 65699,
-			btn_createchildren = 65721,
-			btn_display = 65696,
-			btn_filewnd = 65720,
-			btn_go_offcial_url = 65822,
-			btn_hidetst = 65697,
+			btn_close = 65865,
+			btn_complex_anim = 65793,
+			btn_create_by_temp = 65700,
+			btn_createchildren = 65722,
+			btn_display = 65697,
+			btn_filewnd = 65721,
+			btn_go_offcial_url = 65864,
+			btn_gray = 65765,
+			btn_green = 65760,
+			btn_height_anim = 65783,
+			btn_hidetst = 65698,
 			btn_icon = 65592,
 			btn_init_listbox = 65657,
 			btn_insert_gif = 0,
-			btn_lrc = 65620,
-			btn_menu = 65689,
-			btn_msgbox = 65616,
-			btn_open_wrap_content = 65698,
+			btn_light_blue = 65766,
+			btn_light_green = 65768,
+			btn_light_red = 65767,
+			btn_lrc = 65621,
+			btn_menu = 65690,
+			btn_msgbox = 65617,
+			btn_multi_anim = 65786,
+			btn_open_wrap_content = 65699,
+			btn_parallel_anim = 65791,
+			btn_red = 65761,
 			btn_richedit_open = 65613,
 			btn_richedit_save = 65614,
-			btn_run = 65772,
-			btn_set_prop_value = 65667,
-			btn_skin = 65688,
-			btn_speed_dec = 65715,
-			btn_speed_inc = 65716,
-			btn_tank_restart = 65801,
-			btn_tank_start = 65800,
+			btn_run = 65814,
+			btn_sequential_anim = 65792,
+			btn_set_prop_value = 65668,
+			btn_set_restore = 65794,
+			btn_size_anim = 65784,
+			btn_skin = 65689,
+			btn_speed_dec = 65716,
+			btn_speed_inc = 65717,
+			btn_start_alarm = 65769,
+			btn_stop_alarm = 65770,
+			btn_tank_restart = 65843,
+			btn_tank_start = 65842,
 			btn_test = 65595,
-			btn_tetris_restart = 65785,
-			btn_tetris_start = 65784,
+			btn_tetris_restart = 65827,
+			btn_tetris_start = 65826,
 			btn_text = 65593,
-			btn_tip = 65621,
+			btn_tip = 65622,
+			btn_toggle_overlay = 65772,
+			btn_toggle_rect = 65771,
 			btn_uninstall = 65584,
-			btn_webkit_back = 65739,
-			btn_webkit_fore = 65740,
-			btn_webkit_go = 65743,
-			btn_webkit_refresh = 65741,
-			btn_xxl_hint = 65755,
-			btn_xxl_restart = 65754,
-			btn_xxl_shuffle = 65756,
-			button1st = 65837,
-			button2nd = 65838,
-			button3rd = 65839,
+			btn_webkit_back = 65740,
+			btn_webkit_fore = 65741,
+			btn_webkit_go = 65744,
+			btn_webkit_refresh = 65742,
+			btn_weight_anim = 65785,
+			btn_width_anim = 65782,
+			btn_xxl_hint = 65797,
+			btn_xxl_restart = 65796,
+			btn_xxl_shuffle = 65798,
+			btn_yellow = 65762,
+			button1st = 65879,
+			button2nd = 65880,
+			button3rd = 65881,
 			card_about = 65553,
 			card_animator = 65548,
 			card_ctrls = 65546,
@@ -1496,7 +1612,7 @@ struct _R{
 			cbv_value = 65662,
 			cbx_dropdown = 65655,
 			cbx_in_lv = 65596,
-			cbx_interpolator = 65746,
+			cbx_interpolator = 65747,
 			cbx_test = 65654,
 			chk_band_lc = 65586,
 			chk_band_lvfix = 65590,
@@ -1504,7 +1620,7 @@ struct _R{
 			chk_band_mclv = 65563,
 			chk_band_tile = 65601,
 			chk_band_tree = 65605,
-			chk_band_tv = 65818,
+			chk_band_tv = 65860,
 			chk_fullrow_tree = 65606,
 			chk_mclv_sel = 65567,
 			chk_multi_lc = 65585,
@@ -1513,83 +1629,84 @@ struct _R{
 			chk_multi_mclv = 65562,
 			chk_multi_tile = 65600,
 			chk_multi_tree = 65604,
-			chk_multi_tv = 65817,
-			chromeTab = 65748,
-			clock_main = 65734,
+			chk_multi_tv = 65859,
+			chromeTab = 65749,
+			clock_main = 65735,
 			col1 = 65568,
 			col2 = 65573,
 			col3 = 65576,
 			col4 = 65578,
 			col5 = 65580,
 			col6 = 65583,
-			color2_1 = 65679,
+			color2_1 = 65680,
 			container = 65559,
 			ctrl_hexedit = 65611,
 			ctrl_hk1 = 65608,
 			ctrl_hk2 = 65609,
-			digit_coin_0 = 65759,
-			digit_coin_1 = 65758,
-			digit_coin_2 = 65757,
-			digit_score_0 = 65762,
-			digit_score_1 = 65761,
-			digit_score_2 = 65760,
-			digit_tank_enemy_0 = 65812,
-			digit_tank_enemy_1 = 65811,
-			digit_tank_lives_0 = 65796,
-			digit_tank_score_0 = 65795,
-			digit_tank_score_1 = 65794,
-			digit_tank_score_2 = 65793,
-			digit_tank_score_3 = 65792,
-			digit_tank_stage_0 = 65798,
-			digit_tank_stage_1 = 65797,
-			digit_tlevel_0 = 65782,
-			digit_tlevel_1 = 65781,
-			digit_tlines_0 = 65780,
-			digit_tlines_1 = 65779,
-			digit_tlines_2 = 65778,
-			digit_tscore_0 = 65777,
-			digit_tscore_1 = 65776,
-			digit_tscore_2 = 65775,
-			digit_tscore_3 = 65774,
-			edit_drop_top1 = 65718,
-			edit_drop_top2 = 65719,
-			edit_repeat = 65816,
-			edit_rotate = 65726,
-			edit_scale = 65727,
-			edit_skew = 65728,
+			digit_coin_0 = 65801,
+			digit_coin_1 = 65800,
+			digit_coin_2 = 65799,
+			digit_score_0 = 65804,
+			digit_score_1 = 65803,
+			digit_score_2 = 65802,
+			digit_tank_enemy_0 = 65854,
+			digit_tank_enemy_1 = 65853,
+			digit_tank_lives_0 = 65838,
+			digit_tank_score_0 = 65837,
+			digit_tank_score_1 = 65836,
+			digit_tank_score_2 = 65835,
+			digit_tank_score_3 = 65834,
+			digit_tank_stage_0 = 65840,
+			digit_tank_stage_1 = 65839,
+			digit_tlevel_0 = 65824,
+			digit_tlevel_1 = 65823,
+			digit_tlines_0 = 65822,
+			digit_tlines_1 = 65821,
+			digit_tlines_2 = 65820,
+			digit_tscore_0 = 65819,
+			digit_tscore_1 = 65818,
+			digit_tscore_2 = 65817,
+			digit_tscore_3 = 65816,
+			edit_drop_top1 = 65719,
+			edit_drop_top2 = 65720,
+			edit_repeat = 65858,
+			edit_rotate = 65727,
+			edit_scale = 65728,
+			edit_scintilla = 65616,
+			edit_skew = 65729,
 			edit_spin = 65607,
-			edit_translate = 65729,
-			edit_url = 65742,
-			edit_xml = 65722,
-			fl_b1 = 65709,
-			fl_b2 = 65710,
-			fl_b3 = 65711,
-			fl_bottom = 65703,
-			fl_fill = 65708,
-			fl_left = 65704,
-			fl_main = 65706,
-			fl_main2 = 65712,
-			fl_right = 65705,
-			fl_title = 65707,
-			fl_top = 65702,
+			edit_translate = 65730,
+			edit_url = 65743,
+			edit_xml = 65723,
+			fl_b1 = 65710,
+			fl_b2 = 65711,
+			fl_b3 = 65712,
+			fl_bottom = 65704,
+			fl_fill = 65709,
+			fl_left = 65705,
+			fl_main = 65707,
+			fl_main2 = 65713,
+			fl_right = 65706,
+			fl_title = 65708,
+			fl_top = 65703,
 			flag_win = 400,
-			fmw_test = 65735,
-			game_canvas = 65766,
-			game_toolbar = 65771,
+			fmw_test = 65736,
+			game_canvas = 65808,
+			game_toolbar = 65813,
 			game_wnd = 300,
 			gif_test = 1000,
-			giftest = 65744,
+			giftest = 65745,
 			gl_catalog = 65555,
-			group1 = 65669,
-			group2 = 65675,
+			group1 = 65670,
+			group2 = 65676,
 			home_card = 65544,
 			img_file_icon = 65603,
-			img_girl = 65829,
+			img_girl = 65871,
 			img_icon = 65569,
 			img_indicator = 65560,
-			img_round = 65617,
-			img_round2 = 65618,
-			img_round3 = 65619,
+			img_round = 65618,
+			img_round2 = 65619,
+			img_round3 = 65620,
 			img_skin_0 = 10,
 			img_skin_1 = 11,
 			img_skin_10 = 19,
@@ -1608,16 +1725,23 @@ struct _R{
 			img_skin_7 = 16,
 			img_skin_8 = 17,
 			img_skin_9 = 18,
-			img_soui = 65826,
-			img_state = 65820,
+			img_soui = 65868,
+			img_state = 65862,
 			ip_test = 65610,
 			lb_test = 65656,
 			lc_test = 65588,
+			lightbutton1 = 65754,
+			lightbutton2 = 65755,
+			lightbutton3 = 65756,
+			lightbutton4 = 65757,
+			lightbutton5 = 65758,
+			lightbutton6 = 65759,
+			linear_container = 65780,
 			lv_test_fix = 65594,
 			lv_test_fix_horz = 65591,
 			lv_test_flex = 65599,
 			lv_test_tile = 65602,
-			matrix_test = 65725,
+			matrix_test = 65726,
 			mclv_test = 65565,
 			mclv_test_header = 65566,
 			menu_230 = 230,
@@ -1638,98 +1762,105 @@ struct _R{
 			menu_open_lib = 13,
 			menu_save_lib = 14,
 			menu_slider_vol = 65543,
-			msgicon = 65834,
-			msgtext = 65835,
-			msgtitle = 65833,
-			mytree = 65753,
-			nav_bar = 65691,
-			option2_1 = 65676,
-			page_button = 109,
-			page_calendar = 112,
+			msgicon = 65876,
+			msgtext = 65877,
+			msgtitle = 65875,
+			mytree = 65795,
+			nav_bar = 65692,
+			option2_1 = 65677,
+			page_button = 110,
+			page_calendar = 116,
 			page_edit = 107,
 			page_fix_height_listview = 102,
 			page_flex_height_listview = 103,
-			page_listbox = 114,
+			page_lightbutton = 112,
+			page_listbox = 115,
 			page_listctrl = 101,
 			page_mclistview = 100,
-			page_morectrl = 116,
-			page_progress = 111,
-			page_property = 115,
-			page_radio_button = 110,
+			page_morectrl = 118,
+			page_progress = 113,
+			page_property = 117,
+			page_radio_button = 111,
 			page_richedit = 108,
-			page_splitwnd = 113,
+			page_scintilla = 109,
+			page_splitwnd = 114,
 			page_tileview = 104,
 			page_treectrl = 105,
 			page_treeview = 106,
-			pane_left = 65828,
-			player_1 = 65767,
-			player_2 = 65768,
-			player_3 = 65769,
-			player_4 = 65770,
-			prog_ring = 65650,
-			prog_test = 65644,
-			prog_test2 = 65647,
-			prop_prop = 65665,
-			prop_target = 65664,
-			prop_test = 65668,
-			prop_value = 65666,
-			pv_test = 65714,
-			radio3_1 = 65628,
-			radio3_2 = 65629,
-			radio3_3 = 65630,
-			radio3_4 = 65631,
-			radio3_5 = 65632,
-			radio3_6 = 65633,
-			radio_1 = 65622,
-			radio_2 = 65623,
-			radio_3 = 65624,
-			radio_4 = 65625,
-			radio_5 = 65626,
-			radio_6 = 65627,
-			radio_icon_1 = 65634,
-			radio_icon_2 = 65635,
-			radio_icon_3 = 65636,
+			pane_left = 65870,
+			player_1 = 65809,
+			player_2 = 65810,
+			player_3 = 65811,
+			player_4 = 65812,
+			prog_ring = 65651,
+			prog_test = 65645,
+			prog_test2 = 65648,
+			prop_prop = 65666,
+			prop_target = 65665,
+			prop_test = 65669,
+			prop_value = 65667,
+			pv_test = 65715,
+			radio3_1 = 65629,
+			radio3_2 = 65630,
+			radio3_3 = 65631,
+			radio3_4 = 65632,
+			radio3_5 = 65633,
+			radio3_6 = 65634,
+			radio_1 = 65623,
+			radio_2 = 65624,
+			radio_3 = 65625,
+			radio_4 = 65626,
+			radio_5 = 65627,
+			radio_6 = 65628,
+			radio_icon_1 = 65635,
+			radio_icon_2 = 65636,
+			radio_icon_3 = 65637,
 			rating_score = 65574,
 			re_gifhost = 65615,
-			re_temp_input = 65700,
-			re_xmlinput = 65815,
-			room_tv = 65819,
-			rotate_x = 65730,
-			rotate_y = 65731,
-			rotate_z = 65732,
-			sb_test1 = 65646,
-			sb_test2 = 65649,
-			size2_1 = 65677,
-			slider_test = 65645,
-			slider_test2 = 65648,
-			speed_ctrl = 65717,
+			re_temp_input = 65701,
+			re_xmlinput = 65857,
+			room_tv = 65861,
+			rotate_x = 65731,
+			rotate_y = 65732,
+			rotate_z = 65733,
+			sb_test1 = 65647,
+			sb_test2 = 65650,
+			set_left_bottom = 65789,
+			set_left_top = 65787,
+			set_right_bottom = 65790,
+			set_right_top = 65788,
+			size2_1 = 65678,
+			slider_test = 65646,
+			slider_test2 = 65649,
+			speed_ctrl = 65718,
 			split_col = 65653,
 			split_row = 65652,
-			svg_test = 65736,
-			tab_contents = 65694,
+			svg_test = 65737,
+			tab_contents = 65695,
 			tab_ctrls = 65561,
-			tab_main = 65690,
-			tab_radio2 = 65643,
-			text1_1 = 65670,
-			text1_1_1 = 65672,
-			text1_1_2 = 65673,
-			text1_1_3 = 65671,
-			text1_2 = 65674,
-			text2_1 = 65680,
-			text2_2 = 65678,
-			text2_3 = 65681,
-			text2_4 = 65682,
-			text2_5 = 65683,
-			text2_6 = 65684,
-			text2_7 = 65685,
-			text2_8 = 65686,
-			tgl_left = 65831,
+			tab_main = 65691,
+			tab_propanim = 65773,
+			tab_radio2 = 65644,
+			text1_1 = 65671,
+			text1_1_1 = 65673,
+			text1_1_2 = 65674,
+			text1_1_3 = 65672,
+			text1_2 = 65675,
+			text2_1 = 65681,
+			text2_2 = 65679,
+			text2_3 = 65682,
+			text2_4 = 65683,
+			text2_5 = 65684,
+			text2_6 = 65685,
+			text2_7 = 65686,
+			text2_8 = 65687,
+			tgl_left = 65873,
 			tgl_switch = 65558,
-			timepicker = 65651,
+			timepicker = 65664,
 			title = 65556,
-			tray_008 = 65695,
-			tree_test = 65830,
-			txt_coins = 65773,
+			tray_008 = 65696,
+			tree_test = 65872,
+			txt_coins = 65815,
 			txt_desc = 65571,
 			txt_home_version = 65554,
 			txt_index = 65572,
@@ -1738,46 +1869,51 @@ struct _R{
 			txt_lc_selcount = 65587,
 			txt_mclv_selcount = 65564,
 			txt_name = 65570,
-			txt_nav_title = 65693,
-			txt_path_length = 65713,
+			txt_nav_title = 65694,
+			txt_path_length = 65714,
 			txt_score = 65575,
 			txt_size = 65577,
-			txt_tank_banner = 65806,
-			txt_tank_base = 65813,
-			txt_tank_gameover_reason = 65810,
-			txt_tank_gameover_score = 65809,
-			txt_tank_state = 65799,
-			txt_tetris_state = 65783,
-			txt_tip = 65824,
-			txt_title = 65687,
+			txt_tank_banner = 65848,
+			txt_tank_base = 65855,
+			txt_tank_gameover_reason = 65852,
+			txt_tank_gameover_score = 65851,
+			txt_tank_state = 65841,
+			txt_tetris_state = 65825,
+			txt_tip = 65866,
+			txt_title = 65688,
 			txt_usetime = 65581,
-			txt_xxl_combo = 65763,
-			verificationCodeEdit = 65752,
-			view_interpolator = 65747,
-			waveProgress0 = 65749,
-			waveProgress1 = 65750,
-			waveProgress2 = 65751,
-			webkit_toolbar = 65738,
-			wke_test = 65737,
-			wnd_ani_host = 65825,
-			wnd_container = 65723,
-			wnd_game = 65786,
-			wnd_gameover = 65788,
-			wnd_gameover_card = 65789,
-			wnd_rgn = 65724,
-			wnd_tank_aniframe = 65814,
-			wnd_tank_banner = 65805,
-			wnd_tank_board = 65803,
-			wnd_tank_gameover = 65807,
-			wnd_tank_gameover_card = 65808,
-			wnd_tank_sprites = 65804,
-			wnd_tank_stack = 65802,
-			wnd_temp_host = 65701,
-			wnd_tetris_aniframe = 65791,
-			wnd_tetris_board = 65787,
-			wnd_tetris_next = 65790,
-			wnd_xxl_aniframe = 65765,
-			wnd_xxl_board = 65764,
+			txt_xxl_combo = 65805,
+			verificationCodeEdit = 65753,
+			view_interpolator = 65748,
+			waveProgress0 = 65750,
+			waveProgress1 = 65751,
+			waveProgress2 = 65752,
+			webkit_toolbar = 65739,
+			win_center = 65778,
+			win_left_bottom = 65776,
+			win_left_top = 65774,
+			win_right_bottom = 65777,
+			win_right_top = 65775,
+			wke_test = 65738,
+			wnd_ani_host = 65867,
+			wnd_container = 65724,
+			wnd_game = 65828,
+			wnd_gameover = 65830,
+			wnd_gameover_card = 65831,
+			wnd_rgn = 65725,
+			wnd_tank_aniframe = 65856,
+			wnd_tank_banner = 65847,
+			wnd_tank_board = 65845,
+			wnd_tank_gameover = 65849,
+			wnd_tank_gameover_card = 65850,
+			wnd_tank_sprites = 65846,
+			wnd_tank_stack = 65844,
+			wnd_temp_host = 65702,
+			wnd_tetris_aniframe = 65833,
+			wnd_tetris_board = 65829,
+			wnd_tetris_next = 65832,
+			wnd_xxl_aniframe = 65807,
+			wnd_xxl_board = 65806,
 			__name__ = 65545
 		};
 	}ID;
@@ -1791,6 +1927,7 @@ struct _R R={
 		L"3d_test",
 		L"ani_hot",
 		L"ani_test",
+		L"animation_target",
 		L"btn4_1",
 		L"btn4_2",
 		L"btn4_3",
@@ -1799,32 +1936,50 @@ struct _R R={
 		L"btn4_6",
 		L"btnSelectGif",
 		L"btnSwitch",
+		L"btn_ani",
 		L"btn_ani_hostwnd",
 		L"btn_animator",
 		L"btn_append_msg",
 		L"btn_back",
+		L"btn_black",
+		L"btn_blue",
 		L"btn_builtinskin",
 		L"btn_close",
+		L"btn_complex_anim",
 		L"btn_create_by_temp",
 		L"btn_createchildren",
 		L"btn_display",
 		L"btn_filewnd",
 		L"btn_go_offcial_url",
+		L"btn_gray",
+		L"btn_green",
+		L"btn_height_anim",
 		L"btn_hidetst",
 		L"btn_icon",
 		L"btn_init_listbox",
 		L"btn_insert_gif",
+		L"btn_light_blue",
+		L"btn_light_green",
+		L"btn_light_red",
 		L"btn_lrc",
 		L"btn_menu",
 		L"btn_msgbox",
+		L"btn_multi_anim",
 		L"btn_open_wrap_content",
+		L"btn_parallel_anim",
+		L"btn_red",
 		L"btn_richedit_open",
 		L"btn_richedit_save",
 		L"btn_run",
+		L"btn_sequential_anim",
 		L"btn_set_prop_value",
+		L"btn_set_restore",
+		L"btn_size_anim",
 		L"btn_skin",
 		L"btn_speed_dec",
 		L"btn_speed_inc",
+		L"btn_start_alarm",
+		L"btn_stop_alarm",
 		L"btn_tank_restart",
 		L"btn_tank_start",
 		L"btn_test",
@@ -1832,14 +1987,19 @@ struct _R R={
 		L"btn_tetris_start",
 		L"btn_text",
 		L"btn_tip",
+		L"btn_toggle_overlay",
+		L"btn_toggle_rect",
 		L"btn_uninstall",
 		L"btn_webkit_back",
 		L"btn_webkit_fore",
 		L"btn_webkit_go",
 		L"btn_webkit_refresh",
+		L"btn_weight_anim",
+		L"btn_width_anim",
 		L"btn_xxl_hint",
 		L"btn_xxl_restart",
 		L"btn_xxl_shuffle",
+		L"btn_yellow",
 		L"button1st",
 		L"button2nd",
 		L"button3rd",
@@ -1919,6 +2079,7 @@ struct _R R={
 		L"edit_repeat",
 		L"edit_rotate",
 		L"edit_scale",
+		L"edit_scintilla",
 		L"edit_skew",
 		L"edit_spin",
 		L"edit_translate",
@@ -1976,6 +2137,13 @@ struct _R R={
 		L"ip_test",
 		L"lb_test",
 		L"lc_test",
+		L"lightbutton1",
+		L"lightbutton2",
+		L"lightbutton3",
+		L"lightbutton4",
+		L"lightbutton5",
+		L"lightbutton6",
+		L"linear_container",
 		L"lv_test_fix",
 		L"lv_test_fix_horz",
 		L"lv_test_flex",
@@ -2012,6 +2180,7 @@ struct _R R={
 		L"page_edit",
 		L"page_fix_height_listview",
 		L"page_flex_height_listview",
+		L"page_lightbutton",
 		L"page_listbox",
 		L"page_listctrl",
 		L"page_mclistview",
@@ -2020,6 +2189,7 @@ struct _R R={
 		L"page_property",
 		L"page_radio_button",
 		L"page_richedit",
+		L"page_scintilla",
 		L"page_splitwnd",
 		L"page_tileview",
 		L"page_treectrl",
@@ -2062,6 +2232,10 @@ struct _R R={
 		L"rotate_z",
 		L"sb_test1",
 		L"sb_test2",
+		L"set_left_bottom",
+		L"set_left_top",
+		L"set_right_bottom",
+		L"set_right_top",
 		L"size2.1",
 		L"slider_test",
 		L"slider_test2",
@@ -2072,6 +2246,7 @@ struct _R R={
 		L"tab_contents",
 		L"tab_ctrls",
 		L"tab_main",
+		L"tab_propanim",
 		L"tab_radio2",
 		L"text1.1",
 		L"text1.1.1",
@@ -2121,6 +2296,11 @@ struct _R R={
 		L"waveProgress1",
 		L"waveProgress2",
 		L"webkit_toolbar",
+		L"win_center",
+		L"win_left_bottom",
+		L"win_left_top",
+		L"win_right_bottom",
+		L"win_right_top",
 		L"wke_test",
 		L"wnd_ani_host",
 		L"wnd_container",
@@ -2145,61 +2325,85 @@ struct _R R={
 	}
 	,
 	{
-		65733,
-		65821,
+		65734,
+		65863,
 		65582,
-		65637,
+		65781,
 		65638,
 		65639,
 		65640,
 		65641,
 		65642,
-		65745,
-		65836,
-		65832,
-		65827,
+		65643,
+		65746,
+		65878,
+		65779,
+		65874,
+		65869,
 		65612,
-		65692,
+		65693,
+		65764,
+		65763,
 		51,
-		65823,
-		65699,
-		65721,
-		65696,
-		65720,
-		65822,
+		65865,
+		65793,
+		65700,
+		65722,
 		65697,
+		65721,
+		65864,
+		65765,
+		65760,
+		65783,
+		65698,
 		65592,
 		65657,
 		0,
-		65620,
-		65689,
-		65616,
-		65698,
+		65766,
+		65768,
+		65767,
+		65621,
+		65690,
+		65617,
+		65786,
+		65699,
+		65791,
+		65761,
 		65613,
 		65614,
-		65772,
-		65667,
-		65688,
-		65715,
-		65716,
-		65801,
-		65800,
-		65595,
-		65785,
+		65814,
+		65792,
+		65668,
+		65794,
 		65784,
+		65689,
+		65716,
+		65717,
+		65769,
+		65770,
+		65843,
+		65842,
+		65595,
+		65827,
+		65826,
 		65593,
-		65621,
+		65622,
+		65772,
+		65771,
 		65584,
-		65739,
 		65740,
-		65743,
 		65741,
-		65755,
-		65754,
-		65756,
-		65837,
-		65838,
-		65839,
+		65744,
+		65742,
+		65785,
+		65782,
+		65797,
+		65796,
+		65798,
+		65762,
+		65879,
+		65880,
+		65881,
 		65553,
 		65548,
 		65546,
@@ -2216,7 +2420,7 @@ struct _R R={
 		65662,
 		65655,
 		65596,
-		65746,
+		65747,
 		65654,
 		65586,
 		65590,
@@ -2224,7 +2428,7 @@ struct _R R={
 		65563,
 		65601,
 		65605,
-		65818,
+		65860,
 		65606,
 		65567,
 		65585,
@@ -2233,83 +2437,84 @@ struct _R R={
 		65562,
 		65600,
 		65604,
-		65817,
-		65748,
-		65734,
+		65859,
+		65749,
+		65735,
 		65568,
 		65573,
 		65576,
 		65578,
 		65580,
 		65583,
-		65679,
+		65680,
 		65559,
 		65611,
 		65608,
 		65609,
-		65759,
-		65758,
-		65757,
-		65762,
-		65761,
-		65760,
-		65812,
-		65811,
-		65796,
-		65795,
-		65794,
-		65793,
-		65792,
-		65798,
-		65797,
-		65782,
-		65781,
-		65780,
-		65779,
-		65778,
-		65777,
-		65776,
-		65775,
-		65774,
-		65718,
-		65719,
+		65801,
+		65800,
+		65799,
+		65804,
+		65803,
+		65802,
+		65854,
+		65853,
+		65838,
+		65837,
+		65836,
+		65835,
+		65834,
+		65840,
+		65839,
+		65824,
+		65823,
+		65822,
+		65821,
+		65820,
+		65819,
+		65818,
+		65817,
 		65816,
-		65726,
+		65719,
+		65720,
+		65858,
 		65727,
 		65728,
-		65607,
+		65616,
 		65729,
-		65742,
-		65722,
-		65709,
+		65607,
+		65730,
+		65743,
+		65723,
 		65710,
 		65711,
-		65703,
-		65708,
-		65704,
-		65706,
 		65712,
+		65704,
+		65709,
 		65705,
 		65707,
-		65702,
+		65713,
+		65706,
+		65708,
+		65703,
 		400,
-		65735,
-		65766,
-		65771,
+		65736,
+		65808,
+		65813,
 		300,
 		1000,
-		65744,
+		65745,
 		65555,
-		65669,
-		65675,
+		65670,
+		65676,
 		65544,
 		65603,
-		65829,
+		65871,
 		65569,
 		65560,
-		65617,
 		65618,
 		65619,
+		65620,
 		10,
 		11,
 		19,
@@ -2328,16 +2533,23 @@ struct _R R={
 		16,
 		17,
 		18,
-		65826,
-		65820,
+		65868,
+		65862,
 		65610,
 		65656,
 		65588,
+		65754,
+		65755,
+		65756,
+		65757,
+		65758,
+		65759,
+		65780,
 		65594,
 		65591,
 		65599,
 		65602,
-		65725,
+		65726,
 		65565,
 		65566,
 		230,
@@ -2358,98 +2570,105 @@ struct _R R={
 		13,
 		14,
 		65543,
-		65834,
-		65835,
-		65833,
-		65753,
-		65691,
-		65676,
-		109,
-		112,
+		65876,
+		65877,
+		65875,
+		65795,
+		65692,
+		65677,
+		110,
+		116,
 		107,
 		102,
 		103,
-		114,
+		112,
+		115,
 		101,
 		100,
-		116,
-		111,
-		115,
-		110,
-		108,
+		118,
 		113,
+		117,
+		111,
+		108,
+		109,
+		114,
 		104,
 		105,
 		106,
-		65828,
-		65767,
-		65768,
-		65769,
-		65770,
-		65650,
-		65644,
-		65647,
-		65665,
-		65664,
-		65668,
+		65870,
+		65809,
+		65810,
+		65811,
+		65812,
+		65651,
+		65645,
+		65648,
 		65666,
-		65714,
-		65628,
+		65665,
+		65669,
+		65667,
+		65715,
 		65629,
 		65630,
 		65631,
 		65632,
 		65633,
-		65622,
+		65634,
 		65623,
 		65624,
 		65625,
 		65626,
 		65627,
-		65634,
+		65628,
 		65635,
 		65636,
+		65637,
 		65574,
 		65615,
-		65700,
-		65815,
-		65819,
-		65730,
+		65701,
+		65857,
+		65861,
 		65731,
 		65732,
+		65733,
+		65647,
+		65650,
+		65789,
+		65787,
+		65790,
+		65788,
+		65678,
 		65646,
 		65649,
-		65677,
-		65645,
-		65648,
-		65717,
+		65718,
 		65653,
 		65652,
-		65736,
-		65694,
+		65737,
+		65695,
 		65561,
-		65690,
-		65643,
-		65670,
-		65672,
-		65673,
+		65691,
+		65773,
+		65644,
 		65671,
+		65673,
 		65674,
-		65680,
-		65678,
+		65672,
+		65675,
 		65681,
+		65679,
 		65682,
 		65683,
 		65684,
 		65685,
 		65686,
-		65831,
+		65687,
+		65873,
 		65558,
-		65651,
+		65664,
 		65556,
-		65695,
-		65830,
-		65773,
+		65696,
+		65872,
+		65815,
 		65571,
 		65554,
 		65572,
@@ -2458,46 +2677,51 @@ struct _R R={
 		65587,
 		65564,
 		65570,
-		65693,
-		65713,
+		65694,
+		65714,
 		65575,
 		65577,
-		65806,
-		65813,
-		65810,
-		65809,
-		65799,
-		65783,
-		65824,
-		65687,
+		65848,
+		65855,
+		65852,
+		65851,
+		65841,
+		65825,
+		65866,
+		65688,
 		65581,
-		65763,
-		65752,
-		65747,
-		65749,
+		65805,
+		65753,
+		65748,
 		65750,
 		65751,
+		65752,
+		65739,
+		65778,
+		65776,
+		65774,
+		65777,
+		65775,
 		65738,
-		65737,
-		65825,
-		65723,
-		65786,
-		65788,
-		65789,
+		65867,
 		65724,
-		65814,
-		65805,
-		65803,
+		65828,
+		65830,
+		65831,
+		65725,
+		65856,
+		65847,
+		65845,
+		65849,
+		65850,
+		65846,
+		65844,
+		65702,
+		65833,
+		65829,
+		65832,
 		65807,
-		65808,
-		65804,
-		65802,
-		65701,
-		65791,
-		65787,
-		65790,
-		65765,
-		65764,
+		65806,
 		65545
 	}
 	,

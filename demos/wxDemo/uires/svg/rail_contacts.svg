@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="72" height="24" viewBox="0 0 72 24">
+<!-- 3 states: normal, hover, selected -->
+<g transform="translate(0,0)"><circle cx="12" cy="8" r="3.6" fill="#8A8A8A"/><path d="M4.8 19.2c0-3.6 3.2-5.6 7.2-5.6s7.2 2 7.2 5.6" fill="#8A8A8A"/></g>
+<g transform="translate(24,0)"><circle cx="12" cy="8" r="3.6" fill="#B6B6B6"/><path d="M4.8 19.2c0-3.6 3.2-5.6 7.2-5.6s7.2 2 7.2 5.6" fill="#B6B6B6"/></g>
+<g transform="translate(48,0)"><circle cx="12" cy="8" r="3.6" fill="#07C160"/><path d="M4.8 19.2c0-3.6 3.2-5.6 7.2-5.6s7.2 2 7.2 5.6" fill="#07C160"/></g>
+</svg>

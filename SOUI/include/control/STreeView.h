@@ -1,4 +1,4 @@
-#ifndef __STREEVIEW__H__
+﻿#ifndef __STREEVIEW__H__
 #define __STREEVIEW__H__
 
 #include <core/SWnd.h>
@@ -750,6 +750,10 @@ class SOUI_EXP STreeView
      * @brief Updates the visible items.
      */
     void UpdateVisibleItems();
+
+    /** 滚动路径专用：同一 HSTREEITEM、视图类型与状态未变的条目只改绘制偏移，
+     *  跳过 getView/测量/UpdateLayout；其它路径仍走无参版本全量重建。 */
+    virtual void UpdateVisibleItems2(BOOL bFastReuse);
 
     /**
      * @brief Redraws an item.

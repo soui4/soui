@@ -5,10 +5,10 @@ import unittest
 import xml.etree.ElementTree as ET
 
 
-DEMOS = Path(__file__).resolve().parents[1]
+DEMOS = Path(__file__).resolve().parents[2]
 TARGETS = (
     "flowlayout_demo", "framelayout_demo", "gridctrl_demo", "hellocharts_demo",
-    "lightbutton_demo", "mclistview_demo", "propanimator_demo", "sci_demo",
+    "lightbutton_demo", "mclistview_demo", "propanimator_demo",
     "wallpaper", "ipcdemo", "SoTool", "SOUIWidgetsGalleryDemo",
     "demo", "demo2", "wxDemo", "fun_test", "uieditor",
 )

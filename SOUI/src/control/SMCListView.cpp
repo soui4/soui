@@ -542,7 +542,7 @@ BOOL SMCListView::OnScroll(BOOL bVertical, UINT uCode, int nPos)
     if (nOldPos != nNewPos)
     {
         if (bVertical)
-            UpdateVisibleItems();
+            UpdateVisibleItems2(TRUE);
         else
             UpdateHeaderCtrl();
         // Accelerate UI refresh during scrolling
@@ -555,6 +555,11 @@ BOOL SMCListView::OnScroll(BOOL bVertical, UINT uCode, int nPos)
 }
 
 void SMCListView::UpdateVisibleItems()
+{
+    UpdateVisibleItems2(FALSE);
+}
+
+void SMCListView::UpdateVisibleItems2(BOOL bFastReuse)
 {
     if (!m_adapter || !GetContainer())
         return;
@@ -592,6 +597,16 @@ void SMCListView::UpdateVisibleItems()
             ItemInfo ii = { NULL, -1 };
             ii.nType = m_adapter->getItemViewType(iNewLastVisible, dwState);
 
+            // Reusing a panel for the SAME data position with the SAME view type:
+            // getItemViewType() already folds hover/check into dwState, so an
+            // identical type means the template (and therefore the row height)
+            // is unchanged. Verify the panel's current state matches too; then
+            // the whole row is still valid. Scrolling only shifts the draw
+            // offset (_OnItemGetRect() computes it from m_siVer.nPos), so skip
+            // getView()+measure+UpdateLayout()+column reflow for these rows.
+            // Rebinding every visible row here was the main cost of scrolling
+            // an MVC list, even when most rows were merely reused.
+            BOOL bKeepAsIs = FALSE;
             if (iNewLastVisible >= iOldFirstVisible && iNewLastVisible < iOldLastVisible)
             {                                                   // use the old visible item
                 int iItem = iNewLastVisible - iOldFirstVisible; // (iNewLastVisible-iNewFirstVisible) +
@@ -601,7 +616,20 @@ void SMCListView::UpdateVisibleItems()
                 { // Can only reuse if the type is the same
                     ii = pItemInfos[iItem];
                     pItemInfos[iItem].pItem = NULL; // Mark this row as reused
+                    const DWORD dwStateMask = WndState_Hover | WndState_Check;
+                    if (bFastReuse && (ii.pItem->GetState() & dwStateMask) == (dwState & dwStateMask))
+                        bKeepAsIs = TRUE;
                 }
+            }
+            if (bKeepAsIs)
+            {
+                ii.pItem->SetVisible(TRUE);
+                if (dwState & WndState_Hover)
+                    m_pHoverItem = ii.pItem;
+                m_lstItems.AddTail(ii);
+                pos += m_lvItemLocator->GetItemHeight(iNewLastVisible) + m_lvItemLocator->GetDividerSize();
+                iNewLastVisible++;
+                continue;
             }
             BOOL bNewItem = FALSE;
             if (!ii.pItem)

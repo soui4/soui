@@ -1,4 +1,4 @@
-//stamp:01d9db17952ee57a
+//stamp:01dd85e35ae8d9a1
 /*<------------------------------------------------------------------------------------------------->*/
 #define DEFINE_UIRES(name, type, file_path)\
     name type file_path
@@ -21,4 +21,8 @@ DEFINE_UIRES(volume,	ImgTrayMenu,	"uires\\image\\TrayMenu\\volume.png")
 DEFINE_UIRES(menu_ico,	ImgTrayMenu,	"uires\\image\\TrayMenu\\menu_ico.png")
 DEFINE_UIRES(png_menu_border,	ImgTrayMenu,	"uires\\image\\TrayMenu\\menuborder.png")
 DEFINE_UIRES(png_item_bk,	IMG,	"uires\\image\\item_bk.png")
+DEFINE_UIRES(png_nc_min,	IMG,	"uires\\image\\nc_btn_min.png")
+DEFINE_UIRES(png_nc_max,	IMG,	"uires\\image\\nc_btn_max.png")
+DEFINE_UIRES(png_nc_restore,	IMG,	"uires\\image\\nc_btn_restore.png")
+DEFINE_UIRES(png_nc_close,	IMG,	"uires\\image\\nc_btn_close.png")
 DEFINE_UIRES(ICON_LOGO,	ICON,	"uires\\image\\soui.ico")

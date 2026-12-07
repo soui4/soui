@@ -18,6 +18,7 @@ STipCtrl::STipCtrl(void)
     , m_font(0)
     , m_tipAlign(TA_AUTO)
     , m_nScale(100)
+    , m_bTipShown(FALSE)
 {
     m_id.dwHi = m_id.dwLow = 0;
     m_id.bNcTip = FALSE;
@@ -156,14 +157,16 @@ void STipCtrl::UpdateTip(const TIPID *id, RECT rc, LPCTSTR pszTip, int nScale)
         return;
     if (m_id.dwHi == id->dwHi && m_id.dwLow == id->dwLow)
         return;
-
     m_id = *id;
     m_rcTarget = rc;
     m_strTip = pszTip;
     m_strTip.Replace(_T("\\n"), _T("\n"));
 
     UpdateFont(nScale);
-    if (IsWindowVisible())
+    // 已经显示着才就地更新（改尺寸/重画）；隐藏状态下只记下文案，等 RelayEvent
+    // 把这轮鼠标移动记下来、计时器到点后再显示——TA_AUTO 的显示位置就取自
+    // RelayEvent 那次定位，抢在它之前显示会把提示画到 (0,0)。
+    if (m_bTipShown)
     {
         ShowTip(TRUE);
     }
@@ -182,22 +185,39 @@ void STipCtrl::ShowTip(BOOL bShow)
     if (!bShow)
     {
         ShowWindow(SW_HIDE);
+        m_bTipShown = FALSE;
         m_rcTarget.SetRect(0, 0, 0, 0);
         m_strTip = _T("");
     }
     else if (!m_strTip.IsEmpty())
     {
-        HDC hdc = ::GetDC(NULL);
+        // Measure with the tooltip's own DC: the desktop DC (GetDC(NULL)) has
+        // no meaningful font/surface on macOS, so DT_CALCRECT can silently keep
+        // the previous extent and the window is resized to a stale size.
+        HDC hdc = ::GetDC(m_hWnd);
         CRect rcText(0, 0, 500, 1000);
         HFONT oldFont = (HFONT)SelectObject(hdc, m_font);
-        DrawText(hdc, m_strTip, -1, &rcText, DT_CALCRECT | DT_LEFT | DT_WORDBREAK);
+        if (!DrawText(hdc, m_strTip, -1, &rcText, DT_CALCRECT | DT_LEFT | DT_WORDBREAK) || rcText.IsRectEmpty())
+        {
+            SIZE szText = { 0 };
+            ::GetTextExtentPoint32(hdc, m_strTip, m_strTip.GetLength(), &szText);
+            rcText.SetRect(0, 0, szText.cx, szText.cy);
+        }
         SelectObject(hdc, oldFont);
-        ::ReleaseDC(NULL, hdc);
+        ::ReleaseDC(m_hWnd, hdc);
 
         CRect rcWnd;
         GetWindowRect(&rcWnd);
         if (m_tipAlign == TA_AUTO)
         {
+            // TA_AUTO 的位置来自 RelayEvent 在窗口隐藏时做的那次定位（GetWindowRect）。
+            // 若此刻还没定过位（矩形全 0），窗口会被画到屏幕左上角，这里退回到光标位置。
+            if (rcWnd.IsRectNull())
+            {
+                CPoint ptCursor;
+                ::GetCursorPos(&ptCursor);
+                rcWnd.SetRect(ptCursor.x, ptCursor.y + 24, ptCursor.x, ptCursor.y + 24);
+            }
             // Add support for multiple monitors
             HMONITOR hMonitor;
             MONITORINFO mi;
@@ -248,7 +268,13 @@ void STipCtrl::ShowTip(BOOL bShow)
             }
             rcWnd.MoveToXY(pt);
         }
+        // 提示窗口已可见时直接 SetWindowPos 改尺寸：macOS 侧原先会丢掉这个 resize
+        // （swinx 的 setFrame:display: 误把 m_bSizing 当成"拒绝外部改矩形"），
+        // 现在 swinx 已修正，这里按内容尺寸 + 是否显示一次设置到位。
         SetWindowPos(HWND_TOPMOST, rcWnd.left, rcWnd.top, rcWnd.Width(), rcWnd.Height(), SWP_SHOWWINDOW | SWP_NOACTIVATE | SWP_NOOWNERZORDER);
+        m_bTipShown = TRUE;
+        if (IsWindowVisible())
+            InvalidateRect(NULL, FALSE);
     }
 }
 

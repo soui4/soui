@@ -42,7 +42,7 @@ class ActionTests(unittest.TestCase):
             self.assertEqual(qa.launch_command(executable, args.demo), expected)
 
     def test_repo_location(self):
-        self.assertEqual(qa.REPO, Path(qa.__file__).resolve().parents[2])
+        self.assertEqual(qa.REPO, Path(qa.__file__).resolve().parents[3])
         self.assertEqual(qa.OUTPUT, qa.REPO / "output" / "remaining-fluent")
 
     def test_all_supported_actions_keep_order(self):

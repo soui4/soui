@@ -1,4 +1,4 @@
-#include "souistd.h"
+﻿#include "souistd.h"
 #include "core/SNcPainter.h"
 #include "core/SHostWnd.h"
 
@@ -75,6 +75,17 @@ void SNcPainter::Reset()
 
 BOOL SNcPainter::InitFromXml(THIS_ IXmlNode *pXmlNode)
 {
+#if !SOUI_PLATFORM_WIN32
+    /* swinx 平台（X11 / Wayland / macOS / 移动端）没有非客户区模型：swinx 从不投递
+       WM_NCCALCSIZE，SM_CYCAPTION / SM_CXFRAME 等 NC 尺寸恒为 0，标题栏和边框由原生
+       窗口管理器画在窗口矩形之外（X11 的 _MOTIF_WM_HINTS、macOS 的 NSWindowStyleMask）。
+       照 XML 记下 borderWidth / titleHeight 只会让 GetNcSize() 把窗口尺寸多加一圈，
+       而 OnNcPaint 又因整块客户区被 ExcludeClipRect 覆盖而什么都不画 —— 结果是窗口大了
+       一圈却没有标题栏。这些平台直接忽略 <ncpainter>，装饰交给窗口管理器。*/
+    (void)pXmlNode;
+    Reset();
+    return TRUE;
+#endif
     SXmlNode xmlNode(pXmlNode);
     if (!xmlNode || m_pHost->IsTranslucent())
     {
@@ -379,10 +390,15 @@ void SNcPainter::OnNcPaint(HRGN hRgn)
         return;
     // paint non client.
     CRect rcWnd = m_pHost->GetWindowRect();
-    if ((UINT_PTR)hRgn > 1 && !::RectInRegion(hRgn, &rcWnd))
+    if ((UINT_PTR)hRgn > 1)
     {
-        m_pHost->DefWindowProc(); // just do default thing
-        return;                   // and quit
+        CRect rcWndLocal = rcWnd;
+        rcWndLocal.MoveToXY(0, 0);
+        if (!::RectInRegion(hRgn, &rcWndLocal))
+        {
+            m_pHost->DefWindowProc(); // just do default thing
+            return;                   // and quit
+        }
     }
 
     m_bInPaint = TRUE;

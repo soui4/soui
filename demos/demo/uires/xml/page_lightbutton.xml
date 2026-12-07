@@ -1,0 +1,68 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<!--
+  page_lightbutton.xml - 发光按钮(SLightButton)演示(基础控件分区的 lightbutton 子页)
+
+  从独立 lightbutton_demo 合并并改为内嵌页面,不再另开宿主窗口:
+  左侧 6 个按钮各代表一种预设效果,点击选中后用右侧面板改变颜色/形状/遮罩。
+  lightbutton1..6 / btn_green..btn_toggle_overlay 的 name 被
+  MainDlg_LightButton.cpp 的 EVENT_MAP 引用,不可改动。
+-->
+<window size="-2,-2" layout="vbox" padding="20,16,20,18" colorBkgnd="@color/clr_page_bg">
+	<!-- 页头 -->
+	<text text="发光按钮" font="face:微软雅黑,size:22,bold:1" colorText="@color/clr_title"/>
+	<text text="SLightButton 提供预设颜色、报警闪烁、矩形/圆形切换与高光遮罩,点击任一按钮选中后再用右侧面板改变效果"
+	      extend_top="6" font="face:微软雅黑,size:12" colorText="@color/clr_text"/>
+
+	<!-- 卡片:按钮阵列 + 控制面板 -->
+	<window size="-2,0" weight="1" skin="skin_card" layout="hbox" padding="16,14,16,16" interval="18" extend_top="16">
+		<!-- 左:按钮阵列 -->
+		<window size="0,-1" weight="1" layout="vbox" interval="14" gravity="center">
+			<window size="-2,90" layout="hbox" interval="12" gravity="center">
+				<lightbutton name="lightbutton1" size="90,90" text="按钮1" bgColor="#64B8FF"/>
+				<lightbutton name="lightbutton2" size="90,90" text="按钮2" bgColor="#FF6B6B"/>
+				<lightbutton name="lightbutton3" size="90,90" text="按钮3" bgColor="#18BD9B"/>
+			</window>
+			<window size="-2,90" layout="hbox" interval="12" gravity="center">
+				<lightbutton name="lightbutton4" size="90,90" text="矩形" bgColor="#FFFF00"/>
+				<lightbutton name="lightbutton5" size="90,90" text="移动" bgColor="#808080"/>
+				<lightbutton name="lightbutton6" size="90,90" text="报警" bgColor="#A60000"/>
+			</window>
+		</window>
+
+		<!-- 右:控制面板 -->
+		<window size="280,-1" layout="vbox" interval="8">
+			<text text="控制面板" font="face:微软雅黑,size:14,bold:1" colorText="@color/clr_title"/>
+
+			<text text="预设颜色" font="face:微软雅黑,size:12,bold:1" colorText="@color/clr_text_sub" extend_top="6"/>
+			<window size="-2,28" layout="hbox" interval="6">
+				<button name="btn_green" size="86,28" skin="skin_btn" font="face:微软雅黑,size:12" colorText="@color/clr_title" drawFocusRect="0">绿色</button>
+				<button name="btn_red" size="86,28" skin="skin_btn" font="face:微软雅黑,size:12" colorText="@color/clr_title" drawFocusRect="0">红色</button>
+				<button name="btn_yellow" size="86,28" skin="skin_btn" font="face:微软雅黑,size:12" colorText="@color/clr_title" drawFocusRect="0">黄色</button>
+			</window>
+			<window size="-2,28" layout="hbox" interval="6">
+				<button name="btn_blue" size="86,28" skin="skin_btn" font="face:微软雅黑,size:12" colorText="@color/clr_title" drawFocusRect="0">蓝色</button>
+				<button name="btn_black" size="86,28" skin="skin_btn" font="face:微软雅黑,size:12" colorText="@color/clr_title" drawFocusRect="0">黑色</button>
+				<button name="btn_gray" size="86,28" skin="skin_btn" font="face:微软雅黑,size:12" colorText="@color/clr_title" drawFocusRect="0">灰色</button>
+			</window>
+			<window size="-2,28" layout="hbox" interval="6">
+				<button name="btn_light_blue" size="86,28" skin="skin_btn" font="face:微软雅黑,size:12" colorText="@color/clr_title" drawFocusRect="0">淡蓝</button>
+				<button name="btn_light_red" size="86,28" skin="skin_btn" font="face:微软雅黑,size:12" colorText="@color/clr_title" drawFocusRect="0">淡红</button>
+				<button name="btn_light_green" size="86,28" skin="skin_btn" font="face:微软雅黑,size:12" colorText="@color/clr_title" drawFocusRect="0">淡绿</button>
+			</window>
+
+			<text text="效果控制" font="face:微软雅黑,size:12,bold:1" colorText="@color/clr_text_sub" extend_top="6"/>
+			<window size="-2,28" layout="hbox" interval="6">
+				<button name="btn_start_alarm" size="86,28" skin="skin_btn" font="face:微软雅黑,size:12" colorText="@color/clr_title" drawFocusRect="0">报警</button>
+				<button name="btn_stop_alarm" size="86,28" skin="skin_btn" font="face:微软雅黑,size:12" colorText="@color/clr_title" drawFocusRect="0">停止</button>
+			</window>
+			<window size="-2,28" layout="hbox" interval="6">
+				<button name="btn_toggle_rect" size="134,28" skin="skin_btn" font="face:微软雅黑,size:12" colorText="@color/clr_title" drawFocusRect="0">切换形状</button>
+				<button name="btn_toggle_overlay" size="134,28" skin="skin_btn" font="face:微软雅黑,size:12" colorText="@color/clr_title" drawFocusRect="0">切换遮罩</button>
+			</window>
+
+			<text size="-2,-1" multiLines="1" wordWrap="1" colorText="@color/clr_text_sub"
+			      font="face:微软雅黑,size:11" extend_top="8">SLightButton 的事件用法与标准 SWindow 一致:点击按钮触发 EventCmd,面板按钮再调用它的 SetGreen/StartAlarm 等方法。</text>
+			<window weight="1"/>
+		</window>
+	</window>
+</window>

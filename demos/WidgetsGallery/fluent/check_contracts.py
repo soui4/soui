@@ -13,7 +13,7 @@ import re
 import xml.etree.ElementTree as ET
 from titlebar_contract_migrations import WX_MAIN, WX_PAGES, wx_relocation
 
-REPO = Path(__file__).resolve().parents[2]
+REPO = Path(__file__).resolve().parents[3]
 CONTRACTS = Path(__file__).with_name('contracts.json')
 
 

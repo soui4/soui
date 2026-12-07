@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="16" viewBox="0 0 64 16">
+<!-- 消息框次按钮底色：4 态横向精灵，每帧 16x16，圆角 5。
+     帧序 0=normal 1=hover 2=pushdown 3=disable；皮肤侧 margin=6 做九宫格拉伸。
+     白底 + 1px 浅灰描边，悬停/按下逐档加深，和聊天页的白卡片底色融合。 -->
+<rect x="0.5" y="0.5" width="15" height="15" rx="5" fill="#FFFFFF" stroke="#E3E3E3"/>
+<rect x="16.5" y="0.5" width="15" height="15" rx="5" fill="#F2F2F2" stroke="#DCDCDC"/>
+<rect x="32.5" y="0.5" width="15" height="15" rx="5" fill="#E8E8E8" stroke="#D6D6D6"/>
+<rect x="48.5" y="0.5" width="15" height="15" rx="5" fill="#FAFAFA" stroke="#EDEDED"/>
+</svg>

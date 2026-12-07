@@ -66,6 +66,18 @@ static SkGlyphCache_Globals& getGlobals() {
 #endif
 #define RecordHashCollision() RecordHashCollisionIf(true)
 
+// Font fallback: SkGlyph::fID has 4 spare high bits (28..31). Tag them with the
+// source font so two fallback fonts mapping different characters to the same
+// glyph index do not share one cached image/metrics entry.
+static const uint32_t kFallbackSourceShift = 28;
+static const uint32_t kFallbackSourceMask = 0xF;
+
+static inline uint32_t makeFallbackGlyphID(uint32_t id, SkScalerContext* usedCtx,
+                                           SkScalerContext* primaryCtx) {
+    int sourceId = (usedCtx && usedCtx != primaryCtx) ? usedCtx->fallbackSourceId() : 0;
+    return id | (((uint32_t)sourceId & kFallbackSourceMask) << kFallbackSourceShift);
+}
+
 ///////////////////////////////////////////////////////////////////////////////
 
 // so we don't grow our arrays a lot
@@ -174,17 +186,15 @@ const SkGlyph& SkGlyphCache::getUnicharAdvance(SkUnichar charCode) {
         // this ID is based on the UniChar
         rec->fID = id;
         
-        // Get glyph ID and track which context was used
-        uint16_t glyphID = fScalerContext->charToGlyphID(charCode);
-        
-        // Get the actual context that was used (may be a fallback context)
-        SkScalerContext* usedCtx = fScalerContext->getLastUsedFallbackContext();
+        // Get glyph ID and the context that actually produced it
+        SkScalerContext* usedCtx = NULL;
+        uint16_t glyphID = fScalerContext->charToGlyphID(charCode, &usedCtx);
         if (!usedCtx) {
             usedCtx = fScalerContext;  // No fallback was used, use primary context
         }
         
-        // this ID is based on the glyph index
-        id = SkGlyph::MakeID(glyphID);
+        // this ID is based on the glyph index and its source font
+        id = makeFallbackGlyphID(SkGlyph::MakeID(glyphID), usedCtx, fScalerContext);
         
         // Query metrics from the correct scaler context
         rec->fGlyph = this->lookupMetricsWithCtx(id, kJustAdvance_MetricsType, usedCtx);
@@ -217,22 +227,20 @@ const SkGlyph& SkGlyphCache::getUnicharMetrics(SkUnichar charCode) {
         // this ID is based on the UniChar
         rec->fID = id;
         
-        // Try primary font first
-        uint16_t glyphID = fScalerContext->charToGlyphID(charCode);
-        
-        // Get the actual context that was used (may be a fallback context)
-        SkScalerContext* usedCtx = fScalerContext->getLastUsedFallbackContext();
+        SkScalerContext* usedCtx = NULL;
+        uint16_t glyphID = fScalerContext->charToGlyphID(charCode, &usedCtx);
         if (!usedCtx) {
             usedCtx = fScalerContext;  // No fallback was used, use primary context
         }
         
-        // this ID is based on the glyph index
-        id = SkGlyph::MakeID(glyphID);
+        // this ID is based on the glyph index and its source font
+        id = makeFallbackGlyphID(SkGlyph::MakeID(glyphID), usedCtx, fScalerContext);
         rec->fGlyph = this->lookupMetricsWithCtx(id, kFull_MetricsType, usedCtx);
     } else {
         RecordHashSuccess();
         if (rec->fGlyph->isJustAdvance()) {
-            fScalerContext->getMetrics(rec->fGlyph);
+            SkScalerContext* ctx = rec->fGlyph->fSourceContext;
+            ctx->getMetrics(rec->fGlyph);
         }
     }
     SkASSERT(rec->fGlyph->isFullMetrics());
@@ -250,22 +258,20 @@ const SkGlyph& SkGlyphCache::getUnicharMetrics(SkUnichar charCode,
         // this ID is based on the UniChar
         rec->fID = id;
         
-        // Get glyph ID and track which context was used
-        uint16_t glyphID = fScalerContext->charToGlyphID(charCode);
-        
-        // Get the actual context that was used (may be a fallback context)
-        SkScalerContext* usedCtx = fScalerContext->getLastUsedFallbackContext();
+        SkScalerContext* usedCtx = NULL;
+        uint16_t glyphID = fScalerContext->charToGlyphID(charCode, &usedCtx);
         if (!usedCtx) {
             usedCtx = fScalerContext;  // No fallback was used, use primary context
         }
         
-        // this ID is based on the glyph index
-        id = SkGlyph::MakeID(glyphID, x, y);
+        // this ID is based on the glyph index and its source font
+        id = makeFallbackGlyphID(SkGlyph::MakeID(glyphID, x, y), usedCtx, fScalerContext);
         rec->fGlyph = this->lookupMetricsWithCtx(id, kFull_MetricsType, usedCtx);
     } else {
         RecordHashSuccess();
         if (rec->fGlyph->isJustAdvance()) {
-            fScalerContext->getMetrics(rec->fGlyph);
+            SkScalerContext* ctx = rec->fGlyph->fSourceContext;
+            ctx->getMetrics(rec->fGlyph);
         }
     }
     SkASSERT(rec->fGlyph->isFullMetrics());
@@ -285,7 +291,8 @@ const SkGlyph& SkGlyphCache::getGlyphIDMetrics(uint16_t glyphID) {
     } else {
         RecordHashSuccess();
         if (glyph->isJustAdvance()) {
-            fScalerContext->getMetrics(glyph);
+            SkScalerContext* ctx = glyph->fSourceContext;
+            ctx->getMetrics(glyph);
         }
     }
     SkASSERT(glyph->isFullMetrics());
@@ -306,7 +313,8 @@ const SkGlyph& SkGlyphCache::getGlyphIDMetrics(uint16_t glyphID,
     } else {
         RecordHashSuccess();
         if (glyph->isJustAdvance()) {
-            fScalerContext->getMetrics(glyph);
+            SkScalerContext* ctx = glyph->fSourceContext;
+            ctx->getMetrics(glyph);
         }
     }
     SkASSERT(glyph->isFullMetrics());

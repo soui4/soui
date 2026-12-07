@@ -1,17 +1,21 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <UIDEF>
-  <deffont value="face:宋体,size:15"/>
+  <deffont value="face:微软雅黑,size:14"/>
 
   <string src="values:string" />
   <skin src="values:skin"/>
   <color src="values:color"/>
 
-
   <style>
-    <class name="normalbtn" font="" colorText="#385e8b" colorTextDisable="#91a7c0" textMode="0x25" cursor="hand" margin-x="0"/>
-    <class name="cls_btn_weblink" cursor="hand" colorText="#1e78d5" colorTextHover="#1e78d5" font="italic:1" fontHover="underline:1,italic:1" />
+    <class name="demo_btn" font="size:13,bold:1" cursor="hand" drawFocusRect="0"/>
+    <class name="demo_hint" font="size:12" colorText="@color/clr_text_sub"/>
   </style>
 
+  <!-- 全局默认属性：sliderbar 自动获得扁平化 track/bar/thumb，XML 里只写数值 -->
   <objattr>
+    <!-- thumb 必须用有实际尺寸的 imglist：colorrect 的 GetSkinSize() 为 0，
+         滑块会算出 0 尺寸的旋钮。这里用系统精灵，track/bar 用自定义扁平皮肤。-->
+    <sliderbar bkgndSkin="_skin.sys.prog.bkgnd" posSkin="_skin.sys.prog.bar" thumbSkin="_skin.sys.slider.thumb"
+               showText="0" thumbInRail="1" colorText="@color/clr_title" sepColor="@color/clr_line"/>
   </objattr>
 </UIDEF>

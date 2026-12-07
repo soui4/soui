@@ -5,7 +5,6 @@
 #-----------------------------------------------------------------------------
 
 add_definitions(-D_CRT_SECURE_NO_WARNINGS)
-include_directories(${CMAKE_CURRENT_SOURCE_DIR}/include)
 
 if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
     set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} /wd4996")
@@ -39,23 +38,24 @@ source_group("Header Files" FILES ${JSONCPP_HEADERS})
 source_group("Source Files" FILES ${JSONCPP_SRCS})
 
 ADD_LIBRARY (jsoncpp STATIC ${JSONCPP_SRCS} ${JSONCPP_HEADERS})
+
+# 树内消费方按 #include <json/json.h> 引用，装出去之后同样保留 json/ 这一层。
+target_include_directories(jsoncpp PUBLIC
+    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+    $<INSTALL_INTERFACE:third-part/jsoncpp>
+)
 set(OPTION_LIBS ${OPTION_LIBS} jsoncpp CACHE INTERNAL "option_lib")
 set_target_properties (jsoncpp PROPERTIES
     FOLDER third-part
 )
 
-install( FILES ${JSONCPP_HEADERS} DESTINATION include/third-part/jsoncpp )
-
-install(TARGETS jsoncpp
-    CONFIGURATIONS Release
-    RUNTIME DESTINATION bin/Release
-    LIBRARY DESTINATION lib/Release
-    ARCHIVE DESTINATION lib/Release
+install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/include/json/"
+    DESTINATION third-part/jsoncpp/json
+    FILES_MATCHING PATTERN "*.h"
 )
 
 install(TARGETS jsoncpp
-    CONFIGURATIONS Debug
-    RUNTIME DESTINATION bin/Debug
-    LIBRARY DESTINATION lib/Debug
-    ARCHIVE DESTINATION lib/Debug
+    RUNTIME DESTINATION bin/$<CONFIG>
+    LIBRARY DESTINATION lib/$<CONFIG>
+    ARCHIVE DESTINATION lib/$<CONFIG>
 )

@@ -8,7 +8,7 @@
 
 本轮实现与 Windows x64 Debug 适用验收已闭环。最新 521 注册/520 执行、55 定向、13 GUI、108 Python、构建及视觉证据见 [统一验收记录](GOAL_VERIFICATION_20261012.md)；[新 manifest](../../output/remaining-fluent/evidence/manifest-20261012-goal-final.json) 收录最终源码、15 EXE 和截图/日志 SHA-256。Native composed-pixel 仍 unavailable，不宣称全平台/全矩阵/全像素通过。下方正文及各目录保留的 **2026-10-11 数据、通过声明和旧 manifest 均属历史批次，不是最新结果**。最新最终数字、命令、证据与未覆盖范围只以主线程维护的 [统一验收记录](GOAL_VERIFICATION_20261012.md) 为准；本页仅列摘要；最终统计、实际命令与详细边界以统一记录为准。
 
-- **主窗边界：** `WindowChrome` 仅适用于既有 layered 主窗：demo、wxDemo、flowlayout_demo、framelayout_demo、hellocharts_demo、mclistview_demo、propanimator_demo、wallpaper 选择器及 IPC client/server 两窗。demo2/gridctrl_demo/lightbutton_demo/sci_demo 保留原 NC/non-layered 模式，不为阴影强改窗口模式。
+- **主窗边界：** `WindowChrome` 仅适用于既有 layered 主窗：demo、wxDemo、flowlayout_demo、framelayout_demo、hellocharts_demo、mclistview_demo、propanimator_demo、wallpaper 选择器及 IPC client/server 两窗。demo2/gridctrl_demo/lightbutton_demo 保留原 NC/non-layered 模式，不为阴影强改窗口模式。
 - **几何与单位：** 保留各 demo 原默认单位；原 padding 按真实 `SLayoutSize`（含 px/dp 混合）留存。主窗 gutter 为左/上/右/下 **18/12/18/24dp**，只在 content 外加一次，重复绑定/主题刷新不累计扩张；最大化撤除 gutter，还原恢复。
 - **动态弹层：** 所有 `Theme::Bind(host)` 均接入共享 `PopupOwner` attribute factory，覆盖建树后动态创建的 Combo。已挂接 popup 清除旧 `ncSkin` / `uniformAlpha` 路径，使用 per-pixel 表面；这不改变上述四个主窗模式。
 - **专有接线：** demo tray、demo2（经 C bridge）、wx emoji 的 MenuEx 按目标 scale 按原资源单位测量并保留固定 body 宽度，gutter 外加，不挤 body、不偏移 anchor。MC 搜索使用真实 buddy 的屏幕矩形，显式 `keyboard=true`，打字查询立即呈现，不逐次播放入场。
@@ -45,11 +45,11 @@ python -B demos/fluent/build_resources.py --demo demo
 | [lightbutton_demo](../lightbutton_demo/FLUENT.md) | `lightbutton_demo` | px | 五个原发光控件、预设/形状/高光/报警；不补不存在的 lightbutton5 |
 | [mclistview_demo](../mclistview_demo/FLUENT.md) | `mclistview_demo` | dp | 分组/勾选/搜索/记录 overlay、原显式缩放；不新增排序或短信发送 |
 | [propanimator_demo](../propanimator_demo/FLUENT.md) | `propanimator_demo` | px | 三页锚点/布局/动画集及原参数、数据色 |
-| [sci_demo](../sci_demo/FLUENT.md) | `sci_demo` | dp | 无 HWND 的 Scintilla DUI；纯文本缺省 lexer、文档及编辑状态 |
+| [demo](../demo/readme.md) | `demo`（基础控件 → 代码编辑器） | dp | 无 HWND 的 Scintilla DUI；行号、自动完成、C++ lexer |
 | [wallpaper](../wallpaper/FLUENT.md) | `wallpaper` | px | 原分类、异步下载/解码、虚拟行和缓存；不新增预览/设置壁纸 |
 | [ipcdemo](../ipcdemo/FLUENT.md) | `ipc_client` / `ipc_server` | px | 原协议身份 `sipc_demo_svr`、真实调用、日志和 Sum 上限 |
 
-**主 demo、flow、frame、MC、SCI 保持 dp，其余保持 px。** 共享资源生成器只物化 palette/SVG/索引，不把原布局整体改为 dp；原显式单位、内容几何与数据颜色仍按各目录契约保留。XML 内容声明、窗口外框和 OS 缩放后的屏幕像素不能混为一个尺寸。
+**主 demo、flow、frame、MC 保持 dp，其余保持 px。** 共享资源生成器只物化 palette/SVG/索引，不把原布局整体改为 dp；原显式单位、内容几何与数据颜色仍按各目录契约保留。XML 内容声明、窗口外框和 OS 缩放后的屏幕像素不能混为一个尺寸。
 
 ## 2. 主题接线与刷新契约
 
@@ -72,10 +72,10 @@ $repo = 'F:/OpenSources/soui4_remaker/soui5-fluent'
 Set-Location -LiteralPath $repo
 $demos = @('demo','demo2','wxDemo','flowlayout_demo','framelayout_demo',
     'gridctrl_demo','hellocharts_demo','lightbutton_demo','mclistview_demo',
-    'propanimator_demo','sci_demo','wallpaper','ipcdemo')
+    'propanimator_demo','wallpaper','ipcdemo')
 $targets = @('demo','demo2','wxDemo','flowlayout_demo','framelayout_demo',
     'gridctrl_demo','hellocharts_demo','lightbutton_demo','mclistview_demo',
-    'propanimator_demo','sci_demo','wallpaper','ipc_client','ipc_server')
+    'propanimator_demo','wallpaper','ipc_client','ipc_server')
 ```
 
 ### 3.1 资源重生与真实 builder
@@ -135,7 +135,6 @@ python -B demos/gridctrl_demo/verify_fluent.py --self-test
 python -B demos/hellocharts_demo/check_fluent_contract.py
 python -B demos/lightbutton_demo/check_fluent_contract.py
 python -B demos/mclistview_demo/verify_fluent.py --self-test
-python -B demos/sci_demo/verify_fluent.py --self-test
 python -B demos/wallpaper/verify_fluent.py
 python -B demos/wallpaper/test_fluent_static.py
 $audit = 'F:/OpenSource/ide_setting_sync/scripts/UserData/.codex/skills/soui-fluent-demo/scripts/audit_uires.py'
@@ -197,7 +196,6 @@ IPC 需要同时运行 `ipc_server` / `ipc_client`，依次连接、Add(100,200)
 | lightbutton_demo | [roundtrip](../../output/remaining-fluent/lightbutton_demo_roundtrip_20261011_215248_fd98141f/evidence.json) | PASS；不是报警帧时序验证 |
 | mclistview_demo | [roundtrip](../../output/remaining-fluent/mclistview_demo_roundtrip_20261011_215252_5fa1aec2/evidence.json) | PASS；记录中的 light/dark/return |
 | propanimator_demo | [roundtrip](../../output/remaining-fluent/propanimator_demo_roundtrip_20261011_214832_0c507f24/evidence.json) | PASS；实际按钮追加证据与仅切页证据分开记录 |
-| sci_demo | [roundtrip](../../output/remaining-fluent/sci_demo_roundtrip_20261011_215257_9dbbe6eb/evidence.json) | PASS；记录中的 light/dark/return |
 | wallpaper | [roundtrip](../../output/remaining-fluent/wallpaper_roundtrip_20261011_215309_f7b4b938/evidence.json) | PASS；实际展示 offline fixture，图像 ROI 恒等，不代表真实 HTTP |
 | ipcdemo | [32 张双窗口截图](../../output/remaining-fluent/ipc-20261011-215014-017029/evidence.json) / [visual verdict](../../output/remaining-fluent/ipc-20261011-215014-017029/visual_verdict.json) | 两窗口独立往返，真实连接/Add/Concat/Sum10/Hello/断开重连；旧 Sum100=5050 预期错误 |
 

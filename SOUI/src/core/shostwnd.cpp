@@ -9,7 +9,6 @@
 #include <helper/SHostMgr.h>
 #include <helper/SMenuEx.h>
 #include <core/SHostPresenter.h>
-#include <core/SPaintProbe.h>
 #include <imm.h>
 
 SNSBEGIN
@@ -428,8 +427,6 @@ void SHostWnd::_UpdateHostSurface()
         }
         SetLayeredWindowAttributes(0, GetRoot()->GetAlpha(), LWA_ALPHA);
     }
-    // The render target kind follows the presentation path: a translucent host
-    // paints offscreen, a normal host paints straight into the window surface.
     m_memRT = NULL;
     if (IsTranslucent())
     {
@@ -862,7 +859,22 @@ void SHostWnd::OnPrint(HDC dc, UINT uFlags)
         m_bNeedAllRepaint = FALSE;
         m_bNeedRepaint = TRUE;
     }
-
+#ifdef __APPLE__
+    else if (dc && m_memRT && !m_memRT->IsOffscreen())
+    {
+        // 窗口直绘时系统暴露的区域（例如覆盖在宿主窗口上方的原生对话框
+        // 关闭）不会经过 SOUI 的 InvalidateRect。必须把系统给出的更新区
+        // 域并入本次重绘，否则该区域只会被系统擦除而不会重新绘制，在
+        // macOS 上表现为背景变成透明。
+        CRect rcUpdate;
+        int nClipType = ::GetClipBox(dc, &rcUpdate);
+        if (nClipType > NULLREGION && !rcUpdate.IsRectEmpty())
+        {
+            m_rgnInvalidate->CombineRect(&rcUpdate, RGN_OR);
+            m_bNeedRepaint = TRUE;
+        }
+    }
+#endif //__APPLE__
     CRect rcInvalid;
     if (m_bNeedRepaint)
     {
@@ -1451,7 +1463,8 @@ void SHostWnd::OnGetMinMaxInfo(LPMINMAXINFO lpMMI)
 
         CRect rcWork = mi.rcWork, rcMonitor = mi.rcMonitor;
         CRect rcMaxInset(0, 0, 0, 0);
-        if(GetRoot()){
+        if (GetRoot())
+        {
             rcMaxInset = m_hostAttr.GetMaxInset(GetScale());
             CSize szMin = m_hostAttr.GetMinSize(GetScale());
             lpMMI->ptMinTrackSize = CPoint(szMin.cx, szMin.cy);

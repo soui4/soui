@@ -243,6 +243,23 @@ DECLARE_INTERFACE_(IHostDialog, IHostWnd)
     (THIS_ HWND hWndParent, int x DEF_VAL(0), int y DEF_VAL(0), int nWidth DEF_VAL(0), int nHeight DEF_VAL(0)) PURE;
 
     /**
+     * @brief Attach the dialog host to an existing external HWND.
+     * @param hWnd Handle to an existing window to subclass for SOUI.
+     * @param xmlInit Optional XML node used to initialize the dialog layout.
+     * @return TRUE if the window was attached successfully; FALSE if the handle is
+     *         invalid, the host is already bound, or attaching or initializing fails.
+     */
+    STDMETHOD_(BOOL, Attach)(THIS_ HWND hWnd, IXmlNode * xmlInit DEF_VAL(NULL)) PURE;
+
+    /**
+     * @brief Detach the SOUI dialog host from its external HWND.
+     * @details Unsubclasses the external window and releases the host's internal
+     *          SOUI state. The external HWND remains owned and valid as before.
+     * @return TRUE if the window was detached successfully; FALSE if it was not attached.
+     */
+    STDMETHOD_(BOOL, Detach)(THIS) PURE;
+
+    /**
      * @brief Set the window layout resource ID
      * @param pszLayoutId layout resource ID
      * @return

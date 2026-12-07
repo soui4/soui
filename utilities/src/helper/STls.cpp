@@ -36,17 +36,32 @@ static LONG g_tls_id_counter = 0;
 
 
 static CRITICAL_SECTION g_tls_mutex;
-static INIT_ONCE g_tls_init_once = INIT_ONCE_STATIC_INIT;
 
-static BOOL CALLBACK TlsInitOnce(PINIT_ONCE /*InitOnce*/, PVOID Parameter, PVOID * /*Context*/)
+// InitOnceExecuteOnce is Vista+; Windows XP cannot even load a module that
+// imports it. Do the same one-time initialization with an interlocked state:
+// 0 = not started, 1 = initializing, 2 = ready.
+static volatile LONG g_tls_mutex_state = 0;
+
+static void TlsInitMutex()
 {
-    InitializeCriticalSection((CRITICAL_SECTION *)Parameter);
-    return TRUE;
+    if (InterlockedCompareExchange(&g_tls_mutex_state, 2, 2) == 2)
+        return;
+
+    if (InterlockedCompareExchange(&g_tls_mutex_state, 1, 0) == 0)
+    {
+        InitializeCriticalSection(&g_tls_mutex);
+        InterlockedExchange(&g_tls_mutex_state, 2);
+        return;
+    }
+
+    // Another thread is initializing; wait until it publishes the result.
+    while (InterlockedCompareExchange(&g_tls_mutex_state, 2, 2) != 2)
+        Sleep(0);
 }
 
 static void TlsLock()
 {
-    InitOnceExecuteOnce(&g_tls_init_once, TlsInitOnce, &g_tls_mutex, NULL);
+    TlsInitMutex();
     EnterCriticalSection(&g_tls_mutex);
 }
 

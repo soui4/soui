@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="72" height="24" viewBox="0 0 72 24">
+<!-- 添加朋友按钮，3 态（normal / hover / pushdown），每帧 24x24。
+     人像是灰色描边组合，加号固定品牌绿；三态只换底板与描边深浅。
+     底板用圆角 6 的方块（和工具栏 skin_tool 同一半径），因为造型本身不是圆形。 -->
+<g transform="translate(0,0)">
+  <circle cx="9" cy="8" r="3.4" fill="none" stroke="#8C8C8C" stroke-width="1.6"/>
+  <path d="M2.8 18.4c0-3 2.8-4.8 6.2-4.8 1.2 0 2.3.2 3.2.7" fill="none" stroke="#8C8C8C" stroke-width="1.6" stroke-linecap="round"/>
+  <path d="M17 12v8M13 16h8" stroke="#07C160" stroke-width="1.8" stroke-linecap="round"/>
+</g>
+<g transform="translate(24,0)">
+  <rect x="0.5" y="0.5" width="23" height="23" rx="6" fill="#EFEFEF"/>
+  <circle cx="9" cy="8" r="3.4" fill="none" stroke="#5A5A5A" stroke-width="1.6"/>
+  <path d="M2.8 18.4c0-3 2.8-4.8 6.2-4.8 1.2 0 2.3.2 3.2.7" fill="none" stroke="#5A5A5A" stroke-width="1.6" stroke-linecap="round"/>
+  <path d="M17 12v8M13 16h8" stroke="#06AD56" stroke-width="1.8" stroke-linecap="round"/>
+</g>
+<g transform="translate(48,0)">
+  <rect x="0.5" y="0.5" width="23" height="23" rx="6" fill="#E0E0E0"/>
+  <circle cx="9" cy="8" r="3.4" fill="none" stroke="#191919" stroke-width="1.6"/>
+  <path d="M2.8 18.4c0-3 2.8-4.8 6.2-4.8 1.2 0 2.3.2 3.2.7" fill="none" stroke="#191919" stroke-width="1.6" stroke-linecap="round"/>
+  <path d="M17 12v8M13 16h8" stroke="#059748" stroke-width="1.8" stroke-linecap="round"/>
+</g>
+</svg>

@@ -1,0 +1,73 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<SOUI name="wx_main"
+      title="@string/app_title"
+      width="1040" height="720"
+      minsize="900,600"
+      margin="4,4,4,4"
+      resizable="1"
+      wndType="appMain"
+      appWnd="1"
+      sendWheel2Hover="1">
+  <root colorBkgnd="@color/rail_bg">
+    <!-- Title bar: the caption control owns the drag / double-click-to-maximize
+         logic and lets clicks on its button children through, so the window
+         buttons live here instead of floating over the page content.
+         title_text 定宽 45（"微信" 两字 13dp≈28dp），qq_text 从 x=66 起排，
+         纯静态文本、不带 cursor，避免出现"看起来能点却点不动"的假链接。 -->
+    <caption name="title_bar" pos="0,0,-0,@40" colorBkgnd="@color/rail_bg" cursor="arrow">
+      <text name="title_text" pos="18,0,@45,@40" align="left" valign="middle"
+            colorText="#E6E6E6" font="face:PingFang SC,size:13,bold:1">@string/app_title</text>
+      <text name="qq_text" pos="66,0,-150,@40" align="left" valign="middle"
+            colorText="@color/rail_text_dim"
+            font="face:PingFang SC,size:11">@string/qq_group</text>
+      <imgbtn name="btn_min" skin="skin_win_min" pos="-116,9,@22,@22" cursor="hand" tip="最小化"/>
+      <imgbtn name="btn_max" skin="skin_win_max" pos="-82,9,@22,@22" cursor="hand" tip="最大化"/>
+      <imgbtn name="btn_restore" skin="skin_win_restore" pos="-82,9,@22,@22" show="0" cursor="hand" tip="还原"/>
+      <imgbtn name="btn_close" skin="skin_win_close" pos="-48,9,@22,@22" cursor="hand" tip="关闭"/>
+    </caption>
+
+    <!-- left rail -->
+    <window pos="0,40,@64,-0" colorBkgnd="@color/rail_bg">
+      <img name="rail_avatar" skin="skin_rail_avatar" pos="|-20,24,@40,@40" cursor="hand"/>
+      <imgbtn name="nav_chat" skin="skin_rail_chat" pos="8,88,@48,@48" cursor="hand" tip="聊天"/>
+      <imgbtn name="nav_contacts" skin="skin_rail_contacts" pos="8,144,@48,@48" cursor="hand" tip="通讯录"/>
+      <imgbtn name="nav_favorites" skin="skin_rail_favorites" pos="8,200,@48,@48" cursor="hand" tip="收藏"/>
+      <imgbtn name="nav_settings" skin="skin_rail_settings" pos="8,-56,@48,@48" cursor="hand" tip="设置"/>
+    </window>
+
+    <!-- side pane: three independent lists, switched together with the content pane -->
+    <window pos="[0,40,@300,-0" colorBkgnd="@color/side_bg">
+      <tabctrl name="tab_side" pos="0,0,-0,-0" tabWidth="0" tabHeight="0">
+        <page title="side_chat">
+          <include src="LAYOUT:LAYOUT_SIDE_CHAT"/>
+        </page>
+        <page title="side_contacts">
+          <include src="LAYOUT:LAYOUT_SIDE_CONTACTS"/>
+        </page>
+        <page title="side_favorites">
+          <include src="LAYOUT:LAYOUT_SIDE_FAVORITES"/>
+        </page>
+        <page title="side_settings">
+          <include src="LAYOUT:LAYOUT_SIDE_SETTINGS"/>
+        </page>
+      </tabctrl>
+    </window>
+
+    <window pos="[0,40,@1,-0" colorBkgnd="@color/list_divider"/>
+
+    <tabctrl name="tab_content" pos="[0,40,-0,-0" tabWidth="0" tabHeight="0">
+      <page title="page_chat">
+        <include src="LAYOUT:LAYOUT_PAGE_CHAT"/>
+      </page>
+      <page title="page_contacts">
+        <include src="LAYOUT:LAYOUT_PAGE_CONTACTS"/>
+      </page>
+      <page title="page_favorites">
+        <include src="LAYOUT:LAYOUT_PAGE_FAVORITES"/>
+      </page>
+      <page title="page_settings">
+        <include src="LAYOUT:LAYOUT_PAGE_SETTINGS"/>
+      </page>
+    </tabctrl>
+  </root>
+</SOUI>

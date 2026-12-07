@@ -120,7 +120,7 @@ struct SkGlyph {
     }
 
     static unsigned ID2SubX(uint32_t id) {
-        return id >> (kSubShift + kSubShiftX);
+        return (id >> (kSubShift + kSubShiftX)) & kSubMask;
     }
 
     static unsigned ID2SubY(uint32_t id) {

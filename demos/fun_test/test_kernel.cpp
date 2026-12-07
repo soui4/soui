@@ -1,4 +1,4 @@
-/**
+﻿/**
  * swinx kernel object tests: TLS, atoms, SRWLock try-acquire, waitable
  * timers, DIB section round-trip. Assertions follow standard Win32
  * behaviour, so they pass both against swinx (non-Windows platforms) and
@@ -234,6 +234,68 @@ TEST(swinx_timer, timer_queue_basic)
         EXPECT_TRUE(DeleteTimerQueueTimer(hTimerQueue, hTimer, NULL));
 
     EXPECT_TRUE(DeleteTimerQueue(hTimerQueue));
+}
+
+// 回调里删除自身定时器时，工作线程不能留下 joinable 的 std::thread；
+// 否则回调返回、最后一个 shared_ptr 释放时会 std::terminate 结束进程。
+struct SelfDeleteTimerContext {
+    HANDLE hStart;
+    HANDLE hDone;
+    HANDLE hQueue;
+    HANDLE hTimer;
+    std::atomic<int> deleted;
+    std::atomic<int> lastError;
+
+    SelfDeleteTimerContext()
+        : hStart(NULL), hDone(NULL), hQueue(NULL), hTimer(NULL), deleted(0), lastError(0)
+    {
+    }
+};
+
+static VOID CALLBACK SelfDeleteTimerCallback(PVOID lpParameter, BOOLEAN)
+{
+    SelfDeleteTimerContext *ctx = (SelfDeleteTimerContext *)lpParameter;
+    WaitForSingleObject(ctx->hStart, INFINITE);
+    if (ctx->hTimer)
+    {
+        BOOL ok = DeleteTimerQueueTimer(ctx->hQueue, ctx->hTimer, NULL);
+#ifdef _WIN32
+        // Win32 契约：回调正在执行且 CompletionEvent 为 NULL 时，删除请求
+        // 会排队并在回调结束后生效，此调用返回 FALSE + ERROR_IO_PENDING。
+        // 这与返回 TRUE 一样都表示删除成功；其它错误码才是失败。
+        DWORD err = ok ? ERROR_SUCCESS : GetLastError();
+        ctx->lastError.store((int)err);
+        ctx->deleted.store((ok || err == ERROR_IO_PENDING) ? 1 : -1);
+#else
+        ctx->deleted.store(ok ? 1 : -1);
+#endif
+    }
+    SetEvent(ctx->hDone);
+}
+
+TEST(swinx_timer, timer_queue_callback_can_delete_own_timer)
+{
+    SelfDeleteTimerContext ctx;
+    ctx.hStart = CreateEvent(NULL, TRUE, FALSE, NULL);
+    ASSERT_TRUE(ctx.hStart != NULL);
+    ctx.hDone = CreateEvent(NULL, TRUE, FALSE, NULL);
+    ASSERT_TRUE(ctx.hDone != NULL);
+    ctx.hQueue = CreateTimerQueue();
+    ASSERT_TRUE(ctx.hQueue != NULL);
+
+    HANDLE hTimer = NULL;
+    ASSERT_TRUE(CreateTimerQueueTimer(&hTimer, ctx.hQueue, SelfDeleteTimerCallback, &ctx, 10, 0, 0));
+    ASSERT_TRUE(hTimer != NULL);
+    ctx.hTimer = hTimer;
+
+    // 先让回调进入等待，再把 hTimer 交给回调，避免回调在赋值前删除未初始化的句柄。
+    SetEvent(ctx.hStart);
+    ASSERT_EQ(WAIT_OBJECT_0, WaitForSingleObject(ctx.hDone, 5000));
+    EXPECT_EQ(1, ctx.deleted.load()) << "lastError=" << ctx.lastError.load();
+    EXPECT_TRUE(DeleteTimerQueue(ctx.hQueue));
+
+    CloseHandle(ctx.hDone);
+    CloseHandle(ctx.hStart);
 }
 #endif // SWINX_TEST_HAS_CPP11
 

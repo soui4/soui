@@ -1,4 +1,4 @@
-﻿//stamp:0d0d84dc4c57378b
+﻿//stamp:0d0e4ce44509e2bc
 /*<------------------------------------------------------------------------------------------------->*/
 /*该文件由uiresbuilder生成，请不要手动修改*/
 /*<------------------------------------------------------------------------------------------------->*/
@@ -187,6 +187,7 @@
 			const TCHAR * GALLERY_DARK_GALLERY_SEPARATOR;
 			const TCHAR * GALLERY_LIGHT_GALLERY_TREE_EXPANDER;
 			const TCHAR * GALLERY_DARK_GALLERY_TREE_EXPANDER;
+			const TCHAR * logo;
 			}SVG;
 		struct _values{
 			const TCHAR * fluent_light;
@@ -204,6 +205,9 @@
 			const TCHAR * gallery_actions;
 			const TCHAR * gallery_view;
 			}SMENU;
+		struct _icon{
+			const TCHAR * icon_logo;
+			}icon;
 	};
 #endif//_UIRES_H_
 #ifdef INIT_R_DATA
@@ -390,6 +394,7 @@ struct _UIRES UIRES={
 			_T("SVG:GALLERY_DARK_GALLERY_SEPARATOR"),
 			_T("SVG:GALLERY_LIGHT_GALLERY_TREE_EXPANDER"),
 			_T("SVG:GALLERY_DARK_GALLERY_TREE_EXPANDER"),
+			_T("SVG:logo"),
 		},
 		{
 			_T("values:fluent_light"),
@@ -406,6 +411,9 @@ struct _UIRES UIRES={
 		{
 			_T("SMENU:gallery_actions"),
 			_T("SMENU:gallery_view"),
+		},
+		{
+			_T("icon:icon_logo"),
 		},
 	};
 #else

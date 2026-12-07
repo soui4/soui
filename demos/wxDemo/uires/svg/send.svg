@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="72" height="24" viewBox="0 0 72 24">
+<!-- send button, 3 states -->
+<g transform="translate(0,0)"><path d="M3 11.5L20 4l-4.5 16-4-6.2-8.5-2.3z" fill="#09BB68"/></g>
+<g transform="translate(24,0)"><path d="M3 11.5L20 4l-4.5 16-4-6.2-8.5-2.3z" fill="#0AAB5D"/></g>
+<g transform="translate(48,0)"><path d="M3 11.5L20 4l-4.5 16-4-6.2-8.5-2.3z" fill="#079C53"/></g>
+</svg>

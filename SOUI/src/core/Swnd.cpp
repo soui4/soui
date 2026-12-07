@@ -13,7 +13,6 @@
 #include "core/SCaret.h"
 #include <atl.mini/SComCli.h>
 #include <core/SModalViewSession.h>
-#include <core/SPaintProbe.h>
 SNSBEGIN
 
 ///////////////////////////////////////////////////////////////////////
@@ -905,6 +904,25 @@ void SWindow::Move2(int x, int y, int cx /**< =-1 */, int cy /**< =-1 */)
         cy = rcWnd.Height();
     CRect rcNew(x, y, x + cx, y + cy);
     Move(&rcNew);
+}
+
+void SWindow::OffsetWindow(int dx, int dy)
+{
+    if (dx == 0 && dy == 0)
+        return;
+    m_rcWindow.OffsetRect(dx, dy);
+    // 与窗口矩形绑定的绘制缓存必须作废：它们的内容是按旧 TopLeft 作为视口原点
+    // 渲染的，直接复用会被画到偏移 dx/dy 的位置上。
+    m_layeredRT = NULL;
+    if (IsDrawToCache())
+        MarkCacheDirty(true);
+
+    SWindow *pChild = GetWindow(GSW_FIRSTCHILD);
+    while (pChild)
+    {
+        pChild->OffsetWindow(dx, dy);
+        pChild = pChild->GetWindow(GSW_NEXTSIBLING);
+    }
 }
 
 /** Set current cursor, when hover */

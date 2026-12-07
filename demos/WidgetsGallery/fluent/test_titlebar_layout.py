@@ -4,7 +4,7 @@ import unittest
 import xml.etree.ElementTree as ET
 
 
-DEMOS = Path(__file__).resolve().parent.parent
+DEMOS = Path(__file__).resolve().parents[2]
 
 
 class TitlebarLayoutTest(unittest.TestCase):
@@ -16,15 +16,10 @@ class TitlebarLayoutTest(unittest.TestCase):
         self.assertEqual(button.get("skin"), "fluent_btn_icon_theme")
 
     def test_close_only_windows_keep_their_identity(self):
-        sci = ET.parse(DEMOS / "sci_demo/uires/layout/sci.demo.xml").find(".//caption")
-        self.assertEqual(sci.find("img").get("skin"), "logo")
-        self.assertEqual(sci.find("img").get("size"), "16dp,16dp")
-        self.assertEqual(sci.get("padding"), "8dp,0,0,0")
-        self.assertEqual(sci.find("text").get("margin"), "5dp,0,8dp,0")
         student = ET.parse(DEMOS / "mclistview_demo/uires/layout/dlg.student.sms.xml").find(".//caption")
         self.assertEqual(student.find("text").get("pos"), "8dp,0,-98dp,-0")
         self.assertEqual(student.find("imgbtn[@name='fluent_theme_toggle']").get("pos"), "-86dp,8dp")
-        for caption in (sci, student):
+        for caption in (student,):
             self.assertIsNotNone(caption.find("imgbtn[@id='IDCANCEL']"))
             self.assertEqual(len(caption.findall("imgbtn")), 2)
 

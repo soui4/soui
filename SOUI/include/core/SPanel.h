@@ -180,6 +180,18 @@ class SOUI_EXP SPanel
      */
     virtual CRect GetClientRect() const OVERRIDE;
 
+    /**
+     * @brief Translates the panel (and its subtree) without re-layout, keeping
+     *        the cached client rectangle in sync.
+     *
+     * Scrolling a SScrollView is a pure translation; m_rcClient is a cached
+     * absolute rect that is only recomputed on WM_NCCALCSIZE, so it has to be
+     * offset here as well. Otherwise every paint/hit-test that goes through
+     * GetClientRect() keeps using the pre-scroll rectangle: list views clip
+     * their items away (blank lists) and scrollbar hits land dy pixels off.
+     */
+    STDMETHOD_(void, OffsetWindow)(THIS_ int dx, int dy) OVERRIDE;
+
   protected:
     /** Inherited from IScrollBarHost */
     /**
@@ -493,7 +505,7 @@ class SOUI_EXP SPanel
     DWORD m_dwUpdateTime;     /**< Time of the last update */
     DWORD m_dwUpdateInterval; /**< Update interval */
 
-    short m_zDelta;     /**< Delta value for mouse wheel */
+    int m_zDelta;       /**< Delta value for mouse wheel (accumulates WHEEL_DELTA units, or pixels for precise input) */
     int m_nScrollSpeed; /**< Scroll speed */
 
     mutable SAutoRefPtr<IInterpolator> m_fadeInterpolator; /**< Interpolator for fading */
@@ -552,7 +564,7 @@ class SOUI_EXP SPanel
         ATTR_INT(L"sbTrumbTrackMinAlpha", m_bySbThumbTrackMinAlpha, FALSE)
         ATTR_INTERPOLATOR(L"sbFadeInterpolator", m_fadeInterpolator, FALSE)
         ATTR_CHAIN_PTR_PREFIX(m_fadeInterpolator, 0, SAttrChainPrefix::FADE)
-        ATTR_BOOL(L"enableGesture", m_bItemDragScrollEnabled, FALSE)  /**< Enable gesture drag-scroll / fling. */
+        ATTR_BOOL(L"enableGesture", m_bItemDragScrollEnabled, FALSE) /**< Enable gesture drag-scroll / fling. */
         ATTR_SKIN(L"bandSkin", m_pSkinBand, FALSE)
         ATTR_BOOL(L"bandEnable", m_bBandEnable, FALSE)
     SOUI_ATTRS_END()

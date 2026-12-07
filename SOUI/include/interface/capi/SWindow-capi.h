@@ -197,6 +197,9 @@ extern "C" {
 #define IWindow_Move2(This, x, y, cx, cy) \
     ((This)->lpVtbl->Move2(This, x, y, cx, cy))
 
+#define IWindow_OffsetWindow(This, dx, dy) \
+    ((This)->lpVtbl->OffsetWindow(This, dx, dy))
+
 #define IWindow_Move(This, prect) \
     ((This)->lpVtbl->Move(This, prect))
 

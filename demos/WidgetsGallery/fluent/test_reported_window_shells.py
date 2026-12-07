@@ -2,13 +2,12 @@ from pathlib import Path
 import unittest
 import xml.etree.ElementTree as ET
 
-DEMOS = Path(__file__).resolve().parents[1]
+DEMOS = Path(__file__).resolve().parents[2]
 
 
 class ReportedWindowShells(unittest.TestCase):
-    def test_grid_and_scintilla_can_present_the_alpha_shadow(self):
-        for demo, layout in (('gridctrl_demo', 'layout/dlg_main.xml'),
-                             ('sci_demo', 'layout/sci.demo.xml')):
+    def test_grid_can_present_the_alpha_shadow(self):
+        for demo, layout in (('gridctrl_demo', 'layout/dlg_main.xml'),):
             with self.subTest(demo=demo):
                 host = ET.parse(DEMOS / demo / 'uires' / layout).getroot()
                 self.assertEqual(host.get('translucent'), '1')

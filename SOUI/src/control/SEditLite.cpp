@@ -112,7 +112,7 @@ static BOOL GetFilesFromDataObject(IDataObject *pDataObj, BOOL bMultiLine, SStri
     UINT nFiles = ::DragQueryFileW(hDrop, (UINT)-1, NULL, 0);
     for (UINT i = 0; i < nFiles; ++i)
     {
-        WCHAR szFile[MAX_PATH + 1] = {0};
+        WCHAR szFile[MAX_PATH + 1] = { 0 };
         if (::DragQueryFileW(hDrop, i, szFile, MAX_PATH) == 0)
             continue;
         strText += szFile;
@@ -128,8 +128,7 @@ static BOOL GetFilesFromDataObject(IDataObject *pDataObj, BOOL bMultiLine, SStri
 }
 
 /** @brief Minimal IEnumFORMATETC over the fixed format list of a text data object. */
-class SEditEnumFormatEtc : public SUnkImpl<IEnumFORMATETC>
-{
+class SEditEnumFormatEtc : public SUnkImpl<IEnumFORMATETC> {
   public:
     SEditEnumFormatEtc(const FORMATETC *pFmts, int nCount)
         : m_nIndex(0)
@@ -181,8 +180,7 @@ class SEditEnumFormatEtc : public SUnkImpl<IEnumFORMATETC>
 };
 
 /** @brief IDataObject exposing the dragged selection as CF_UNICODETEXT / CF_TEXT. */
-class SEditTextDataObject : public SUnkImpl<IDataObject>
-{
+class SEditTextDataObject : public SUnkImpl<IDataObject> {
   public:
     SEditTextDataObject(const SStringT &strText)
         : m_strText(strText)
@@ -302,8 +300,7 @@ class SEditTextDataObject : public SUnkImpl<IDataObject>
 };
 
 /** @brief IDropSource that ends the drag on release and cancels on Escape. */
-class SEditDropSource : public SUnkImpl<IDropSource>
-{
+class SEditDropSource : public SUnkImpl<IDropSource> {
   public:
     IUNKNOWN_BEGIN(IDropSource)
     IUNKNOWN_END()
@@ -334,8 +331,7 @@ class SEditDropSource : public SUnkImpl<IDropSource>
 };
 
 /** @brief IDropTarget accepting plain text and dropped files for one lightweight <edit>. */
-class SEditDropTarget : public SUnkImpl<IDropTarget>
-{
+class SEditDropTarget : public SUnkImpl<IDropTarget> {
   public:
     SEditDropTarget(SEdit *pEdit)
         : m_pEdit(pEdit)
@@ -1400,19 +1396,10 @@ COLORREF SEdit::GetTextColor() const
 // ---------------------------------------------------------------------------
 int SEdit::OnCreate(LPVOID lpCreateStruct)
 {
-    // SPanel::OnCreate() reports failure when the built-in scrollbar skin is
-    // unavailable (e.g. a resource-less host). A plain-text editor has to work
-    // there too, so the result is intentionally ignored; UpdateScrollBar()
-    // keeps the scrollbars hidden while m_pSkinSb is NULL.
     __baseCls::OnCreate(NULL);
-    m_bLayoutDirty = TRUE;
-    // SWindow::OnAttrText only fills the base class text while loading, so the
-    // XML "text" attribute has to be pushed into the editor buffer here. This
-    // mirrors SRichEdit::OnCreate.
+    GetEventSet()->setMutedState(TRUE);
     SetWindowText(SWindow::GetWindowText());
-    // Register the OLE drop target for editable controls. Drag & drop is on by
-    // default in the lightweight build (see the constructor) and can be turned
-    // off with the XML "enableDragdrop" attribute.
+    GetEventSet()->setMutedState(FALSE);
     OnEnableDragDrop(!m_fReadOnly && m_fEnableDragDrop);
     return 0;
 }
@@ -1573,8 +1560,7 @@ void SEdit::OnSetFocus(SWND wndOld)
     }
     else if (GetContainer())
     {
-#if defined(__ANDROID__) || defined(__IOS__) || defined(__OHOS__) || \
-    defined(SOUI_PLATFORM_FREERTOS) || defined(FREERTOS_HOST)
+#if defined(__ANDROID__) || defined(__IOS__) || defined(__OHOS__) || defined(SOUI_PLATFORM_FREERTOS) || defined(FREERTOS_HOST)
         ShowSoftKeyboard(GetContainer()->GetHostHwnd(), TRUE);
 #endif
     }
@@ -1600,8 +1586,7 @@ void SEdit::OnKillFocus(SWND wndFocus)
     {
         if (m_fPassword || m_fNumber)
             GetContainer()->EnableIME(TRUE);
-#if defined(__ANDROID__) || defined(__IOS__) || defined(__OHOS__) || \
-    defined(SOUI_PLATFORM_FREERTOS) || defined(FREERTOS_HOST)
+#if defined(__ANDROID__) || defined(__IOS__) || defined(__OHOS__) || defined(SOUI_PLATFORM_FREERTOS) || defined(FREERTOS_HOST)
         ShowSoftKeyboard(GetContainer()->GetHostHwnd(), FALSE);
 #endif
         // Prevent the cursor from being hidden while editing.
@@ -1658,8 +1643,7 @@ void SEdit::OnLButtonDown(UINT nFlags, CPoint point)
 
         int nSelMin = (m_nCaret < m_nAnchor) ? m_nCaret : m_nAnchor;
         int nSelMax = (m_nCaret < m_nAnchor) ? m_nAnchor : m_nCaret;
-        if (!m_fReadOnly && (nFlags & MK_SHIFT) == 0 && nSelMax > nSelMin && nPos >= nSelMin
-            && nPos < nSelMax)
+        if (!m_fReadOnly && (nFlags & MK_SHIFT) == 0 && nSelMax > nSelMin && nPos >= nSelMin && nPos < nSelMax)
         {
             // Pressing inside the selection must not collapse it: wait for the
             // mouse to move far enough to start dragging the block.
@@ -2432,8 +2416,7 @@ BOOL SEdit::OnSetCursor(const CPoint &pt)
     {
         // Emulate what the OLE default drag cursors show in re41: a move cursor
         // over a valid drop target and a "no drop" cursor elsewhere.
-        HCURSOR hCursor =
-            HitTestEditAt(pt) ? GETRESPROVIDER->LoadCursor(IDC_SIZEALL) : GETRESPROVIDER->LoadCursor(IDC_NO);
+        HCURSOR hCursor = HitTestEditAt(pt) ? GETRESPROVIDER->LoadCursor(IDC_SIZEALL) : GETRESPROVIDER->LoadCursor(IDC_NO);
         ::SetCursor(hCursor);
         return TRUE;
     }

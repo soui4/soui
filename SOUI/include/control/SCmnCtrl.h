@@ -46,6 +46,30 @@ class SOUI_EXP SStatic : public SWindow {
      */
     virtual void DrawText(IRenderTarget *pRT, LPCTSTR pszBuf, int cchText, LPRECT pRect, UINT uFormat);
 
+    /**
+     * @brief 计算分散对齐每个间隙应增加的像素数
+     * @return 0 表示单字、刚好铺满或放不下，不应分散
+     */
+    static int CalcDistributeGap(int nAvail, int nTextWidth, int nChars);
+
+    /**
+     * @brief 取一个分散单元的长度：英文单词（字母/数字/下划线）整体，其余按字符
+     */
+    static int GetTextUnitLength(LPCTSTR pszText, int cchLeft);
+
+    /**
+     * @brief 横向分散对齐绘制，供其他文本控件直接复用
+     * @param pOwner 非空时逐字绘制走该实例的 OnDrawLine/OnMeasureText（保留派生类覆写）；为空时直接用 pRT
+     * @return TRUE 表示已分散绘制；FALSE 表示未处理，调用方应按原逻辑回退
+     */
+    static BOOL DrawDistributedText(IRenderTarget *pRT, LPCTSTR pszText, int cchText, LPRECT pRect, UINT uFormat, SStatic *pOwner = NULL);
+
+    /**
+     * @brief 纵向分散对齐绘制，供其他文本控件直接复用
+     * @return TRUE 表示已分散绘制；FALSE 表示未处理，调用方应按原逻辑回退
+     */
+    static BOOL DrawDistributedTextV(IRenderTarget *pRT, LPCTSTR pszText, int cchText, LPRECT pRect);
+
   protected:
     /**
      * @brief Draw single-line text
@@ -57,6 +81,11 @@ class SOUI_EXP SStatic : public SWindow {
      * @param uFormat text drawing options
      */
     virtual void OnDrawLine(IRenderTarget *pRT, LPCTSTR pszBuf, int iBegin, int cchText, LPRECT pRect, UINT uFormat);
+
+    /**
+     * @brief 按分散对齐方式绘制一行文本；未启用时回退到 OnDrawLine
+     */
+    void DrawTextLine(IRenderTarget *pRT, LPCTSTR pszBuf, int iBegin, int cchText, LPRECT pRect, UINT uFormat);
 
     /**
      * @brief Measure text size
@@ -75,7 +104,7 @@ class SOUI_EXP SStatic : public SWindow {
      * @param pRect pointer to RECT rectangle structure
      * @param uFormat text drawing options
      */
-    void DrawMultiLine(IRenderTarget *pRT, LPCTSTR pszBuf, int cchText, LPRECT pRect, UINT uFormat);
+    void DrawMultiLine(IRenderTarget *pRT, LPCTSTR pszBuf, int cchText, LPRECT pRect, UINT uFormat, int nLineInter);
 
   protected:
     /**

@@ -14,7 +14,7 @@ import re
 import xml.parsers.expat as expat
 from xml.sax.saxutils import escape, quoteattr
 
-REPO = Path(__file__).resolve().parents[2]
+REPO = Path(__file__).resolve().parents[3]
 TARGETS = {"demo2": True, "wallpaper": False}
 CLASS_NAME = "fluent_row_label"
 _ATTRIBUTE = re.compile(rb"([^\s=<>/]+)\s*=\s*(['\"])(.*?)\2", re.DOTALL)

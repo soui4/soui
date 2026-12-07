@@ -32,9 +32,10 @@ class SOUI_EXP SwndStyle {
      */
     enum
     {
-        Align_Left = 0x000U,   /**< valign = top */
-        Align_Center = 0x100U, /**< valign = middle */
-        Align_Right = 0x200U,  /**< valign = bottom */
+        Align_Left = 0x000U,       /**< valign = top */
+        Align_Center = 0x100U,     /**< valign = middle */
+        Align_Right = 0x200U,      /**< valign = bottom */
+        Align_Distribute = 0x300U, /**< 字距分散：横向铺满绘制区域 */
         Align_MaskX = 0x300U,
     };
 
@@ -43,9 +44,10 @@ class SOUI_EXP SwndStyle {
      */
     enum
     {
-        VAlign_Top = 0x0000U,    /**< valign = top */
-        VAlign_Middle = 0x1000U, /**< valign = middle */
-        VAlign_Bottom = 0x2000U, /**< valign = bottom */
+        VAlign_Top = 0x0000U,        /**< valign = top */
+        VAlign_Middle = 0x1000U,     /**< valign = middle */
+        VAlign_Bottom = 0x2000U,     /**< valign = bottom */
+        VAlign_Distribute = 0x3000U, /**< 按行分散：纵向铺满绘制区域 */
         Align_MaskY = 0x3000U,
     };
 
@@ -77,6 +79,18 @@ class SOUI_EXP SwndStyle {
      * @return Text alignment flags.
      */
     UINT GetTextAlign() const;
+
+    /** 横向字距分散（align="distribute"） */
+    BOOL IsTextDistributedX() const
+    {
+        return (m_uAlign & Align_MaskX) == Align_Distribute;
+    }
+
+    /** 纵向按行分散（valign="distribute"） */
+    BOOL IsTextDistributedY() const
+    {
+        return (m_uVAlign & Align_MaskY) == VAlign_Distribute;
+    }
 
     /**
      * @brief Retrieves the alignment (horizontal and vertical).
@@ -236,11 +250,13 @@ class SOUI_EXP SwndStyle {
             ATTR_ENUM_VALUE(L"left", Align_Left)
             ATTR_ENUM_VALUE(L"center", Align_Center)
             ATTR_ENUM_VALUE(L"right", Align_Right)
+            ATTR_ENUM_VALUE(L"distribute", Align_Distribute)
         ATTR_ENUM_END(m_uAlign)
         ATTR_ENUM_BEGIN(L"valign", UINT, TRUE)
             ATTR_ENUM_VALUE(L"top", VAlign_Top)
             ATTR_ENUM_VALUE(L"middle", VAlign_Middle)
             ATTR_ENUM_VALUE(L"bottom", VAlign_Bottom)
+            ATTR_ENUM_VALUE(L"distribute", VAlign_Distribute)
         ATTR_ENUM_END(m_uVAlign)
 
         ATTR_COLOR(L"colorBkgnd", m_crBg, TRUE)

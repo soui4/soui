@@ -1,0 +1,35 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<include>
+  <window pos="0,0,-0,-0" colorBkgnd="@color/chat_bg">
+    <window pos="0,0,-0,@64" colorBkgnd="@color/panel_bg">
+      <text name="contact_page_title" pos="24,0,-24,@64" align="left" valign="middle"
+            colorText="@color/text_primary" font="face:PingFang SC,size:17,bold:1">通讯录</text>
+      <window pos="0,-1,-0,@1" colorBkgnd="@color/list_divider"/>
+    </window>
+    <window pos="0,64,-0,-0" colorBkgnd="@color/chat_bg">
+      <window pos="|-240,40,@480,@420" colorBkgnd="@color/panel_bg">
+        <img name="contact_avatar" skin="skin_avatar" pos="40,40,@72,@72"/>
+        <text name="contact_avatar_text" pos="40,40,@72,@72" align="center" valign="middle"
+              colorText="#FFFFFF" font="face:PingFang SC,size:26,bold:1"/>
+        <text name="contact_name" pos="132,42,-40,@36" align="left" valign="middle"
+              colorText="@color/text_primary" font="face:PingFang SC,size:20,bold:1"/>
+        <text name="contact_wxid" pos="132,80,-40,@26" align="left" valign="middle"
+              colorText="@color/text_secondary" font="face:PingFang SC,size:12"/>
+        <window pos="40,130,-40,@1" colorBkgnd="@color/list_divider"/>
+        <text name="contact_label_region" pos="40,148,@80,@28" align="left" valign="middle"
+              colorText="@color/text_secondary" font="face:PingFang SC,size:13">地区</text>
+        <text name="contact_region" pos="120,148,-40,@28" align="left" valign="middle"
+              colorText="@color/text_primary" font="face:PingFang SC,size:13"/>
+        <text name="contact_label_sign" pos="40,184,@80,@28" align="left" valign="middle"
+              colorText="@color/text_secondary" font="face:PingFang SC,size:13">个性签名</text>
+        <text name="contact_signature" pos="120,184,-40,@60" align="left" valign="top" multiLines="1"
+              colorText="@color/text_primary" font="face:PingFang SC,size:13"/>
+        <window pos="40,260,-40,@1" colorBkgnd="@color/list_divider"/>
+        <button name="btn_chat_contact" pos="40,286,@160,@40" skin="skin_transparent" colorBkgnd="@color/accent"
+                colorText="#FFFFFF" font="face:PingFang SC,size:14" text="发消息" cursor="hand"/>
+        <text name="contact_hint" pos="40,344,-40,@40" align="left" valign="middle"
+              colorText="@color/text_tertiary" font="face:PingFang SC,size:12">在左侧选择联系人查看详情</text>
+      </window>
+    </window>
+  </window>
+</include>

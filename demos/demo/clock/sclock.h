@@ -1,10 +1,8 @@
 ﻿#pragma once
 
-using namespace SOUI;
-
 #include "matrix/SMatrix.h"
 
-namespace SOUI{
+SNSBEGIN
 
 class SClock : public SImageWnd
 {
@@ -44,4 +42,4 @@ protected:
 	SAutoRefPtr<IBitmapS> pointer_second;
 };
 
-}
+SNSEND

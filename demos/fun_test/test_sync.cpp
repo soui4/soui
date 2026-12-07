@@ -16,11 +16,17 @@ static std::string uniqueName(const char *prefix)
     return buf;
 }
 
+struct EventCtx {
+    HANDLE start; // signaled by the main thread after it samples ts0
+    HANDLE done;
+};
+
 static DWORD WINAPI set_event_thread(LPVOID p)
 {
-    HANDLE evt = (HANDLE)p;
+    EventCtx *ctx = (EventCtx *)p;
+    WaitForSingleObject(ctx->start, 3000);
     Sleep(100);
-    SetEvent(evt);
+    SetEvent(ctx->done);
     return 0;
 }
 
@@ -108,18 +114,25 @@ TEST(swinx_sync, event_cross_thread)
 {
     HANDLE h = CreateEventA(NULL, TRUE, FALSE, NULL);
     ASSERT_TRUE(h != NULL);
+    HANDLE start = CreateEventA(NULL, TRUE, FALSE, NULL);
+    ASSERT_TRUE(start != NULL);
+    EventCtx ctx = { start, h };
 
-    // pass the event handle itself (not a pointer to it) - the thread
-    // function treats LPVOID as HANDLE
-    HANDLE th = CreateThread(NULL, 0, set_event_thread, h, 0, NULL);
+    // The worker only starts its 100ms sleep after the main thread has sampled
+    // ts0. Without this handshake a busy scheduler can preempt the main thread
+    // between CreateThread() and GetTickCount(), making the elapsed-time
+    // assertion below fail even though the event itself works correctly.
+    HANDLE th = CreateThread(NULL, 0, set_event_thread, &ctx, 0, NULL);
     ASSERT_TRUE(th != NULL);
 
     DWORD ts0 = GetTickCount();
+    SetEvent(start);
     EXPECT_EQ(WaitForSingleObject(h, 3000), WAIT_OBJECT_0);
     EXPECT_GE(GetTickCount() - ts0, 50u);
 
     EXPECT_EQ(WaitForSingleObject(th, 3000), WAIT_OBJECT_0);
     CloseHandle(th);
+    CloseHandle(start);
     CloseHandle(h);
 }
 

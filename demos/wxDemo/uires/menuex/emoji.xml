@@ -1,13 +1,31 @@
-﻿<menuRoot itemHeight="50" font="face:微软雅黑,size:14"
-          maxWidth="300" minWidth="300"
-          padding="5,5,5,5" skin="skin_shadow"
-		  alpha="220">
-	<menuItem layout="vbox" height="250" skin="" gravity="center" interval="5" padding="5">
-		<tileview size="-2,-2" name="emoji_titleview" wantTab="1" marginSize="2" colorBkgnd="#FFFFFF" sbskin="skin_scrollbar" sbWid="8">
-			<template itemHeight="20" itemWidth="20" colorHover="#cccccc" colorSelected="#FFFFFF" trackMouseEvent="1">
-				<img name="emotion" pos="|0,0" offset="-0.5,0" cursor="hand"/>
-			</template>
-		</tileview>
-	</menuItem>
-</menuRoot>
+﻿<?xml version="1.0" encoding="utf-8"?>
+<!-- 表情弹出菜单（SMenuEx 资源，由 uires.idx 的 <smenuex> 节点登记，
+     代码里用 LoadMenuU8("smenuex:emoji") 加载）。
 
+     结构沿用 SMenuEx 的标准写法：menuRoot 是弹出窗口的根，
+     里面放一个 menuItem 承载 tileview，tileview 的 template 决定单个表情
+     的绘制；条目本身由 WxEmojiMenuAdapter 填充，所以这里不需要写死任何表情。 -->
+<menuRoot itemHeight="40"
+          font="face:PingFang SC,size:13"
+          maxWidth="276" minWidth="276"
+          padding="18,18,18,18"
+          skin="skin_menu_bg"
+          alpha="235">
+  <!-- 6 列 × 4 行，单项 40dp；尺寸写死是为了让 CalcMenuSize 能算出菜单大小，
+       不再依赖 tileview 的 wrap-content。 -->
+  <menuItem layout="vbox" height="160" skin="" gravity="center" interval="0" padding="0">
+    <tileview name="emoji_tile" size="240,160" marginSize="0"
+              colorBkgnd="#00000000" sbskin="_skin.sys.scrollbar" sbWid="6">
+      <!-- 模板里必须放一个具名窗口节点：适配器 getView 用 InitFromXml 把它
+           实例化成条目，和 page_chat.xml 里 <template><item_in>… 的写法一致。 -->
+      <template itemHeight="40" itemWidth="40" trackMouseEvent="1">
+        <!-- colorHover/colorSelected 是 SItemPanel 的属性，必须写在条目节点上，
+             写在 <template> 上不生效（会退回默认的浅蓝高亮）。 -->
+        <window name="emoji_item" pos="0,0,-0,-0" colorHover="#E7F5E9" colorSelected="#E7F5E9">
+          <img name="emotion" skin="skin_emoji" pos="4,4,-4,-4" cursor="hand"/>
+        </window>
+      </template>
+    </tileview>
+
+  </menuItem>
+</menuRoot>

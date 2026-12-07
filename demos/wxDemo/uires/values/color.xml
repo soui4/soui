@@ -1,10 +1,19 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-
 <color>
-  <red value="rgb(255,0,0)"/>
-  <green value="rgb(0,255,0)"/>
-  <blue value="rgb(0,0,255)"/>
-  <white value="rgb(255,255,255)"/>
-  <gray value="#808080"/>
-</color> 
- 
+  <accent value="#07C160"/>
+  <accent_press value="#06AD56"/>
+  <rail_bg value="#2E2E2E"/>
+  <rail_hover value="#3A3A3A"/>
+  <rail_text_dim value="#9A9A9A"/>
+  <side_bg value="#F7F7F7"/>
+  <side_selected value="#E7E7E7"/>
+  <side_hover value="#EFEFEF"/>
+  <list_divider value="#EDEDED"/>
+  <chat_bg value="#F0F0F0"/>
+  <panel_bg value="#FFFFFF"/>
+  <text_primary value="#191919"/>
+  <text_secondary value="#8E8E8E"/>
+  <text_tertiary value="#B2B2B2"/>
+  <border value="#E3E3E3"/>
+  <danger value="#FA5151"/>
+</color>

@@ -528,6 +528,12 @@ class SOUI_EXP SHostWnd
      */
     STDMETHOD_(BOOL, Attach)(THIS_ HWND hWnd, IXmlNode *xmlInit DEF_VAL(NULL)) OVERRIDE;
 
+    /**
+     * @brief Detach the SOUI dialog host from its external HWND.
+     * @details Unsubclasses the external window and releases the host's internal
+     *          SOUI state. The external HWND remains owned and valid as before.
+     * @return TRUE if the window was detached successfully; FALSE if it was not attached.
+     */
     STDMETHOD_(BOOL, Detach)(THIS) OVERRIDE;
 
     /**

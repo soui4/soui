@@ -1,9 +1,10 @@
-<?xml version="1.0"?>
+﻿<?xml version="1.0"?>
 <!--
   page_ctrls.xml - 基础控件演示分区
 
   左侧 grouplist(gl_catalog) 为控件分类目录,右侧 tab_ctrls(tabWidth=0 隐藏页签)
-  承载 16 个控件演示子页,页切换由 MainDlg_List.cpp 响应目录点击驱动。
+  承载 18 个控件演示子页,页切换由 MainDlg_List.cpp 响应目录点击驱动。
+  页序与导航项 id 绑定:nIndex = item.id - R.id.page_mclistview;导航项显示顺序必须与页序一致,新增子页须同步 id 与页序。
   每个子页采用统一版式:页头(标题+说明) -> 卡片式演示区。页面底色为半透明的
   clr_page_bg(叠在换肤层 demoskinbk 之上,透出背景图),子页本身透明;卡片为纯白 + 1px 描边 + 8px 圆角,零阴影。
   注意:控件 name/id 被 demos\demo 源码按名引用,不可改动。
@@ -61,18 +62,20 @@
 			<group text="编辑器及热键" id="3000">
 				<item text="编辑器" icon="8" name="page_edit" id="107" />
 				<item text="富文本" icon="9" name="page_richedit" id="108" />
+				<item text="代码编辑器" icon="18" name="page_scintilla" id="109" />
 			</group>
 			<group text="按钮" id="4000">
-				<item text="按钮" icon="10" name="page_button" id="109" />
-				<item text="radio button" icon="11" name="page_radio_button" id="110" />
+				<item text="按钮" icon="10" name="page_button" id="110" />
+				<item text="radio button" icon="11" name="page_radio_button" id="111" />
+				<item text="发光按钮" icon="10" name="page_lightbutton" id="112" />
 			</group>
 			<group text="其它控件" id="5000">
-				<item text="进度条控件" icon="12" name="page_progress" id="111" />
-				<item text="分割窗口" icon="13" name="page_splitwnd" id="113" />
-				<item text="列表框及组合框" icon="14" name="page_listbox" id="114" />
-				<item text="日历" icon="15" name="page_calendar" id="112" />
-				<item text="属性表控件" icon="16" name="page_property" id="115" />
-				<item text="更多控件" icon="17" name="page_morectrl" id="116" />
+				<item text="进度条控件" icon="12" name="page_progress" id="113" />
+				<item text="分割窗口" icon="13" name="page_splitwnd" id="114" />
+				<item text="列表框及组合框" icon="14" name="page_listbox" id="115" />
+				<item text="日历" icon="15" name="page_calendar" id="116" />
+				<item text="属性表控件" icon="16" name="page_property" id="117" />
+				<item text="更多控件" icon="17" name="page_morectrl" id="118" />
 			</group>
 		</data>
 	</grouplist>
@@ -480,6 +483,20 @@
 				          rtf="rtf:rtf_test" extend_top="12" colorBkgnd="@color/clr_card_bg" colorText="@color/clr_text"/>
 			</window>
 		</page>
+		<!-- ============ 代码编辑器(Scintilla 无窗口 DUI) ============ -->
+		<page title="scintilla" layout="vbox" padding="20,16,20,18">
+			<text text="Scintilla 代码编辑器" font="face:微软雅黑,size:22,bold:1" colorText="@color/clr_title"/>
+			<text text="SScintillaView 用 SOUI DUI 窗口承载 Scintilla 引擎，不创建原生 HWND；支持行号、自动完成与 C++ 语法高亮" extend_top="6" font="face:微软雅黑,size:12" colorText="@color/clr_text"/>
+			<window size="-2,0" weight="1" skin="skin_card" layout="vbox" padding="14,13,14,15" extend_top="16">
+				<window size="-2,14" layout="hbox" gravity="center" interval="8">
+					<window size="3,12" skin="skin_card_bar"/>
+					<text text="示例代码" font="face:微软雅黑,size:12,bold:1" colorText="@color/clr_text_sub"/>
+					<window size="0,0" weight="1"/>
+					<text text="输入标识符前缀可弹出自动完成" font="face:微软雅黑,size:12" colorText="@color/clr_text_sub"/>
+				</window>
+				<scintilla name="edit_scintilla" size="-2,0" weight="1" font="face:Consolas,size:14" showLineNumber="1" lexer="cpp" autocompleteList="printf println puts putchar main return void int char bool true false for while if else static struct class virtual" sbSkin="skin_scrollbar" sbWid="6" sbArrowSize="0" colorBkgnd="@color/clr_card_bg" extend_top="12" text="// headless Scintilla hosted in a SOUI SWindow.&#10;// No native HWND is used to render or dispatch events.&#10;int main()&#10;{&#10;    printf(&quot;hello world\n&quot;);&#10;    for (int i = 0; i &lt; 40; ++i)&#10;    {&#10;        printf(&quot;line %d: enough text to grow the vertical scrollbar.\n&quot;, i);&#10;        if (i % 4 == 0)&#10;        {&#10;            printf(&quot;    - indented multi-line block %d\n&quot;, i);&#10;            printf(&quot;    - another line in the block\n&quot;);&#10;        }&#10;    }&#10;    return 0;&#10;}"/>
+			</window>
+		</page>
 		<!-- ============ 按钮类 ============ -->
 		<!-- ============ 按钮类:卡片式版式 ============ -->
 		<page title="buttons" layout="vbox" padding="20,16,20,18">
@@ -799,6 +816,10 @@
 				</window>
 			</window>
 		</page>
+		<!-- 发光按钮页:导航项 id=112(R.id.page_lightbutton),页序 112-100=12,紧跟 radio button -->
+		<page title="lightbutton">
+			<include src="layout:page_lightbutton"/>
+		</page>
 		<!-- ============ 进度条 ============ -->
 		<page title="prog and slider" layout="vbox" padding="20,16,20,18">
 			<!-- 页头 -->
@@ -838,39 +859,6 @@
 					              colorBack="@color/clr_line" colorFore="@color/clr_primary"/>
 					<window size="0,0" weight="1" visible="0" />
 				</window>
-			</window>
-		</page>
-		<!-- ============ 日历 ============ -->
-		<page title="calendar" layout="vbox" padding="20,16,20,18">
-			<!-- 页头 -->
-			<text text="日历" font="face:微软雅黑,size:22,bold:1" colorText="@color/clr_title"/>
-			<text text="日期时间选择器与月历控件" extend_top="6" font="face:微软雅黑,size:12" colorText="@color/clr_text"/>
-
-			<!-- 卡片:日期时间选择器 -->
-			<window size="-2,76" skin="skin_card" layout="hbox" gravity="center" padding="14,0,14,0" interval="12" extend_top="16">
-				<window size="3,12" skin="skin_card_bar"/>
-				<text text="日期时间" font="face:微软雅黑,size:12,bold:1" colorText="@color/clr_text_sub" extend_right="8"/>
-				<!-- ncskin="none":SDateTimePicker 悬停时会把 m_pNcSkin(默认是内置 _skin.sys.border 方角边框)
-				     画到右侧下拉按钮区,叠在 skin 的 6px 圆角描边上形成"边框重叠";置 none 后只有 skin 一层圆角边框 -->
-				<dateTimePicker size="240,30" name="timepicker" padding="4,0,4,0" dropWidth="300" timeEnable="1"
-				                skin="skin_edit_nc" ncskin="none" margin="0" btnSkin="skin_cbx_btn" font="face:微软雅黑,size:13" colorText="@color/clr_text">
-					<!-- 下拉月历外框:与输入框统一的圆角描边(skin 画圆角,margin=0 屏蔽内置蓝框) -->
-					<calstyle skin="skin_edit_nc" daySkin="skin_cal_day" margin="0" font="face:微软雅黑,size:13"
-					          colorSelText="@color/clr_primary_dark" colorSelBg="@color/clr_accent_b" />
-				</dateTimePicker>
-			</window>
-
-			<!-- 卡片:月历 -->
-			<window size="-2,0" weight="1" skin="skin_card" layout="vbox" padding="14,13,14,15" extend_top="12">
-				<window size="-2,14" layout="hbox" gravity="center" interval="8">
-					<window size="3,12" skin="skin_card_bar"/>
-					<text text="月历" font="face:微软雅黑,size:12,bold:1" colorText="@color/clr_text_sub"/>
-				</window>
-				<calendar size="-2,0" weight="1" daySkin="skin_cal_day" todayHeight="0" yearHeight="0"
-				          weekHeight="40" colorBkgnd="@color/clr_card_bg" colorText="@color/clr_text"
-				          colorSelText="@color/clr_primary_dark" colorSelBg="@color/clr_accent_b"
-				          textSunday="周日" textMonday="周一" textTuesday="周二" textWednesday="周三"
-				          textThursday="周四" textFriday="周五" textSaturday="周六" extend_top="12"/>
 			</window>
 		</page>
 		<!-- ============ 分割窗口 ============ -->
@@ -1047,6 +1035,39 @@
 						</comboview>
 					</window>
 				</window>
+			</window>
+		</page>
+		<!-- ============ 日历 ============ -->
+		<page title="calendar" layout="vbox" padding="20,16,20,18">
+			<!-- 页头 -->
+			<text text="日历" font="face:微软雅黑,size:22,bold:1" colorText="@color/clr_title"/>
+			<text text="日期时间选择器与月历控件" extend_top="6" font="face:微软雅黑,size:12" colorText="@color/clr_text"/>
+
+			<!-- 卡片:日期时间选择器 -->
+			<window size="-2,76" skin="skin_card" layout="hbox" gravity="center" padding="14,0,14,0" interval="12" extend_top="16">
+				<window size="3,12" skin="skin_card_bar"/>
+				<text text="日期时间" font="face:微软雅黑,size:12,bold:1" colorText="@color/clr_text_sub" extend_right="8"/>
+				<!-- ncskin="none":SDateTimePicker 悬停时会把 m_pNcSkin(默认是内置 _skin.sys.border 方角边框)
+				     画到右侧下拉按钮区,叠在 skin 的 6px 圆角描边上形成"边框重叠";置 none 后只有 skin 一层圆角边框 -->
+				<dateTimePicker size="240,30" name="timepicker" padding="4,0,4,0" dropWidth="300" timeEnable="1"
+				                skin="skin_edit_nc" ncskin="none" margin="0" btnSkin="skin_cbx_btn" font="face:微软雅黑,size:13" colorText="@color/clr_text">
+					<!-- 下拉月历外框:与输入框统一的圆角描边(skin 画圆角,margin=0 屏蔽内置蓝框) -->
+					<calstyle skin="skin_edit_nc" daySkin="skin_cal_day" margin="0" font="face:微软雅黑,size:13"
+					          colorSelText="@color/clr_primary_dark" colorSelBg="@color/clr_accent_b" />
+				</dateTimePicker>
+			</window>
+
+			<!-- 卡片:月历 -->
+			<window size="-2,0" weight="1" skin="skin_card" layout="vbox" padding="14,13,14,15" extend_top="12">
+				<window size="-2,14" layout="hbox" gravity="center" interval="8">
+					<window size="3,12" skin="skin_card_bar"/>
+					<text text="月历" font="face:微软雅黑,size:12,bold:1" colorText="@color/clr_text_sub"/>
+				</window>
+				<calendar size="-2,0" weight="1" daySkin="skin_cal_day" todayHeight="0" yearHeight="0"
+				          weekHeight="40" colorBkgnd="@color/clr_card_bg" colorText="@color/clr_text"
+				          colorSelText="@color/clr_primary_dark" colorSelBg="@color/clr_accent_b"
+				          textSunday="周日" textMonday="周一" textTuesday="周二" textWednesday="周三"
+				          textThursday="周四" textFriday="周五" textSaturday="周六" extend_top="12"/>
 			</window>
 		</page>
 		<!-- ============ 属性表 ============ -->

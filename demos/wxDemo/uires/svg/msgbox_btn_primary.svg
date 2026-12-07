@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="16" viewBox="0 0 64 16">
+<!-- 消息框主按钮底色：4 态横向精灵，每帧 16x16，圆角 5。
+     帧序 0=normal 1=hover 2=pushdown 3=disable；皮肤侧 margin=6 做九宫格拉伸。
+     用 SVG 而不是 colorrect：colorrect 不参与 OnColorize，换主题色时不会跟着重染。 -->
+<rect x="0" y="0" width="16" height="16" rx="5" fill="#07C160"/>
+<rect x="16" y="0" width="16" height="16" rx="5" fill="#06AD56"/>
+<rect x="32" y="0" width="16" height="16" rx="5" fill="#059748"/>
+<rect x="48" y="0" width="16" height="16" rx="5" fill="#C7E9D5"/>
+</svg>

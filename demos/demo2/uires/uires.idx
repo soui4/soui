@@ -29,6 +29,10 @@
   </ImgTrayMenu>
   <IMG>
     <file name="png_item_bk" path="image\item_bk.png"/>
+    <file name="png_nc_min" path="image\nc_btn_min.png"/>
+    <file name="png_nc_max" path="image\nc_btn_max.png"/>
+    <file name="png_nc_restore" path="image\nc_btn_restore.png"/>
+    <file name="png_nc_close" path="image\nc_btn_close.png"/>
   </IMG>
 
   <ICON>

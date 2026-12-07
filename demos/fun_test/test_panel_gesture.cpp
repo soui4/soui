@@ -459,3 +459,82 @@ TEST_F(PanelGestureTest, enable_gesture_attr_parses_from_xml)
     EXPECT_TRUE(def->IsItemDragScrollEnabled());
     EXPECT_FALSE(off->IsItemDragScrollEnabled());
 }
+
+// ---------------------------------------------------------------------------
+// 滚轮方向回归：WM_MOUSEWHEEL 正 delta = 向上滚 = 滚动位置减小（SB_LINEUP）。
+// 2026-12-03 把逐行滚动合并成一次 SB_THUMBTRACK 时漏掉负号，导致全平台反向。
+// ---------------------------------------------------------------------------
+#ifndef MK_PRECISE_SCROLL
+#define MK_PRECISE_SCROLL 0x0100
+#endif
+
+namespace
+{
+    // 直接给定滚动范围/页大小，避免依赖 scrollview 的 viewSize 布局时序。
+    class WheelPanel : public SPanel
+    {
+      public:
+        void InitWheelScroll(int nMax, int nPage)
+        {
+            ShowScrollBar(SSB_VERT, TRUE);
+            m_siVer.nMin = 0;
+            m_siVer.nMax = nMax;
+            m_siVer.nPage = nPage;
+            m_siVer.nPos = 0;
+            m_siVer.nTrackPos = (DWORD)-1;
+        }
+    };
+
+    WheelPanel *MakeWheelPanel(SWindow *root, ISwndContainer *container)
+    {
+        WheelPanel *p = new WheelPanel;
+        p->SetContainer(container);
+        root->InsertChild(p);
+        p->Move(CRect(0, 0, 200, 100));
+        p->InitWheelScroll(600, 100);
+        return p;
+    }
+}
+
+TEST(soui_panel_wheel, wheel_direction_matches_win32_delta)
+{
+    HeadlessApp app;
+    TestContainer container;
+    SWindow root;
+    ASSERT_TRUE(CreateRootFromXml(root, &container, L"<window width='200' height='120'/>"));
+    WheelPanel *p = MakeWheelPanel(&root, &container);
+    ASSERT_TRUE(p != NULL);
+    ASSERT_TRUE(p->SetScrollPos(TRUE, 100, FALSE));
+    const int nStart = p->GetScrollPos(TRUE);
+    ASSERT_GT(nStart, 20) << "test needs room to scroll both ways";
+
+    p->SSendMessage(WM_MOUSEWHEEL, MAKEWPARAM(0, WHEEL_DELTA), MAKELPARAM(20, 20));
+    EXPECT_LT(p->GetScrollPos(TRUE), nStart) << "positive delta must scroll up";
+
+    p->SSendMessage(WM_MOUSEWHEEL, MAKEWPARAM(0, (WORD)(short)(-2 * WHEEL_DELTA)), MAKELPARAM(20, 20));
+    EXPECT_GT(p->GetScrollPos(TRUE), nStart) << "negative delta must scroll down";
+
+    root.DestroyAllChildren();
+}
+
+// 触控板/高精度滚轮走 MK_PRECISE_SCROLL 按像素滚动，方向约定必须与传统滚轮一致。
+TEST(soui_panel_wheel, precise_wheel_direction_matches_win32_delta)
+{
+    HeadlessApp app;
+    TestContainer container;
+    SWindow root;
+    ASSERT_TRUE(CreateRootFromXml(root, &container, L"<window width='200' height='120'/>"));
+    WheelPanel *p = MakeWheelPanel(&root, &container);
+    ASSERT_TRUE(p != NULL);
+    ASSERT_TRUE(p->SetScrollPos(TRUE, 100, FALSE));
+    const int nStart = p->GetScrollPos(TRUE);
+    ASSERT_GT(nStart, 20) << "test needs room to scroll both ways";
+
+    p->SSendMessage(WM_MOUSEWHEEL, MAKEWPARAM(MK_PRECISE_SCROLL, (WORD)(short)-20), MAKELPARAM(20, 20));
+    EXPECT_GT(p->GetScrollPos(TRUE), nStart) << "negative precise delta must scroll down";
+
+    p->SSendMessage(WM_MOUSEWHEEL, MAKEWPARAM(MK_PRECISE_SCROLL, (WORD)(short)40), MAKELPARAM(20, 20));
+    EXPECT_LT(p->GetScrollPos(TRUE), nStart) << "positive precise delta must scroll up";
+
+    root.DestroyAllChildren();
+}

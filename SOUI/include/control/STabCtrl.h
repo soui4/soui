@@ -541,7 +541,7 @@ class SOUI_EXP STabCtrl
             ATTR_ENUM_VALUE(L"vertical", Text_Vert)   /**< Vertical text direction. */
         ATTR_ENUM_END(m_txtDir)
         ATTR_CHAIN_PTR_PREFIX(m_aniSlider, 0, SAttrChainPrefix::SLIDER) /**< Chain attributes to slider animator. */
-        ATTR_BOOL(L"enableGesture", m_bDragSwitchEnable, FALSE)      /**< Enable drag + velocity fling to switch page. */
+        ATTR_BOOL(L"enableGesture", m_bDragSwitchEnable, FALSE)         /**< Enable drag + velocity fling to switch page. */
         ATTR_LAYOUTSIZE(L"dragThreshold", m_nDragThreshold, FALSE)      /**< Drag threshold along the active axis. */
         ATTR_INT(L"dragSwitchRatio", m_nDragSwitchRatio, FALSE)         /**< Commit ratio in percent of page size. */
         ATTR_INT(L"dragCommitDuration", m_nDragCommitDuration, FALSE)   /**< Commit/back animation duration in ms, 0 = immediate. */
