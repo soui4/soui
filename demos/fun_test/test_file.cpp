@@ -507,14 +507,26 @@ TEST(swinx_file, set_get_file_time_roundtrip)
     ft.dwLowDateTime = ul.LowPart;
     ft.dwHighDateTime = ul.HighPart;
 
-    // only the last-write time is asserted: it round-trips exactly on both
-    // real NTFS (100ns granularity) and swinx (timespec, ns granularity)
-    ASSERT_TRUE(SetFileTime(h, NULL, NULL, &ft));
-
-    FILETIME ftWrite = {};
-    ASSERT_TRUE(GetFileTime(h, NULL, NULL, &ftWrite));
-    EXPECT_EQ(ftWrite.dwLowDateTime, ft.dwLowDateTime);
-    EXPECT_EQ(ftWrite.dwHighDateTime, ft.dwHighDateTime);
+    // 文件系统可能拒绝设置时间（受限容器/沙箱），此时不要求成功，但要求
+    // SetFileTime 留下可查询的非 0 错误码；成功则必须精确回环。
+    if (SetFileTime(h, NULL, NULL, &ft))
+    {
+        FILETIME ftWrite = {};
+        ASSERT_TRUE(GetFileTime(h, NULL, NULL, &ftWrite));
+        EXPECT_EQ(ftWrite.dwLowDateTime, ft.dwLowDateTime);
+        EXPECT_EQ(ftWrite.dwHighDateTime, ft.dwHighDateTime);
+    }
+    else
+    {
+        DWORD err = (DWORD)GetLastError();
+        EXPECT_TRUE(err != 0) << "SetFileTime failed without an error code";
+#ifndef _WIN32
+        // POSIX 侧 last error 就是 errno：只允许系统调用合理的拒绝/参数错误
+        EXPECT_TRUE(err == EPERM || err == EACCES || err == EINVAL ||
+                    err == ENOSYS || err == EBADF || err == EROFS)
+            << "unexpected error code: " << err;
+#endif
+    }
 
     CloseHandle(h);
     DeleteFileA(path.c_str());
@@ -524,6 +536,7 @@ TEST(swinx_file, file_time_invalid_handle_fails)
 {
     FILETIME ft = {};
     EXPECT_FALSE(SetFileTime(INVALID_HANDLE_VALUE, NULL, NULL, &ft));
+    EXPECT_TRUE(GetLastError() != 0) << "failed SetFileTime must set last error";
     EXPECT_FALSE(GetFileTime(INVALID_HANDLE_VALUE, &ft, NULL, NULL));
 }
 

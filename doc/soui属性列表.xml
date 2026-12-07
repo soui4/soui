@@ -170,7 +170,7 @@
     <Attribute name="trackMouseEvent" default="0" type="INT" comment="鼠标事件跟踪,捕获子窗口鼠标消息 "/>
     <Attribute name="text" default="测试文本" type="STRING" comment="从text属性中获取显示文本,如(测试文本)"/>
     <Attribute name="drawFocusRect" default="1" type="INT" comment="绘制默认的焦点虚框 0--不绘制  1--绘制（默认）"/>
-    <Attribute name="layout" default="soui" type="STRING" comment="布局样式，支持4种布局：soui（相对布局），gridLayout（网格布局）， vbox（垂直线性布局）， hbox（水平线性布局） "/>
+    <Attribute name="layout" default="soui" type="STRING" comment="布局样式，支持6种布局：soui（默认，pos相对定位），linearLayout（线性，别名 hbox/vbox），gridLayout（网格，别名 grid），flowLayout（流式，别名 hflow/vflow），Anchor（锚点，XML 常写 anchor），frameLayout（停靠框架，别名 frame）"/>
   </Window>
 
   <!-- 范例    带动画效果的窗口

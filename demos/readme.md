@@ -15,7 +15,7 @@
 
 - `dpidemo` —— DPI 适配
 - `gridctrl_demo` / `hellocharts_demo` —— 表格 / 图表扩展控件
-- `scrollview_mvc_demo` —— MVC 列表控件滚动与性能对比（含环境变量开关）
+- `fun_test/test_scrollview_mvc.cpp` —— MVC 列表滚动复用的回归用例；wasm 演示的 MVC 页提供 500 行数据示例。旧的独立 `scrollview_mvc_demo` 目录当前不在仓库中。
 - `opengl_demo` / `ipcdemo` —— OpenGL / IPC
 - `perf_demo` —— Linux 后端性能对比
 - `wallpaper` / `fundholdings` —— 依赖 httpclient 的完整小应用

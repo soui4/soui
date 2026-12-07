@@ -37,35 +37,40 @@ This README is available in the following languages:
 
 ## Guide
 
-SOUI4 is a lightweight **cross-platform** C++ DirectUI framework, continuously developed and maintained for **14 years**; the compiled core is about 2.3 MB in its smallest Release build. The framework design draws inspiration from popular frameworks such as WTL, Android, QT, and Flash. UI presentation is based on XML configuration, with high performance (choose GDI or [Skia](https://www.oschina.net/p/skia) rendering), rich controls, and flexible extension (supports xml + lua + js), truly separating UI and logic.
+SOUI4 is a lightweight **cross-platform** C++ DirectUI framework, continuously developed and maintained for **over a decade**; the compiled core is about 2.3 MB in its smallest Release build. The framework design draws inspiration from popular frameworks such as WTL, Android, QT, and Flash. UI presentation is based on XML configuration, with high performance (choose GDI or [Skia](https://www.oschina.net/p/skia) rendering), rich controls, and flexible extension (supports xml + lua + js), truly separating UI and logic.
 
 SOUI4 started on Windows but is **no longer a Windows-only framework**. Thanks to the built-in **swinx** layer — a framework that re-implements the Windows API (windows.h / winuser.h / gdi.h …) on non-Windows platforms — the **same C++ UI and business code** runs on Windows, Linux, macOS, iOS, Android and HarmonyOS (OHOS). The same abstraction also carries the framework **down to bare metal** (FreeRTOS on Cortex-M) and **up into the browser** (WebAssembly). The API surface stays Win32-shaped on every target, so Windows code and habits carry over unchanged; Windows is the reference implementation, not a prerequisite. Visit the [SOUI Official Website](https://www.soui.com.cn).
 
 ## Cross-Platform Support
 
-Windows is one of eight targets SOUI4 covers through swinx; they sit in two maturity tiers:
+Windows is one of eight targets SOUI4 covers through swinx; they sit in three maturity tiers:
 
 | Platform | Status | Windowing / Launcher | 2D Backend |
 | --- | --- | --- | --- |
 | **Windows** | Native | System CRT / Win32 | GDI / Direct2D |
-| **Linux** | Supported | xcb + `poll()` event loop | Cairo |
+| **Linux** | Supported | X11 (xcb) / Wayland (selected with `SWINX_LINUX_BACKEND`) + `poll()` event loop | Cairo |
 | **macOS** | Supported | `NSApplication` (`SwinXApplication`) | Core Graphics |
 | **iOS** | Supported | `UIApplicationMain` (hosted by `swinx_ios_entry`) | Core Graphics |
 | **Android** | Supported | JVM launcher, `PlatformAPI` bridge | Cairo |
 | **HarmonyOS (OHOS)** | Supported | ArkTS runtime, `PlatformAPI` bridge | Cairo |
 | **FreeRTOS** | Proof of capability | No OS: a FreeRTOS task drives the pump; QEMU Cortex-M3 or ESP32-S3 real board | Cairo → framebuffer / SPI LCD |
-| **WebAssembly** | Proof of capability | `emscripten_set_main_loop`, JS host blits dirty rects onto a canvas | Canvas2d API |
+| **WebAssembly** | Production-ready | `emscripten_set_main_loop`, JS host blits dirty rects onto a canvas | Canvas2D API |
 
-The two tiers are not the same claim:
+The three tiers are not the same claim:
 
-- **Supported** (the six above) = shipping quality: CI builds, demos, real-device runs.
-- **Proof of capability** (FreeRTOS, WebAssembly) = the architecture was shown to absorb a
-  new host type; the targets build and run an `SApp` end to end on both emulated and real
-  hardware (FreeRTOS runs on QEMU Cortex-M3 **and on an ESP32-S3 + ILI9341 SPI panel**, with
-  CI gating), but known gaps remain (FreeRTOS: font metrics and `ICON:` are still stubs;
-  WASM: no system IME or OLE drag-and-drop, no real-device touch validation). Read them as
-  "the abstraction reaches this far", not as "general release quality". See
-  [`soui-freertos/README.md`](./soui-freertos/README.md) and
+- **Native / Supported** (the six above) = shipping-grade builds and demos. Desktop targets
+  have system-level capability verification; Android / iOS / OHOS currently rely mainly on
+  cross-compilation gates, with no runtime regression in CI.
+- **Production-ready** (WebAssembly, browser) = three consumers, canvas2d / cairo backends,
+  optional real threads, a 35×2 assertion smoke gate, and historically verified touch,
+  soft-keyboard and Chinese IME behavior on desktop and mobile browsers. The real-device
+  matrix is not in CI; system-level IME, OLE drag-and-drop and application-level multi-window
+  automation are still missing.
+- **Proof of capability** (FreeRTOS) = the architecture was shown to absorb a new host type;
+  it builds and runs `SApp` end to end on QEMU Cortex-M3 **and on an ESP32-S3 + ILI9341 SPI
+  panel** with CI gating, but font metrics and `ICON:` are still stubs, glyphs are ASCII-only,
+  and there is only one board. Read this as "the abstraction reaches here", not as general
+  release quality. See [`soui-freertos/README.md`](./soui-freertos/README.md) and
   [`swinx/doc/swinx-wasm-design.md`](./swinx/doc/swinx-wasm-design.md).
 
 How swinx is layered per platform:
@@ -84,17 +89,15 @@ The shots below are captured from the **Widgets Gallery** demo (`WidgetsGallery.
 ![Widgets Gallery - Overview (light)](./doc/demo_png/souidemo1.png)
 ![Widgets Gallery - Progress (dark)](./doc/demo_png/souidemo2.png)
 
-If you are new to SOUI, you can download the statically linked **Windows** build [demo.exe](https://github.com/soui4/soui/actions) for a quick try (no need for source code or dependencies, just download and run). The same demo is built from source on the other platforms with the steps further down.
+If you are new to SOUI, download a prebuilt **Windows** demo package from CI for a quick try (no source code or dependencies needed). The same demo is built from source on the other platforms with the steps further down.
 
 Steps:
-1. Click the badge above to enter the page
-2. Click any link after the green circle
-3. Scroll down to find the `Artifacts` section
-4. Download and extract `PC_Demo` to run
+1. Open the Actions page linked from the build badge above
+2. Open a successful `build` run
+3. Under `Artifacts`, download `demo-Windows-x64` (or `demo-Windows-x86` / `demo-Windows-arm64` for those architectures)
+4. Extract it and run the Windows demo executables
 
-For more demo cases, visit the DEMO repository:
-- https://github.com/soui4-demo
-Each demo is in a separate repository, clone as needed.
+More demos ship with this repository: build `demos/` for the main `demo` (several former standalone demos are now sections in it), plus `WidgetsGallery`, `uieditor`, `fundholdings`, `wasm-demo` and others. See [`demos/readme.md`](./demos/readme.md). The old "one repository per demo" workflow no longer applies.
 
 ## Getting Started
 

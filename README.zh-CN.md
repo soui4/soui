@@ -37,18 +37,18 @@
 
 ##  指南 / Guide
 
-SOUI4 是一套已经持续开发维护 **14年** 的轻量级**跨平台** C++ DirectUI 框架（内核编译后最小体积约 2.3M，Release x86）。框架设计吸收了 `WTL`、`Android`、`QT`、`Flash` 等流行框架的特点，UI 展示基于 `xml` 配置，性能高效（可选择 GDI 或 [Skia](https://www.oschina.net/p/skia) 渲染），控件丰富，扩展灵活（可使用 xml + lua + js），真正做到 UI 界面与逻辑分离。
+SOUI4 是一套已经持续开发维护十余年的轻量级**跨平台** C++ DirectUI 框架（内核编译后最小体积约 2.3M，Release x86）。框架设计吸收了 `WTL`、`Android`、`QT`、`Flash` 等流行框架的特点，UI 展示基于 `xml` 配置，性能高效（可选择 GDI 或 [Skia](https://www.oschina.net/p/skia) 渲染），控件丰富，扩展灵活（可使用 xml + lua + js），真正做到 UI 界面与逻辑分离。
 
 SOUI4 起源于 Windows，但**不再只面向 Windows**。借助内置的 **swinx** 层（在非 Windows 平台重新实现 Windows API：`windows.h` / `winuser.h` / `gdi.h` …），**同一份 C++ UI 与业务代码**即可运行在 Windows、Linux、macOS、iOS、Android 与鸿蒙（OHOS）六大平台上；同一套抽象还能把框架**下沉到裸机**（FreeRTOS / Cortex-M）与**上移到浏览器**（WebAssembly）。API 面在各平台始终保持 Win32 形态，Windows 上写的代码与积累的经验可以直接沿用——**Windows 只是参考实现，不是前提条件**。点击 [SOUI 官网](https://www.soui.com.cn) 了解更多。
 
 ##  跨平台支持 / Cross-Platform
 
-Windows 只是 SOUI4 通过 swinx 覆盖的八个目标之一，这八端分成两档成熟度：
+Windows 只是 SOUI4 通过 swinx 覆盖的八个目标之一，这八端分成三档成熟度：
 
 | 平台 | 状态 | 窗口系统 / 启动器 | 2D 后端 |
 | --- | --- | --- | --- |
 | **Windows** | 原生 | 系统 CRT / Win32 | GDI / Direct2D |
-| **Linux** | 已支持 | xcb + `poll()` 事件循环 | Cairo |
+| **Linux** | 已支持 | X11（xcb）/ Wayland（由 `SWINX_LINUX_BACKEND` 选择）+ `poll()` 事件循环 | Cairo |
 | **macOS** | 已支持 | `NSApplication`（`SwinXApplication`） | Core Graphics |
 | **iOS** | 已支持 | `UIApplicationMain`（由 `swinx_ios_entry` 托管） | Core Graphics |
 | **Android** | 已支持 | JVM 启动器，`PlatformAPI` 桥接 | Cairo |
@@ -58,7 +58,7 @@ Windows 只是 SOUI4 通过 swinx 覆盖的八个目标之一，这八端分成�
 
 三档的含义不同，不能互换：
 
-- **已支持**（上面六端）= 产品级：有 CI、有示例、有真机/实机验证。
+- **已支持 / 原生**（上面六端）= 产品级构建与示例：桌面三端具备系统级能力验证；Android / iOS / OHOS 当前以交叉编译门禁为主，运行期回归尚未进 CI。
 - **产品级（浏览器）**（WebAssembly）= 有 CI、有真实应用；桌面与移动浏览器已人工验收触摸（触摸屏 / 触控板）、软键盘与中文输入法，达到生产可用；自动化烟测只在 node 侧，设备×浏览器矩阵未沉淀，无系统级 IME / OLE 拖放。
 - **能力证明级**（FreeRTOS）= 架构被验证能吸收新的宿主形态：目标能在模拟器
   与真机上构建并端到端跑通 `SApp`（FreeRTOS 已跑 QEMU Cortex-M3 **和 ESP32-S3 + ILI9341 SPI 屏**，
@@ -82,21 +82,18 @@ SOUI 的渲染工厂（`Render_Gdi` / `Render_Skia` / `Render_D2d`）在各平�
 ![Widgets Gallery - Overview（浅色）](./doc/demo_png/souidemo1.png)
 ![Widgets Gallery - Progress（深色）](./doc/demo_png/souidemo2.png)
 
-如果您初次了解此库，可以下载自动化静态编译的 **Windows** 版 [demo.exe](https://github.com/soui4/soui/actions) 进行尝鲜体验（无需下载源代码和其他依赖，直接下载运行）。其余平台按下方对应小节从源码编译同一套 demo。
+如果您初次了解此库，可从 CI 下载预编译的 **Windows** 演示包进行尝鲜体验（无需下载源代码和其他依赖，解压即可运行）。其余平台按下方对应小节从源码编译同一套 demo。
 
 具体方法：
 
 ```
-1. 点击上方图标，进入页面
-2. 随便点击一个绿色圆圈后面的链接进入
-3. 下拉界面，找到 `Artifacts` 栏
-4. 点击栏中的 `PC_Demo` 进行下载解压运行即可。
+1. 打开上方“编译”徽章链接对应的 Actions 页面
+2. 进入一次成功运行的 build 任务
+3. 在 Artifacts 栏下载与架构匹配的 demo-Windows-x64（或 demo-Windows-x86 / demo-Windows-arm64）
+4. 解压后运行其中的 Windows 演示程序
 ```
 
-如您想自己编译更多的界面案例，请拉取 DEMO 仓库：
-- https://github.com/soui4-demo
-
-每一个 Demo 一个单独的仓库，自己分别 clone 就好了。
+更多界面案例已随本仓库一起分发，直接编译 `demos/` 即可：`demo` 是主演示（多个原独立 demo 已并入分区页），另有 `WidgetsGallery`、`uieditor`、`fundholdings`、`wasm-demo` 等专项示例；目录说明见 [`demos/readme.md`](./demos/readme.md)。旧版“每个 Demo 单独 clone 一个仓库”的方式已不再适用。
 
 ##  开始
 
