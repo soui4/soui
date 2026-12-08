@@ -71,6 +71,10 @@ int WINAPI _tWinMain(HINSTANCE hInstance, HINSTANCE /*hPrevInstance*/, LPTSTR lp
 	HRESULT hRes = OleInitialize(NULL);
 	SASSERT(SUCCEEDED(hRes));
 
+	// XML 中的尺寸按 dp 解析，配合 SDpiHandler 在高分屏上整体缩放，
+	// 100% DPI 时 dp 与 px 数值一致，不改变原有观感。
+	SLayoutSize::defUnit = SOUI::dp;
+
 	int nRet = 0;
 
 	SComMgr *pComMgr = new SComMgr();
@@ -86,14 +90,18 @@ int WINAPI _tWinMain(HINSTANCE hInstance, HINSTANCE /*hPrevInstance*/, LPTSTR lp
 
 		pRenderFactory->SetImgDecoderFactory(pImgDecoderFactory);
 		SApplication *theApp = new SApplication(pRenderFactory, hInstance);
+		theApp->RegisterWindowClass<CWallpaperRing>();
         if (!LoadRes(theApp, souiFac))
         {
+            delete theApp;
+            delete pComMgr;
             return FALSE;
         }
 
         theApp->InitXmlNamedID((const LPCWSTR *)&R.name, (const int *)&R.id, sizeof(R.id) / sizeof(int));
 		theApp->EnableNotifyCenter(TRUE);
-		new CHttpDownloader();
+		SNotifyCenter::getSingletonPtr()->addEvent(EVENTID(EventTaskDone));
+		SNotifyCenter::getSingletonPtr()->addEvent(EVENTID(EventTaskProgress));
 
 		// BLOCK: Run application
 		{
@@ -104,8 +112,6 @@ int WINAPI _tWinMain(HINSTANCE hInstance, HINSTANCE /*hPrevInstance*/, LPTSTR lp
 			dlgMain.ShowWindow(SW_SHOWNORMAL);
 			nRet = theApp->Run(dlgMain.m_hWnd);
 		}
-		delete CHttpDownloader::getSingletonPtr();
-
 		delete theApp;
 	}
 

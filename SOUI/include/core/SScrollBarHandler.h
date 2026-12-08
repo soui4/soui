@@ -281,6 +281,12 @@ class SOUI_EXP SScrollBarHandler : public ITimelineHandler {
      */
     DWORD GetPartState(int iPart) const;
 
+    /**
+     * @brief Gets the minimum thumb length in device pixels.
+     * @return THUMB_MINSIZE scaled by the current UI scale.
+     */
+    int GetThumbMinSize() const;
+
   protected:
     /**
      * @brief Handles the next frame in the timeline.

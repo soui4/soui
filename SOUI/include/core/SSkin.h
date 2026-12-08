@@ -708,12 +708,6 @@ enum SBSTATE
 #define SB_THUMBGRIPPER 11 /**< Scrollbar thumb gripper */
 
 /**
- * @def        THUMB_MINSIZE
- * @brief      Minimum size for the scrollbar thumb.
- */
-#define THUMB_MINSIZE 18
-
-/**
  * @class      SSkinScrollbar
  * @brief      Scrollbar Skin
  *

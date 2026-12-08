@@ -10,11 +10,13 @@
 			}UIDEF;
 		struct _LAYOUT{
 			const TCHAR * XML_MAINWND;
+			const TCHAR * XML_VIEWER;
 			}LAYOUT;
 		struct _values{
 			const TCHAR * string;
 			const TCHAR * color;
 			const TCHAR * skin;
+			const TCHAR * font;
 			}values;
 		struct _ICON{
 			const TCHAR * ICON_LOGO;
@@ -28,11 +30,13 @@ struct _UIRES UIRES={
 		},
 		{
 			_T("LAYOUT:XML_MAINWND"),
+			_T("LAYOUT:XML_VIEWER"),
 		},
 		{
 			_T("values:string"),
 			_T("values:color"),
 			_T("values:skin"),
+			_T("values:font"),
 		},
 		{
 			_T("ICON:ICON_LOGO"),

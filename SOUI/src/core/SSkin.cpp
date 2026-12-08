@@ -1123,7 +1123,14 @@ void SSkinScrollbar::_Scale(ISkinObj *skinObj, int nScale)
     __baseCls::_Scale(skinObj, nScale);
 
     SSkinScrollbar *pRet = sobj_cast<SSkinScrollbar>(skinObj);
-    pRet->m_nMargin = MulDiv(m_nMargin, nScale, GetScale());
+    if (GetSvg())
+    {
+        pRet->m_nMargin = m_nMargin;
+    }
+    else
+    {
+        pRet->m_nMargin = MulDiv(m_nMargin, nScale, GetScale());
+    }
     pRet->m_bHasInactive = m_bHasInactive;
     pRet->m_bHasGripper = m_bHasGripper;
 }

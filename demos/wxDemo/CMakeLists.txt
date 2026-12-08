@@ -40,10 +40,8 @@ if (CMAKE_SYSTEM_NAME MATCHES Windows)
     add_dependencies(wxDemo soui-sys-resource)
     # 与 uieditor/demo 一致：PerMonitorV2 清单必须在进程启动前生效，
     # SDpiHandler 才能在 WM_INITDIALOG 按真实 DPI 缩放窗口。
-    if(MSVC AND MSVC_VERSION GREATER_EQUAL 1900)
-        set(DPI_AWARE_MANIFEST "${PROJECT_SOURCE_DIR}/__cmake/dpi_aware.manifest")
-        set_target_properties(wxDemo PROPERTIES
-            LINK_FLAGS "/MANIFEST:EMBED /MANIFESTINPUT:${DPI_AWARE_MANIFEST}")
+    if(MSVC)
+        soui_embed_dpi_manifest(wxDemo)
     endif()
 else()
     target_link_libraries(wxDemo dl)

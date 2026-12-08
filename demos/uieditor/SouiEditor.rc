@@ -10,6 +10,13 @@
 //
 #include <winresrc.h>
 
+// MinGW/windres 没有 /MANIFESTINPUT，由 CMake 在非 MSVC 构建时定义
+// SOUI_EMBED_MANIFEST；MSVC 走 VCManifestTool 合并，不能再嵌一份，否则
+// cvtres 报 CVT1100 duplicate resource type:MANIFEST name:1。
+#ifdef SOUI_EMBED_MANIFEST
+1 RT_MANIFEST "../../__cmake/dpi_aware.manifest"
+#endif
+
 /////////////////////////////////////////////////////////////////////////////
 #undef APSTUDIO_READONLY_SYMBOLS
 

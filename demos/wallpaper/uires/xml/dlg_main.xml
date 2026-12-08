@@ -1,37 +1,135 @@
-﻿<SOUI name="mainWindow" title="@string/title" bigIcon="ICON_LOGO:32" smallIcon="ICON_LOGO:16" width="600" height="400" sendWheel2Hover="1" margin="5,5,5,5"  resizable="1" wndType="appMain"
-appWnd="1"
-translucent="1"
->
-  <root >
-    <window size="-2,-2" colorText="@color/white" colorBkgnd ="@color/gray" margin="1,1,1,1" colorBorder="#000000">
-      <caption pos="0,0,-0,30" colorBkgnd="#00000033">
-        <icon pos="10,8" src="ICON_LOGO:16"/>
-        <text pos="29,9">@string/title</text>
-        <imgbtn name="btn_close" skin="_skin.sys.btn.close"  pos="-45,0" tip="close" animate="1"/>
-        <imgbtn name="btn_max" skin="_skin.sys.btn.maximize"  pos="-83,0" animate="1" />
-        <imgbtn name="btn_restore" skin="_skin.sys.btn.restore"  pos="-83,0" show="0" animate="1" />
-        <imgbtn name="btn_min" skin="_skin.sys.btn.minimize" pos="-121,0" animate="1" />
-      </caption>
-      <window pos="0,[,-0,-0" layout="hbox">
-        <listbox text-x="8" size="128,-2" name="lb_catetory" itemHeight="30"/>
-        <listview size="0,-2" weight="1" name="lv_thumbnail">
-          <template itemHeight="400" colorHover="#cccccc" colorSelected="#0000ff" trackMouseEvent="1">
-            <window size="-2,-2" layout="hbox" colorBkgnd="#cccccc">
-              <window size="0,-2" weight="2" layout="vbox">
-                <img size="-2,0" weight="2" name="img_1" id="500" msgTransparent="0"/>
-                <window size="-2,0" weight="1" layout="hbox">
-                  <img size="0,-2" weight="1" name="img_2"  id="501" msgTransparent="0"/>
-                  <img size="0,-2" weight="1" name="img_3"  id="502" msgTransparent="0"/>
-                </window>
+﻿<?xml version="1.0" encoding="utf-8"?>
+<!-- TaskLoop 壁纸实验室：左侧并发图库，右侧实时显示每个 ITaskLoop worker 的队列与运行任务。 -->
+<SOUI name="mainWindow" title="@string/title" bigIcon="ICON_LOGO:32" smallIcon="ICON_LOGO:16"
+      width="1180" height="720" resizable="1" wndType="appMain" appWnd="1" sendWheel2Hover="1">
+  <root skin="skin_window_main" layout="vbox" padding="2">
+
+    <caption size="-2,50" skin="skin_titlebar" layout="hbox" gravity="center" padding="14,0,10,0">
+      <img skin="skin_logo"/>
+      <text text="壁纸实验室" font="f14b" colorText="#e8edf5" extend_left="9"/>
+      <text text="ITaskLoop 线程池 · 并发下载 / 解码 / 优先级调度" font="f10" colorText="#77849a" extend_left="12"/>
+      <window size="0,0" weight="1"/>
+      <text name="txt_workers_count" text="8 workers" skin="skin_chip" font="f10" colorText="#63e6be"
+            size="-1,24" padding="8,0,8,0" align="center" valign="middle"/>
+      <button name="btn_min" text="—" skin="skin_capbtn" class="cls_capbtn" size="34,30" extend_left="10"/>
+      <button name="btn_max" text="□" skin="skin_capbtn" class="cls_capbtn" size="34,30" display="0"/>
+      <button name="btn_restore" text="▣" skin="skin_capbtn" class="cls_capbtn" size="34,30" show="0" display="0"/>
+      <button name="btn_close" text="×" skin="skin_capbtn" class="cls_capbtn_close" size="34,30"/>
+    </caption>
+
+    <window size="-2,64" skin="skin_toolbar" layout="hbox" gravity="center" padding="14,8,14,8">
+      <button name="btn_refresh" text="刷新元数据 (High)" skin="skin_btn_primary"
+              class="cls_btn_primary" size="124,34"/>
+      <button name="btn_priority_high" text="抢占任务 (High)" skin="skin_btn_ghost"
+              class="cls_btn_ghost" size="116,34" extend_left="7"/>
+      <button name="btn_priority_low" text="后台预取 (Low)" skin="skin_btn_ghost"
+              class="cls_btn_ghost" size="116,34" extend_left="7"/>
+      <button name="btn_clear_cache" text="清空缓存" skin="skin_btn_ghost"
+              class="cls_btn_ghost" size="82,34" extend_left="7"/>
+      <window size="1,22" colorBkgnd="#212b3a" extend_left="12"/>
+      <button name="btn_prev" text="‹ 上一页" skin="skin_btn_ghost" class="cls_btn_ghost"
+              size="76,34" extend_left="12"/>
+      <text name="txt_page" text="第 1 / 30 页" font="f11" colorText="#aab6c8"
+            size="-1,34" extend_left="7" align="center" valign="middle"/>
+      <button name="btn_next" text="下一页 ›" skin="skin_btn_ghost" class="cls_btn_ghost"
+              size="76,34" extend_left="7"/>
+      <window size="0,0" weight="1"/>
+      <text text="worker" font="f10" colorText="#77849a" size="-1,34" align="center" valign="middle"/>
+      <button name="btn_worker_minus" text="－" skin="skin_btn_ghost" class="cls_btn_ghost"
+              size="32,34" extend_left="7"/>
+      <button name="btn_worker_plus" text="＋" skin="skin_btn_ghost" class="cls_btn_ghost"
+              size="32,34" extend_left="5"/>
+    </window>
+
+    <window size="-2,0" weight="1" layout="hbox" padding="14,12,14,12" interval="12">
+
+      <window size="0,-2" weight="1" layout="vbox">
+        <window size="-2,36" layout="hbox" gravity="center">
+          <text text="图库" font="f14b" colorText="#e8edf5"/>
+          <text text="Lorem Picsum · HTTPS · 无需 API Key" font="f10" colorText="#77849a" extend_left="10"/>
+          <window size="0,0" weight="1"/>
+          <text text="已完成 / 已提交" font="f10" colorText="#5c6779"/>
+          <text name="txt_stat_tasks" text="0 / 0" font="f11" colorText="#63e6be" extend_left="6"/>
+        </window>
+
+        <tileview name="gallery" size="-2,0" weight="1" colorBkgnd="#070a0f" marginSize="10" extend_top="6">
+          <!-- skin="" 去掉系统 list_item 状态图；三种颜色分别接管 normal/hover/selected，避免多层背景叠加。 -->
+          <template itemWidth="238" itemHeight="196" height="196" skin=""
+                    colorNormal="#121a26" colorHover="#1c2940" colorSelected="#243a58"
+                    trackMouseEvent="1">
+            <window size="-2,196" skin="skin_card_border" layout="vbox" padding="8,8,8,8">
+              <window size="-2,118">
+                <img name="thumb" pos="0,0,-0,-0" keepAspect="1" msgTransparent="1"/>
+                <wpRing name="card_ring" pos="|0,|0" offset="-0.5,-0.5" size="56,56"
+                        arcRate="0.22" min="0" max="100" value="0" showText="1"
+                        colorText="#ffffff" colorBack="rgba(8,12,18,0.72)"
+                        colorFore="#f0b429" colorSpin="rgba(255,255,255,0.85)"
+                        show="0" msgTransparent="1"/>
               </window>
-              <window size="0,-2" weight="1" layout="vbox">
-                <img size="-2,0" weight="1" name="img_4"  id="503" msgTransparent="0"/>
-                <img size="-2,0" weight="1" name="img_5"  id="504" msgTransparent="0"/>
+              <text name="author" text="" font="f11b" colorText="#e8edf5" size="-2,20" extend_top="5"/>
+              <text name="meta" text="" font="f10" colorText="#77849a" size="-2,16"/>
+              <window size="0,0" weight="1"/>
+            </window>
+          </template>
+        </tileview>
+      </window>
+
+      <window size="316,-2" skin="skin_card" layout="vbox" padding="12,12,12,12">
+        <text text="线程池监视器" font="f14b" colorText="#e8edf5" size="-2,24"/>
+        <text text="每 200ms 采样 ITaskLoop 的队列与运行任务" font="f10" colorText="#77849a" size="-2,18"/>
+
+        <window size="-2,1" colorBkgnd="#212b3a" extend_top="8" extend_bottom="8"/>
+
+        <window size="-2,24" layout="hbox" gravity="center">
+          <text text="队列 / 运行" font="f10" colorText="#77849a" size="-1,22"/>
+          <window size="0,0" weight="1"/>
+          <text name="txt_stat_queue" text="0 queued  ·  0 running" font="f11" colorText="#f0b429" size="-1,22"/>
+        </window>
+        <window size="-2,24" layout="hbox" gravity="center">
+          <text text="平均 / 最大耗时" font="f10" colorText="#77849a" size="-1,22"/>
+          <window size="0,0" weight="1"/>
+          <text name="txt_stat_time" text="0 / 0 ms" font="f11" colorText="#aab6c8" size="-1,22"/>
+        </window>
+        <window size="-2,24" layout="hbox" gravity="center">
+          <text text="缓存命中 / 流量" font="f10" colorText="#77849a" size="-1,22"/>
+          <window size="0,0" weight="1"/>
+          <text name="txt_stat_cache" text="0 命中 · 0 KB" font="f11" colorText="#63e6be" size="-1,22"/>
+        </window>
+
+        <window size="-2,40" layout="vbox" extend_top="4">
+          <text text="本页下载进度" font="f10" colorText="#77849a" size="-2,14"/>
+          <progress name="prog_download" size="-2,10" min="0" max="100" value="0"
+                    bkgndSkin="skin_progress_track" posSkin="skin_progress_fill" showText="0"/>
+          <text name="txt_progress" text="waiting for metadata..." font="f10" colorText="#aab6c8" size="-2,14"/>
+        </window>
+
+        <window size="-2,1" colorBkgnd="#212b3a" extend_top="8" extend_bottom="8"/>
+
+        <listview name="workers" size="-2,0" weight="1">
+          <!-- 与图库一致：状态色画在 item 本身，内层只保留边框，避免两套底色叠加。 -->
+          <template itemHeight="62" skin="" colorNormal="#121a26" colorHover="#1c2940"
+                    colorSelected="#243a58" trackMouseEvent="1">
+            <window size="-2,62" skin="skin_card_border" layout="vbox" padding="8,8,8,8">
+              <window size="-2,20" layout="hbox" gravity="center">
+                <text name="worker_name" text="wp-worker-01" font="f11b" colorText="#e8edf5" size="90,-2"/>
+                <text name="worker_state" text="IDLE" font="f10" colorText="#77849a" size="-1,-2" extend_left="6"/>
+                <window size="0,0" weight="1"/>
               </window>
+              <text name="worker_task" text="waiting for tasks" font="f10" colorText="#aab6c8" size="-2,16" extend_top="3"/>
+              <text name="worker_stat" text="queue 0  ·  done 0  ·  failed 0" font="f10" colorText="#5c6779" size="-2,14"/>
             </window>
           </template>
         </listview>
+
+        <text text="双击卡片查看大图；未开始的排队任务滚出视野后自动取消。"
+              font="f10" colorText="#5c6779" size="-2,30" extend_top="6" multilines="1"/>
       </window>
+    </window>
+
+    <window size="-2,30" skin="skin_toolbar" layout="hbox" gravity="center" padding="14,0,14,0">
+      <text text="数据源：picsum.photos  ·  SOUI4 TaskLoop Demo" font="f10" colorText="#5c6779"/>
+      <window size="0,0" weight="1"/>
+      <text name="txt_status" text="就绪" font="f10" colorText="#aab6c8"/>
     </window>
   </root>
 </SOUI>

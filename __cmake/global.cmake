@@ -84,6 +84,33 @@ elseif (APPLE)
 endif()
 endmacro()
 
+# 把 __cmake/dpi_aware.manifest（PerMonitorV2 高 DPI 清单）嵌进 Windows 可执行文件。
+# SOUI 不会在运行期调用 SetProcessDpiAwareness，必须在进程启动前就由 PE 清单声明，
+# 否则高 DPI 屏上整个窗口被 DWM 当成 96DPI 位图拉伸而发虚。
+#   MSVC 2010+（MSVC_VERSION >= 1900）：链接器 /MANIFEST:EMBED + /MANIFESTINPUT
+#   VS2008（MSVC 9.0 / 1500）          ：link.exe 没有 /MANIFESTINPUT；改为把清单作为
+#                                       源文件交给 VCManifestTool(mt.exe)，由它和链接器
+#                                       生成的 CRT 清单合并后再嵌入 PE
+#   非 MSVC（MinGW/windres）           ：链接器没有等价开关，由各工程 .rc 用
+#                                       #ifdef SOUI_EMBED_MANIFEST 以 RT_MANIFEST 嵌入
+# 注意：VS2008 走 mt.exe 合并后，.rc 里就不能再嵌一份 RT_MANIFEST，否则两份清单
+# 同时出现在链接行上时 cvtres 报 CVT1100 duplicate resource type:MANIFEST name:1。
+function(soui_embed_dpi_manifest target)
+    if(NOT WIN32)
+        return()
+    endif()
+    set(_dpi_manifest "${PROJECT_SOURCE_DIR}/__cmake/dpi_aware.manifest")
+    if(NOT EXISTS "${_dpi_manifest}")
+        message(FATAL_ERROR "soui_embed_dpi_manifest(${target}): missing ${_dpi_manifest}")
+    endif()
+    if(MSVC AND MSVC_VERSION GREATER_EQUAL 1900)
+        set_target_properties(${target} PROPERTIES
+            LINK_FLAGS "/MANIFEST:EMBED /MANIFESTINPUT:${_dpi_manifest}")
+    elseif(MSVC)
+        target_sources(${target} PRIVATE "${_dpi_manifest}")
+    endif()
+endfunction()
+
 # 添加macOS/iOS资源文件夹, app为可执行文件名, res_path为资源路径, res_name为资源名
 # 统一安装到 .app/<res_name>/ 下，macOS和iOS使用相同的相对路径
 macro(add_macos_res_folder app res_path res_name)

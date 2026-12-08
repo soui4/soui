@@ -1,4 +1,4 @@
-#include <souistd.h>
+﻿#include <souistd.h>
 #include <core/SScrollBarHandler.h>
 #include <core/SSkin.h>
 
@@ -35,6 +35,21 @@ void SScrollBarHandler::OnNextFrame()
     }
 }
 
+/**
+ * @def        THUMB_MINSIZE
+ * @brief      Minimum size for the scrollbar thumb.
+ */
+#define THUMB_MINSIZE 18.f
+int SScrollBarHandler::GetThumbMinSize() const
+{
+    static SLayoutSize kMinThumbSize(THUMB_MINSIZE);
+    int nScale = 100;
+    ISwndContainer *pContainer = m_pSbHost->GetScrollBarContainer();
+    if (pContainer)
+        nScale = pContainer->GetScale();
+    return kMinThumbSize.toPixelSize(nScale);
+}
+
 CRect SScrollBarHandler::GetPartRect(int iPart) const
 {
     SASSERT(m_pSbHost->GetScrollBarSkin(m_bVert));
@@ -60,9 +75,10 @@ CRect SScrollBarHandler::GetPartRect(int iPart) const
     int nSlideHei = pSi->nPage * nInterHei / (nMax - pSi->nMin + 1);
     if (nMax == (int)(pSi->nMin + pSi->nPage - 1))
         nSlideHei = nInterHei;
-    if (nSlideHei < THUMB_MINSIZE)
-        nSlideHei = THUMB_MINSIZE;
-    if (nInterHei < THUMB_MINSIZE)
+    int nThumbMinSize = GetThumbMinSize();
+    if (nSlideHei < nThumbMinSize)
+        nSlideHei = nThumbMinSize;
+    if (nInterHei < nThumbMinSize)
         nSlideHei = 0;
     int nEmptyHei = nInterHei - nSlideHei;
     if (nInterHei == 0)
@@ -314,9 +330,10 @@ void SScrollBarHandler::OnMouseMove(CPoint pt)
         int nInterHei = (IsVertical() ? rcWnd.Height() : rcWnd.Width()) - 2 * m_pSbHost->GetScrollBarArrowSize(m_bVert);
         const SCROLLINFO *psi = m_pSbHost->GetScrollBarInfo(m_bVert);
         int nSlideHei = psi->nPage * nInterHei / (psi->nMax - psi->nMin + 1);
-        if (nSlideHei < THUMB_MINSIZE)
-            nSlideHei = THUMB_MINSIZE;
-        if (nInterHei < THUMB_MINSIZE)
+        int nThumbMinSize = GetThumbMinSize();
+        if (nSlideHei < nThumbMinSize)
+            nSlideHei = nThumbMinSize;
+        if (nInterHei < nThumbMinSize)
             nSlideHei = 0;
         int nEmptyHei = nInterHei - nSlideHei;
         int nDragLen = IsVertical() ? (pt.y - m_ptClick.y) : (pt.x - m_ptClick.x);

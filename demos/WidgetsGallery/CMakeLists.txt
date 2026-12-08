@@ -45,15 +45,9 @@ add_dependencies(${current_project} soui4 ${COM_LIBS})
 
 if(CMAKE_SYSTEM_NAME MATCHES Windows)
     add_dependencies(${current_project} soui-sys-resource)
-    if(MSVC AND MSVC_VERSION GREATER_EQUAL 1900)
-        # 高 DPI 必须在窗口创建前生效，因此把清单嵌进 PE，而不是运行期再调用
-        # SetProcessDpiAwareness（SOUI 内部不会主动设置）。
-        set(DPI_AWARE_MANIFEST "${PROJECT_SOURCE_DIR}/__cmake/dpi_aware.manifest")
-        set_target_properties(${current_project} PROPERTIES
-            LINK_FLAGS "/MANIFEST:EMBED /MANIFESTINPUT:${DPI_AWARE_MANIFEST}"
-        )
-    else()
-        # MinGW 与 VS2008 没有 /MANIFESTINPUT，由 .rc 以 RT_MANIFEST 嵌入同一份清单。
+    soui_embed_dpi_manifest(${current_project})
+    if(NOT MSVC)
+        # MinGW 没有链接器清单开关，由 .rc 以 RT_MANIFEST 嵌入同一份清单。
         set_source_files_properties("${CMAKE_CURRENT_SOURCE_DIR}/WidgetsGallery.rc"
             PROPERTIES COMPILE_DEFINITIONS "SOUI_EMBED_MANIFEST")
     endif()

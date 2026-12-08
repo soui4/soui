@@ -103,12 +103,7 @@ if (CMAKE_SYSTEM_NAME MATCHES Windows)
 	target_link_libraries(demo render-gdi render-skia render-d2d)
 	add_dependencies(demo soui-sys-resource)
 	if(MSVC)
-	    if(MSVC_VERSION GREATER_EQUAL 1900)
-			set(DPI_AWARE_MANIFEST "${PROJECT_SOURCE_DIR}/__cmake/dpi_aware.manifest")
-			set_target_properties(demo PROPERTIES
-					LINK_FLAGS "/MANIFEST:EMBED /MANIFESTINPUT:${DPI_AWARE_MANIFEST}"
-				)
-    	endif()
+	    soui_embed_dpi_manifest(demo)
 		if("${CMAKE_GENERATOR_PLATFORM}" MATCHES "ARM64" OR "${CMAKE_GENERATOR_PLATFORM}" MATCHES "ARM")
 		target_link_libraries(demo detours)
 		else()

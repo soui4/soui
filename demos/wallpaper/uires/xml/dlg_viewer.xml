@@ -1,0 +1,23 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<!-- 大图预览：由卡片点击打开，1280x800 详情图仍由 taskloop worker 下载和解码。 -->
+<SOUI name="imageViewer" title="大图预览" bigIcon="ICON_LOGO:32" smallIcon="ICON_LOGO:16"
+      width="1000" height="720" resizable="1" wndType="appWnd">
+  <root skin="skin_window_viewer" layout="vbox" padding="2">
+
+    <caption size="-2,48" skin="skin_titlebar" layout="hbox" gravity="center" padding="14,0,10,0">
+      <text name="viewer_title" text="preview" font="f14b" colorText="#e8edf5"/>
+      <window size="0,0" weight="1"/>
+      <button name="btn_viewer_close" text="×" skin="skin_capbtn_close" class="cls_capbtn_close" size="34,30"/>
+    </caption>
+
+    <window size="-2,0" weight="1" layout="vbox" padding="14,12,14,12">
+      <window size="-2,0" weight="1" skin="skin_card" layout="hbox" gravity="center" padding="5">
+        <img name="viewer_image" size="0,-2" weight="1" keepAspect="1"/>
+      </window>
+      <window size="-2,30" layout="hbox" gravity="center">
+        <text name="viewer_status" text="loading..." font="f10" colorText="#aab6c8"
+              size="-2,30" align="center" valign="middle"/>
+      </window>
+    </window>
+  </root>
+</SOUI>

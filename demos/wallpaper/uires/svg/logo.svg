@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!--
+    TaskLoop Wallpaper app icon.
+    Deep card + stacked photo frames + progress arc (concurrent download / decode queue).
+    Flat shapes only: no gradients, filters, clip paths or text (nanosvg-safe).
+    1024 canvas with 72px transparent margin follows fundholdings/logo.svg convention.
+  -->
+  <rect x="72" y="72" width="880" height="880" rx="196" fill="#101823" stroke="#5c6779" stroke-width="16"/>
+
+  <!-- progress ring: dim track + 270-degree gold arc -->
+  <circle cx="512" cy="512" r="372" fill="none" stroke="#2b3648" stroke-width="26"/>
+  <path d="M512 140 A372 372 0 1 1 140 512" fill="none" stroke="#f0b429" stroke-width="26" stroke-linecap="round"/>
+
+  <!-- main photo frame: sun + mountains -->
+  <rect x="300" y="292" width="424" height="424" rx="48" fill="#1b2637" stroke="#9aa8bd" stroke-width="18"/>
+  <circle cx="418" cy="410" r="46" fill="#f0b429"/>
+  <path d="M318 668 L452 502 L556 606 L642 508 L706 668 Z" fill="#3d5673"/>
+  <path d="M318 668 L706 668 L706 692 L318 692 Z" fill="#2a3c52"/>
+
+  <!-- stacked preview frame (the second window) -->
+  <rect x="576" y="568" width="248" height="188" rx="32" fill="#121a26" stroke="#9aa8bd" stroke-width="14"/>
+  <circle cx="632" cy="620" r="16" fill="#63e6be"/>
+  <path d="M596 730 L660 660 L706 704 L756 648 L804 730 Z" fill="#3d5673"/>
+</svg>

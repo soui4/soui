@@ -1,11 +1,20 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-
 <color>
+  <bg0 value="#070a0f"/>
+  <bg1 value="#0b1119"/>
+  <bg2 value="#121a26"/>
+  <line value="#212b3a"/>
+  <text1 value="#e8edf5"/>
+  <text2 value="#aab6c8"/>
+  <text3 value="#77849a"/>
+  <accent value="#f0b429"/>
+  <success value="#63e6be"/>
+  <warn value="#f0b429"/>
+
+  <!-- 兼容旧引用 -->
   <red value="rgb(255,0,0)"/>
   <green value="rgb(0,255,0)"/>
   <blue value="rgb(0,0,255)"/>
   <white value="rgb(255,255,255)"/>
   <gray value="#808080"/>
-  <colorHover value="#fffffff0"/>
-</color> 
- 
+</color>

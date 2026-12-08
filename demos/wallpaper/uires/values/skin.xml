@@ -1,4 +1,79 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-
 <skin>
+  <!-- 暗色扁平皮肤：shape 会按目标矩形实时绘制，卡片可任意缩放。 -->
+  <!-- 窗口底色不再用纯色 colorBkgnd：两个 WS_POPUP 窗口叠加时纯色边界不可见。
+       2px 灰色描边（SSkinShape 会按 penWidth/2 内缩，边缘完整可见）区分层级：
+       主窗口中灰、大图预览浅灰，不用高亮色抢视觉焦点。 -->
+  <shape name="skin_window_main" shape="rectangle">
+    <corners radius="8"/>
+    <solid color="#070a0f"/>
+    <stroke style="solid" width="2" color="#5c6779"/>
+  </shape>
+  <shape name="skin_window_viewer" shape="rectangle">
+    <corners radius="8"/>
+    <solid color="#070a0f"/>
+    <stroke style="solid" width="2" color="#9aa8bd"/>
+  </shape>
+  <shape name="skin_titlebar" shape="rectangle">
+    <solid color="#0e141e"/>
+  </shape>
+  <shape name="skin_toolbar" shape="rectangle">
+    <solid color="#0b1119"/>
+  </shape>
+  <shape name="skin_card" shape="rectangle">
+    <corners radius="8"/>
+    <solid color="#121a26"/>
+    <stroke style="solid" width="1" color="#212b3a"/>
+  </shape>
+  <!-- 只画边框：底色由 item 的 normal/hover/selected 状态色提供，避免背景重复。 -->
+  <shape name="skin_card_border" shape="rectangle">
+    <corners radius="8"/>
+    <solid color="rgba(0,0,0,0)"/>
+    <stroke style="solid" width="1" color="#2b3648"/>
+  </shape>
+  <shape name="skin_card_soft" shape="rectangle">
+    <corners radius="6"/>
+    <solid color="#0f1622"/>
+    <stroke style="solid" width="1" color="#1c2534"/>
+  </shape>
+  <shape name="skin_chip" shape="rectangle">
+    <corners radius="12"/>
+    <solid color="#151d2b"/>
+    <stroke style="solid" width="1" color="#2b3648"/>
+  </shape>
+  <shape name="skin_capbtn" shape="rectangle">
+    <corners radius="6"/>
+    <solid color="#0e141e"/>
+  </shape>
+  <shape name="skin_btn_primary" shape="rectangle">
+    <corners radius="7"/>
+    <solid color="#f0b429"/>
+    <stroke style="solid" width="1" color="#ffca4d"/>
+  </shape>
+  <shape name="skin_btn_ghost" shape="rectangle">
+    <corners radius="7"/>
+    <solid color="#151d2b"/>
+    <stroke style="solid" width="1" color="#2b3648"/>
+  </shape>
+  <shape name="skin_progress_track" shape="rectangle">
+    <corners radius="5"/>
+    <solid color="#1b2432"/>
+  </shape>
+  <shape name="skin_progress_fill" shape="rectangle">
+    <corners radius="5"/>
+    <solid color="#f0b429"/>
+  </shape>
+  <shape name="skin_progress_green" shape="rectangle">
+    <corners radius="5"/>
+    <solid color="#63e6be"/>
+  </shape>
+  <shape name="skin_progress_red" shape="rectangle">
+    <corners radius="5"/>
+    <solid color="#ff6b6b"/>
+  </shape>
+  <shape name="skin_progress_dim" shape="rectangle">
+    <corners radius="5"/>
+    <solid color="#2b3648"/>
+  </shape>
+  <imglist name="skin_logo" src="img:logo"/>
 </skin>

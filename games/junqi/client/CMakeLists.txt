@@ -42,12 +42,7 @@ if(SOUI_ENABLE_COM_LIB)
 endif()
 if(CMAKE_SYSTEM_NAME MATCHES "Windows")
     # SPlaySound 已并入 utilities4(见 utilities/include/SPlaySound.h),无需单独链接 win32_audio
-    if(MSVC)
-    set(DPI_AWARE_MANIFEST "${PROJECT_SOURCE_DIR}/__cmake/dpi_aware.manifest")
-    set_target_properties(${current_project} PROPERTIES
-            LINK_FLAGS "/MANIFEST:EMBED /MANIFESTINPUT:${DPI_AWARE_MANIFEST}"
-        )
-    endif(MSVC)
+    soui_embed_dpi_manifest(${current_project})
 else()
     target_link_libraries(${current_project} swinx)
 endif()

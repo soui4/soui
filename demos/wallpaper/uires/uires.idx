@@ -4,17 +4,20 @@
   </UIDEF>
   <LAYOUT>
     <file name="XML_MAINWND" path="xml\dlg_main.xml"/>
+    <file name="XML_VIEWER" path="xml\dlg_viewer.xml"/>
   </LAYOUT>
-  
+
   <values>
-  	<file name="string" path="values\string.xml"/>
-  	<file name="color" path="values\color.xml"/>
-  	<file name="skin" path="values\skin.xml"/>
+    <file name="string" path="values\string.xml"/>
+    <file name="color" path="values\color.xml"/>
+    <file name="skin" path="values\skin.xml"/>
+    <file name="font" path="values\font.xml"/>
   </values>
 
   <IMG>
+    <file name="logo" path="image\logo.png"/>
   </IMG>
   <ICON>
-    <file name="ICON_LOGO"  path="image\soui.ico"/>
+    <file name="ICON_LOGO"  path="image\logo.ico"/>
   </ICON>
 </resource>

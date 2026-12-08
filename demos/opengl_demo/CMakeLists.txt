@@ -71,11 +71,8 @@ if(SOUI_ENABLE_COM_LIB)
 endif()
 
 if (CMAKE_SYSTEM_NAME MATCHES Windows)
-    if(MSVC AND MSVC_VERSION GREATER_EQUAL 1900)
-        set(DPI_AWARE_MANIFEST "${PROJECT_SOURCE_DIR}/__cmake/dpi_aware.manifest")
-        set_target_properties(${current_project} PROPERTIES
-            LINK_FLAGS "/MANIFEST:EMBED /MANIFESTINPUT:${DPI_AWARE_MANIFEST}"
-        )
+    if(MSVC)
+        soui_embed_dpi_manifest(${current_project})
     endif()
 endif()
 

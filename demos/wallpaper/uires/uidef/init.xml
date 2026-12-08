@@ -1,15 +1,25 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <UIDEF>
-  <font face="宋体" size="15"/>
+  <unit defUnit="dp"/>
+  <deffont value="face:Microsoft YaHei UI,size:13">
+    <macos value="face:PingFang SC,size:13"/>
+    <linux value="face:Noto Sans CJK SC,size:13"/>
+  </deffont>
 
-  <string src="values:string" />
+  <font src="values:font"/>
+  <string src="values:string"/>
   <skin src="values:skin"/>
   <color src="values:color"/>
 
-
   <style>
-    <class name="normalbtn" font="" colorText="#385e8b" colorTextDisable="#91a7c0" textMode="0x25" cursor="hand" margin-x="0"/>
-    <class name="cls_btn_weblink" cursor="hand" colorText="#1e78d5" colorTextHover="#1e78d5" font="italic:1" fontHover="underline:1,italic:1" />
+    <class name="cls_capbtn" colorText="#77849a" colorTextHover="#e8edf5"
+           font="f12" align="center" valign="middle" cursor="hand"/>
+    <class name="cls_capbtn_close" colorText="#77849a" colorTextHover="#ffffff"
+           font="f14" align="center" valign="middle" cursor="hand"/>
+    <class name="cls_btn_primary" colorText="#0b1119" colorTextPush="#0b1119"
+           font="f11b" align="center" valign="middle" cursor="hand"/>
+    <class name="cls_btn_ghost" colorText="#aab6c8" colorTextHover="#e8edf5"
+           font="f11" align="center" valign="middle" cursor="hand"/>
   </style>
 
   <objattr>

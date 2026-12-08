@@ -111,14 +111,8 @@ target_link_libraries(${current_project} httpclient)
 #            运行时优先用内置资源，单文件拷走也能跑（见 main.cpp）
 if (CMAKE_SYSTEM_NAME MATCHES Windows)
     add_dependencies(${current_project} soui-sys-resource)
-    if (MSVC AND MSVC_VERSION GREATER_EQUAL 1900)
-        # SOUI 内部不会主动调用 SetProcessDpiAwareness，缺少这份清单时进程会被
-        # DWM 当成 96DPI 程序做位图拉伸，高 DPI 屏上整个窗口发虚。
-        set(DPI_AWARE_MANIFEST "${PROJECT_SOURCE_DIR}/__cmake/dpi_aware.manifest")
-        set_target_properties(${current_project} PROPERTIES
-            LINK_FLAGS "/MANIFEST:EMBED /MANIFESTINPUT:${DPI_AWARE_MANIFEST}"
-        )
-    else ()
+    soui_embed_dpi_manifest(${current_project})
+    if (NOT MSVC)
         # MinGW/windres 没有等价的链接器开关，改由 .rc 把同一份清单作为
         # RT_MANIFEST 资源嵌入（rc 里用 #ifdef SOUI_EMBED_MANIFEST 包住）
         set_source_files_properties("${CMAKE_CURRENT_SOURCE_DIR}/${current_project}.rc"
