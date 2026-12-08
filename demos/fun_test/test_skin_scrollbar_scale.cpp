@@ -99,7 +99,7 @@ TEST(soui_skin_scrollbar, scaled_thumb_keeps_rounded_corners_at_200_percent)
     ASSERT_TRUE(app.renderFactory->CreateRenderTarget(&pRT, 24, 18));
     CRect rc(0, 0, 24, 18); // 200% 下的最小滑块(18px)与滚动条宽度(24px)
     pRT->BeginDraw();
-    pRT->FillSolidRect(&rc, RGB(255, 255, 255));
+    pRT->FillSolidRect(&rc, RGBA(255, 255, 255, 255));
     dst.DrawByState2(pRT, &rc, MAKESBSTATE(SB_THUMBTRACK, SBST_NORMAL, TRUE), 255);
     pRT->EndDraw();
 
