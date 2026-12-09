@@ -442,6 +442,163 @@ void STabCtrl::GetChildrenLayoutRect(RECT *prc) const
     *prc = rcRet;
 }
 
+void STabCtrl::GetTitleStripSize(int &nWidth, int &nHeight) const
+{
+    // 标题条只占 tabAlign 方向的一条（AlignMiddle 时每个 page 各占一条，页面上方下方都有）。
+    // 厚度口径与 GetChildrenLayoutRect 一致（都取自 GetTitleRect），否则留给标签条的空间
+    // 和交给页面的空间会互相矛盾。
+    nWidth = 0;
+    nHeight = 0;
+    CRect rcTitle = GetTitleRect();
+    switch (m_nTabAlign)
+    {
+    case AlignTop:
+    case AlignBottom:
+        nHeight = rcTitle.Height();
+        break;
+    case AlignLeft:
+    case AlignRight:
+        nWidth = rcTitle.Width();
+        break;
+    case AlignMiddle:
+        nHeight = rcTitle.Height() * GetItemCount();
+        break;
+    }
+}
+
+static const int KTabCtrl_MaxSize = 10000; // 与 SWindow::KWnd_MaxSize 同值：未定轴的哨兵
+
+void STabCtrl::GetDesiredSize(SIZE *psz, int nParentWid, int nParentHei)
+{
+    // 按 SWindow::GetDesiredSize 的流程独立实现，不调基类版本。唯一的内容差别是标题条：
+    // 它不是子窗口，基类那套 max(子窗口, 自身文本) + padding + margin 不会算它。
+    // 这里把"页 + 标题条"当作 tabctrl 的内容尺寸参与 max，其余（回调、指定尺寸、
+    // MatchParent 与 wrap 的互相转换、padding/margin）与 SWindow 保持一致。
+    if (m_funSwndProc)
+    {
+        // 接口约定 wp=父宽, lp=父高（SWindow 那份实现把父高传了两次，这里按约定传）。
+        BOOL bRet = m_funSwndProc(this, UM_GETDESIREDSIZE, nParentWid, nParentHei, (LRESULT *)psz);
+        if (bRet)
+            return;
+    }
+
+    ILayoutParam *pLayoutParam = GetLayoutParam();
+    bool bSaveHorz = nParentWid == SIZE_WRAP_CONTENT && pLayoutParam->IsMatchParent(Horz);
+    bool bSaveVert = nParentHei == SIZE_WRAP_CONTENT && pLayoutParam->IsMatchParent(Vert);
+    if (bSaveHorz)
+        pLayoutParam->SetWrapContent(Horz);
+    if (bSaveVert)
+        pLayoutParam->SetWrapContent(Vert);
+
+    CSize szRet(KTabCtrl_MaxSize, KTabCtrl_MaxSize);
+    if (pLayoutParam->IsSpecifiedSize(Horz))
+    {
+        SLayoutSize layoutSize;
+        pLayoutParam->GetSpecifiedSize(Horz, &layoutSize);
+        szRet.cx = layoutSize.toPixelSize(GetScale());
+    }
+    else if (pLayoutParam->IsMatchParent(Horz) && nParentWid >= 0)
+    {
+        szRet.cx = nParentWid;
+    }
+
+    if (pLayoutParam->IsSpecifiedSize(Vert))
+    {
+        SLayoutSize layoutSize;
+        pLayoutParam->GetSpecifiedSize(Vert, &layoutSize);
+        szRet.cy = layoutSize.toPixelSize(GetScale());
+    }
+    else if (pLayoutParam->IsMatchParent(Vert) && nParentHei >= 0)
+    {
+        szRet.cy = nParentHei;
+    }
+
+    if (szRet.cx == KTabCtrl_MaxSize || szRet.cy == KTabCtrl_MaxSize)
+    {
+        CRect rcPadding = GetStyle().GetPadding();
+        CRect rcMargin = GetStyle().GetMargin();
+
+        CSize szChilds;
+        if (GetChildrenCount() > 0)
+        {
+            CSize szParent(nParentWid, nParentHei);
+            if (nParentWid > 0)
+            {
+                szParent.cx -= rcMargin.left + rcPadding.left + rcMargin.right + rcPadding.right;
+                if (szParent.cx < 0)
+                    szParent.cx = 0;
+            }
+            if (nParentHei > 0)
+            {
+                szParent.cy -= rcMargin.top + rcPadding.top + rcMargin.bottom + rcPadding.bottom;
+                if (szParent.cy < 0)
+                    szParent.cy = 0;
+            }
+            szChilds = MeasureChildren(szParent.cx, szParent.cy);
+        }
+
+        // 标题条不在子窗口树里：并入 szChilds 后再与自身文本取 max，"页+条"才是一体的
+        // 内容尺寸；padding/margin 的加法与 SWindow 完全相同，不必事后在轴上补差值。
+        if (GetItemCount() > 0)
+        {
+            int nStripWid = 0;
+            int nStripHei = 0;
+            GetTitleStripSize(nStripWid, nStripHei);
+            szChilds.cx += nStripWid;
+            szChilds.cy += nStripHei;
+        }
+
+        CRect rcTest(CPoint(), szChilds);
+        rcTest.InflateRect(rcMargin);
+        rcTest.InflateRect(rcPadding);
+
+        if (pLayoutParam->IsWrapContent(Horz) || (pLayoutParam->IsMatchParent(Horz) && nParentWid < SIZE_WRAP_CONTENT))
+            szRet.cx = rcTest.Width();
+        if (pLayoutParam->IsWrapContent(Vert) || (pLayoutParam->IsMatchParent(Vert) && nParentHei < SIZE_WRAP_CONTENT))
+            szRet.cy = rcTest.Height();
+    }
+
+    if (bSaveHorz)
+        pLayoutParam->SetMatchParent(Horz);
+    if (bSaveVert)
+        pLayoutParam->SetMatchParent(Vert);
+
+    *psz = szRet;
+}
+
+SIZE STabCtrl::MeasureChildren(int nParentWid, int nParentHei)
+{
+    // 每个 page 在 InsertItem 里都被强制成 MatchParent(Both)，而布局的 MeasureChildren
+    // 只统计可见子窗口，所以基类实现量到的只是当前页（还会被 MatchParent 拉平成父尺寸）。
+    // tabctrl 必须容得下最大的那个 page：逐个 page 量一次取最大值。
+    // 这里只回答"页要多大"；占地方的标题条由 GetDesiredSize 补。
+    SIZE szRet = { 0, 0 };
+    if (GetItemCount() == 0)
+        return szRet;
+
+    int nStripWid = 0;
+    int nStripHei = 0;
+    GetTitleStripSize(nStripWid, nStripHei);
+
+    // 页面实际可用的框 = 父给的空间 - 标题条。父给的是 wrapContent(<0) 时原样透传，
+    // 让 page 自己按内容撑开（page 的 MatchParent 会在这里被转成 wrapContent）。
+    int nPageWid = nParentWid;
+    int nPageHei = nParentHei;
+    if (nPageWid > 0)
+        nPageWid = smax(nPageWid - nStripWid, 0);
+    if (nPageHei > 0)
+        nPageHei = smax(nPageHei - nStripHei, 0);
+
+    for (int i = 0; i < GetItemCount(); i++)
+    {
+        SIZE szPage = { 0, 0 };
+        m_lstPages[i]->GetDesiredSize(&szPage, nPageWid, nPageHei);
+        szRet.cx = smax(szRet.cx, szPage.cx);
+        szRet.cy = smax(szRet.cy, szPage.cy);
+    }
+    return szRet;
+}
+
 void STabCtrl::OnLButtonDown(UINT nFlags, CPoint point)
 {
     SWindow::OnLButtonDown(nFlags, point);
@@ -840,6 +997,9 @@ CRect STabCtrl::GetTitleRect() const
 {
     CRect rcTitle;
     GetClientRect(rcTitle);
+    // GetClientRect 只扣了 margin，标题条必须落在 padding 以内，否则会压在 padding 上，
+    // 并与 GetChildrenLayoutRect 算出的页面区重叠。
+    rcTitle.DeflateRect(GetStyle().GetPadding());
     int tabWid = rcTitle.Width();
     if (m_szTab[0].isSpecifiedSize())
         tabWid = m_szTab[0].toPixelSize(GetScale());
@@ -943,8 +1103,10 @@ BOOL STabCtrl::GetItemRect2(int nIndex, CRect &rcItem, IRenderTarget *pRT) const
     int nTabPos = m_nTabPos.toPixelSize(nScale);
     if (m_nTabAlign == AlignMiddle)
     {
-        // middle, each tab is same height
+        // middle, each tab is same height。标题条从 padding 内边缘开始，
+        // 多个标签+页面的堆叠总高度就是扣过 padding 的客户区高度。
         CRect rcClient = GetClientRect();
+        rcClient.DeflateRect(GetStyle().GetPadding());
         int nTabHeight = rcTitle.Height();
         rcItem = CRect(0, 0, rcTitle.Width(), nTabHeight);
         if (nIndex <= m_nCurrentPage)

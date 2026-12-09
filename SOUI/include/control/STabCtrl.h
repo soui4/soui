@@ -327,6 +327,49 @@ class SOUI_EXP STabCtrl
      */
     STDMETHOD_(void, GetChildrenLayoutRect)(THIS_ RECT *prc) SCONST OVERRIDE;
 
+  public:
+    /**
+     * @brief Calculates the desired size of the tab control.
+     *
+     * Implemented after SWindow::GetDesiredSize rather than delegating to it: a tab control
+     * also spends space on the title strip, which is not a child window. The page size plus
+     * the title strip is used as the content size before max() with the window text, so the
+     * padding/margin handling stays identical to SWindow.
+     *
+     * @param psz Receives the desired size.
+     * @param nParentWid Width available from the parent.
+     * @param nParentHei Height available from the parent.
+     */
+    STDMETHOD_(void, GetDesiredSize)(THIS_ SIZE *psz, int nParentWid, int nParentHei) OVERRIDE;
+
+    /**
+     * @brief Measures the size occupied by the tab pages (title strip excluded).
+     *
+     * Called by STabCtrl::GetDesiredSize for the content-measured axes. Each page is forced
+     * to MatchParent(Both) when inserted, and the layout measures visible children only, so
+     * the default implementation reports the current page (flattened to the parent size).
+     * Here every page is measured on its own and the maximum is used; the room taken by the
+     * title strip is subtracted from the space handed to the pages.
+     *
+     * @param nParentWid Width available from the parent (SIZE_WRAP_CONTENT to fit content).
+     * @param nParentHei Height available from the parent (SIZE_WRAP_CONTENT to fit content).
+     * @return Size of the largest page.
+     */
+    virtual SIZE MeasureChildren(int nParentWid, int nParentHei) OVERRIDE;
+
+  protected:
+    /**
+     * @brief Gets the thickness of the title strip along the tab alignment axis.
+     *
+     * Uses the same source as GetChildrenLayoutRect (GetTitleRect), so the space reserved
+     * for the tabs and the space handed to the pages never disagree. The axis the tabs do
+     * not sit on is reported as 0. AlignMiddle stacks one strip per page.
+     *
+     * @param nWidth Receives the width consumed by the title strip.
+     * @param nHeight Receives the height consumed by the title strip.
+     */
+    void GetTitleStripSize(int &nWidth, int &nHeight) const;
+
     /**
      * @brief Gets the rectangle of the tab header.
      * @return Rectangle of the tab header.
