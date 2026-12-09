@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  资源索引：手工维护的源文件，uiresbuilder 只读它。
+  新增/改名/删除布局、皮肤、字符串后必须自己改这里，然后重新运行：
+    uiresbuilder -p uires -i <本文件> -r res/soui_res.rc2 -h resource.h idtable
+  不要手改生成的 resource.h / soui_res.rc2。
+-->
+<resource>
+  <UIDEF>
+    <file name="xml_init" path="uidef/init.xml" />
+  </UIDEF>
+
+  <values>
+    <file name="string" path="values/string.xml" />
+    <file name="color" path="values/color.xml" />
+    <file name="skin" path="values/skin.xml" />
+  </values>
+
+  <ICON>
+    <file name="ICON_LOGO" path="image/img_logo.ico" />
+  </ICON>
+
+  <!-- LAYOUT / SMENU / SMENUEX 默认参与控件 name/id 扫描 -->
+  <LAYOUT>
+    <file name="dlg_main" path="xml/dlg_main.xml" />
+    <file name="dlg_about" path="xml/dlg_about.xml" />
+  </LAYOUT>
+
+  <SMENU>
+    <file name="menu_main" path="smenu/menu_main.xml" />
+  </SMENU>
+
+  <!--
+    只有带 name 属性的控件才会生成 R.name.xxx / R.id.xxx / R.ID.xxx。
+    例：<button name="btn_ok" .../>            -> 自动分配 ID
+        <button name="btn_ok" id="401" .../>   -> ID = 401
+    不要写 id="btn_ok" 这种字符串形式的 ID（会被 atoi 成 0）。
+    name 长度不超过 50 字符（SNamedID::MAX_NAME）。
+  -->
+</resource>

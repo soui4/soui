@@ -1,0 +1,77 @@
+﻿cmake_minimum_required(VERSION 3.16)
+project(my_soui_app)
+
+# Windows 沿用 SOUI4_INSTALL_32 / SOUI4_INSTALL_64；其他平台交给 find_package。
+if(CMAKE_SYSTEM_NAME MATCHES "Windows")
+  if(CMAKE_SIZEOF_VOID_P EQUAL 4)
+    file(TO_CMAKE_PATH "$ENV{SOUI4_INSTALL_32}" SOUI_INSTALL_DIR)
+  else()
+    file(TO_CMAKE_PATH "$ENV{SOUI4_INSTALL_64}" SOUI_INSTALL_DIR)
+  endif()
+endif()
+
+find_package(soui4 REQUIRED)
+if(NOT SOUI_INSTALL_DIR)
+  set(SOUI_INSTALL_DIR "${SOUI_PREFIX}")
+endif()
+
+include_directories(${SOUI_INCLUDE_DIRS})
+link_directories(${SOUI_LIBRARY_DIRS})
+
+# ABI 必须与库构建一致：UNICODE / WCHAR / MT / SUPPORT_XP 来自 build.cfg。
+include(${SOUI_PREFIX}/__cmake/internal_utils.cmake)
+include(${SOUI_PREFIX}/__cmake/global.cmake)
+if(CMAKE_SYSTEM_NAME MATCHES "Windows")
+  set(SOUI_ROOT ${SOUI_PREFIX})
+  readSettingFile(${SOUI_ROOT}/include/config/build.cfg UNICODE "1" SOUI_USE_UNICODE)
+  readSettingFile(${SOUI_ROOT}/include/config/build.cfg WCHAR "1" SOUI_WCHAR_AS_DEFAULT)
+  readSettingFile(${SOUI_ROOT}/include/config/build.cfg MT "0" SOUI_SHARED_CRT)
+  readSettingFile(${SOUI_ROOT}/include/config/build.cfg SUPPORT_XP "1" SOUI_XP_TOOLSET)
+  config_compiler_and_linker()
+endif()
+
+include(${SOUI_INSTALL_DIR}/__cmake/windres.cmake)
+
+file(GLOB CURRENT_HEADERS *.h *.hpp)
+file(GLOB CURRENT_SRCS *.cpp)
+file(GLOB_RECURSE CURRENT_SOUIS uires/*.*)
+file(GLOB_RECURSE CURRENT_RC *.rc *.rc2)
+
+# uiresbuilder：uires.idx 手工维护，产物不要手改；idtable 保证 ID 稳定。
+set(UIRES_RES_HEADER ${CMAKE_CURRENT_SOURCE_DIR}/res/resource.h)
+add_custom_command(
+  OUTPUT ${UIRES_RES_HEADER}
+  COMMAND ${SOUI_PREFIX}/bin/${CMAKE_BUILD_TYPE}/uiresbuilder
+          -i ${CMAKE_CURRENT_SOURCE_DIR}/uires/uires.idx
+          -p uires
+          -r ${CMAKE_CURRENT_SOURCE_DIR}/res/soui_res.rc2
+          -h ${UIRES_RES_HEADER}
+          idtable
+  DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/uires/uires.idx ${CURRENT_SOUIS}
+  WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+  VERBATIM)
+set_source_files_properties(${UIRES_RES_HEADER} PROPERTIES GENERATED TRUE)
+
+add_soui_exe(my_app WIN32
+  ${CURRENT_HEADERS} ${CURRENT_SRCS} ${CURRENT_SOUIS}
+  ${UIRES_RES_HEADER} ${CURRENT_RC})
+target_compile_resources(my_app ${CURRENT_RC}
+  INCLUDE_DIRS ${SOUI_INSTALL_DIR}/include/config)
+
+# 静态 DLL/LIB 差异、第三方依赖与 Unix 循环依赖都由 soui::all 处理。
+target_link_libraries(my_app soui::all)
+
+# DLL 形态：把 SOUI 的 DLL/SO 放到 exe 同目录；静态形态这一步无副作用。
+if(MSVC OR CMAKE_CONFIGURATION_TYPES)
+  add_custom_command(TARGET my_app POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+            "${SOUI_PREFIX}/bin/$<CONFIG>" $<TARGET_FILE_DIR:my_app>)
+else()
+  file(GLOB SOUI_BIN_FILES ${SOUI_PREFIX}/bin/${CMAKE_BUILD_TYPE}/*.so
+                           ${SOUI_PREFIX}/bin/${CMAKE_BUILD_TYPE}/*.dll)
+  add_app_res_files(my_app "${SOUI_BIN_FILES}" "")
+endif()
+
+add_app_res_folder_with_deps(my_app ${CMAKE_CURRENT_SOURCE_DIR}/uires data/uires)
+file(GLOB_RECURSE SOUI_RES ${SOUI_PREFIX}/resources/*.*)
+add_app_res_files(my_app "${SOUI_RES}" data)

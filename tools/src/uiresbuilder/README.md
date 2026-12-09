@@ -248,23 +248,18 @@ switch (nID) {
 }
 ```
 
-#### c. `INIT_R_DATA` —— 实例化全局对象
+#### c. `INIT_R_DATA` —— 实例化全局对象（当前版本）
 
-项目**仅一个**编译单元（通常主 `.cpp`）在 `#include "resource.h"` 之前定义：
+当前 `residbuilder.cpp` 生成的 `resource.h` 通过 `#ifdef INIT_R_DATA` 控制 `R` / `UIRES` 两个全局实例本体的输出。项目**仅一个**编译单元（通常主 `.cpp`）在 `#include "resource.h"` **之前**定义该宏：
 
 ```cpp
 #define INIT_R_DATA
-#include "resource.h"    // 本单元会输出 R / UIRES 两个全局实例本体
+#include "res/resource.h"    // 本单元会输出 R / UIRES 两个全局实例本体
 ```
 
-其余编译单元直接 `#include "resource.h"` 即可（走 `extern` 声明分支）。或者用项目里已经内置的：
+其余编译单元直接 `#include "resource.h"` 即可（走 `extern` 声明分支）。仓库里 `demos/demo`、`demos/WidgetsGallery`、`demos/SoTool`、`demos/wallpaper`、`demos/dpidemo` 等入口均为这一写法。
 
-```cpp
-#include "resource.h"
-ROBJ_IN_CPP   // 等价于 R 和 UIRES 两个 const 实例定义（写在任意 .cpp 顶层）
-```
-
-> `ROBJ_IN_CPP` 宏定义在 resource.h 靠近顶部位置，是生成内容的一部分。
+> **老版本提示（容易搞反）**：早期版本的生成头会自带 `ROBJ_IN_CPP` 宏（`#define ROBJ_IN_CPP const _R R; const _UIRES UIRES;`），在 `.cpp` 顶层写 `ROBJ_IN_CPP` 即可完成实例化。工具源码中至今保留 `ROBJ_DEF` 常量，但**当前生成头已不再输出它**；`demos/uieditor/SouiEditor.cpp:18` 那句"ROBJ_IN_CPP是resource.h中定义的宏"是旧注释，其下一行实际就是 `#define INIT_R_DATA`。新工程一律使用 `INIT_R_DATA`，只有接手明确基于老版本生成头的项目才使用 `ROBJ_IN_CPP`。
 
 ### 3. `R.js`（JS/TS ESM 模块）
 

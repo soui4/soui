@@ -1,0 +1,7 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<!-- 放到 uires/anim/，用 anim:modal_in 引用；仅做绘制变换，不改变布局属性。 -->
+<set interpolator="Decelerate" shareInterpolator="true">
+  <alpha duration="200" fromAlpha="0.0" toAlpha="1.0"/>
+  <translate duration="200" fromXDelta="0.0" toXDelta="0.0"
+             fromYDelta="100.0%" toYDelta="0.0"/>
+</set>

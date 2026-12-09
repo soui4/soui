@@ -1,0 +1,25 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<!--
+  高分屏布局模板。
+  1. 入口需设置 SLayoutSize::defUnit = SOUI::dp（或 init.xml 配 defUnit）
+  2. 宿主窗口需继承 SDpiHandler<T> 并串上 CHAIN_MSG_MAP
+  3. 需要精确物理像素的地方显式写 px，不依赖可变的 defUnit
+  4. -1/-2 与 weight 的规则见 soui-app-dev/references/layout-rules.md
+-->
+<SOUI trCtx="dlg_main" title="@string/app_name" minsize="600dp,400dp" resizable="1">
+	<window layout="vbox" size="-2,-2" margin="10dp,10dp,10dp,10dp" interval="8dp">
+		<!-- dp 尺寸随 scale 放大 -->
+		<text text="@string/welcome_title" size="-2,32dp" gravity="center"/>
+		<edit name="edt_input" size="-2,28dp" cueText="@string/search_hint"/>
+
+		<!-- 交叉轴 -2 撑满；排列轴 0 + weight 分配剩余空间 -->
+		<listview name="lv_items" size="-2,0" weight="1" trCtx="playlist"/>
+
+		<!-- 1px 边框这类需要精确像素的地方显式写 px -->
+		<window size="-2,1px" skin="skin_divider"/>
+		<window layout="hbox" size="-2,36dp" gravity="right" interval="8dp">
+			<button name="btn_ok" text="@string/btn_ok" size="80dp,28dp"/>
+			<button name="btn_cancel" text="@string/btn_cancel" size="80dp,28dp"/>
+		</window>
+	</window>
+</SOUI>

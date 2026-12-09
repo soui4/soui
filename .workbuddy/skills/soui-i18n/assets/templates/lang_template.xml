@@ -1,0 +1,54 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<!--
+  语言包模板。复制为 lang_cn.xml / lang_en.xml / lang_xx.xml。
+  name: 语言名，与 SetLanguage 传入值一致
+  guid: 与切换流程配套；走 SetLanguage -> InstallTranslator 时各语言可共用同一 GUID
+  font: 切换后由 getFontInfo + GETUIDEF->SetDefFontInfo 生效，按目标语言修改
+-->
+<language name="cn" guid="{A1B2C3D4-E5F6-7890-ABCD-EF1234567890}" font="face:Microsoft YaHei,size:14,charset:134">
+	<!-- 无名 context：全局通用翻译，所有窗口和代码路径都能命中 -->
+	<context>
+		<message>
+			<source>My Application</source>
+			<translation>我的应用</translation>
+		</message>
+		<message>
+			<source>OK</source>
+			<translation>确定</translation>
+		</message>
+		<message>
+			<source>Cancel</source>
+			<translation>取消</translation>
+		</message>
+		<message>
+			<source>close</source>
+			<translation>关闭</translation>
+		</message>
+		<!-- 占位符与 \n 必须原样保留 -->
+		<message>
+			<source>Saved to:\n%s</source>
+			<translation>已保存到：\n%s</translation>
+		</message>
+	</context>
+
+	<!-- 具名 context：对应窗口根节点的 trCtx="dlg_main" 或代码 TR(src, L"dlg_main") -->
+	<context name="dlg_main">
+		<message>
+			<source>Main Window</source>
+			<translation>主窗口</translation>
+		</message>
+		<!-- 同一 source 在不同 context 可有不同译文 -->
+		<message>
+			<source>settings</source>
+			<translation>设置</translation>
+		</message>
+	</context>
+
+	<!-- 提示类文本：代码里 TR(src, L"tip") 或控件 tip 属性继承的 context -->
+	<context name="tip">
+		<message>
+			<source>settings</source>
+			<translation>打开设置</translation>
+		</message>
+	</context>
+</language>

@@ -73,7 +73,8 @@ ios/
 /.lock_cleanup
 /demos/ohos-demo/.clang-tidy
 /demos/ohos-demo/.clangd
-/.workbuddy
+/.workbuddy/*
+!/.workbuddy/skills/
 /.trae
 *.deb
 /soui-ohos-lib/BuildProfile.ets

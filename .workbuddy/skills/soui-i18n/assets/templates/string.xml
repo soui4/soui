@@ -1,0 +1,21 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<string>
+	<!-- 窗口标题 / 通用文本：英文源串是译文表 <source> 的匹配基准，改这里必须同步所有语言包 -->
+	<app_name value="My Application"/>
+	<dlg_main_title value="Main Window"/>
+
+	<!-- 按钮与提示 -->
+	<btn_ok value="OK"/>
+	<btn_cancel value="Cancel"/>
+	<tip_close value="close"/>
+	<tip_settings value="settings"/>
+
+	<!-- 带占位符：译文里必须原样保留 %s / %d / {key} 和 \n -->
+	<msg_saved_to value="Saved to:\n%s"/>
+	<msg_count value="%d items"/>
+
+	<!-- 语言菜单项 -->
+	<chinese value="chinese"/>
+	<english value="english"/>
+	<language_tip value="language"/>
+</string>

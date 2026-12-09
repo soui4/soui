@@ -1,0 +1,25 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<!--
+  多语言窗口布局模板。
+  1. 根节点 trCtx 与语言包的 <context name="..."> 对应
+  2. text / title / tip / cueText 用 @string/key 引用 values/string.xml
+  3. 局部需要不同译文的子树单独设 trCtx
+  4. 尺寸规则见 soui-app-dev/references/layout-rules.md：排列轴用 0+weight，交叉轴才用 -2
+-->
+<SOUI trCtx="dlg_main" title="@string/app_name" minsize="600,400"
+      wndType="normal" resizable="1">
+	<window layout="vbox" size="-2,-2" margin="10,10,10,10">
+		<text text="@string/dlg_main_title" size="-2,-1" gravity="center"/>
+
+		<!-- 交叉轴(width)用 -2 撑满；排列轴(height)给具体值 -->
+		<edit name="edt_input" size="-2,28" cueText="@string/search_hint"/>
+
+		<!-- 排列轴用 0 + weight 分配剩余空间，不要写 height="-2" -->
+		<listview name="lv_items" size="-2,0" weight="1" trCtx="playlist"/>
+
+		<window layout="hbox" size="-2,36" gravity="right">
+			<button name="btn_ok" text="@string/btn_ok" size="80,28"/>
+			<button name="btn_cancel" text="@string/btn_cancel" size="80,28"/>
+		</window>
+	</window>
+</SOUI>

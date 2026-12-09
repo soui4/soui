@@ -1,0 +1,17 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<!--
+  多倍图皮肤模板。按档位拆成多个文件，同名 skin 用 scale 区分。
+  文件名约定：skin.xml（默认100）、skin_125.xml、skin_150.xml、skin_200.xml
+  图片资源：pic_100.png / pic_125.png / pic_150.png / pic_200.png
+  uidef/init.xml 里用 <skin src="values:skin"/> 引入默认档，
+  其余档位文件由 uires.idx 索引，框架按当前 scale 自动选档。
+-->
+<skin>
+	<imglist name="scale_pic" src="img:pic_100"/>
+	<imgframe2 name="chat_bg" src="img:chat.9"/>
+	<shape name="shape_test" shape="oval">
+		<corners radius="5dp"/>
+		<size width="100dp" height="100dp"/>
+		<stroke style="solid" width="2dp" color="#00ff00"/>
+	</shape>
+</skin>

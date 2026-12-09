@@ -1,0 +1,18 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<SOUI name="mainWindow" title="My Dialog" width="400" height="300"
+      resizable="1" wndType="appMain">
+  <!-- root 是 vbox：排列轴=高，交叉轴=宽 -->
+  <root skin="_skin.sys.wnd.bkgnd" layout="vbox" padding="10,10,10,10" interval="8">
+    <!-- 交叉轴 -2 撑满宽度，排列轴给固定高度：安全 -->
+    <text name="txt_title" size="-2,30" text="标题" font="size:14,bold:1" align="center"/>
+    <text name="txt_name" size="-2,24" text="@string/app_name"/>
+    <myctrl name="myctrl1" size="-2,40" text="示例" colorText="#FF0000" min="0" max="100"/>
+    <!-- 排列轴=0 + weight=1 吃掉剩余高度；不要写 height="-2" -->
+    <window size="-2,0" weight="1"/>
+    <!-- 底部按钮行：hbox 内排列轴=宽，按钮给固定尺寸 -->
+    <window size="-2,30" layout="hbox" interval="8" gravity="center">
+      <button name="btn_ok" size="100,28" text="确定"/>
+      <button name="btn_cancel" size="100,28" text="取消"/>
+    </window>
+  </root>
+</SOUI>
