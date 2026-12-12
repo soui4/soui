@@ -1,4 +1,4 @@
-/**
+﻿/**
  * swinx flock regression tests: the global handle table / shared memory lock
  * was switched from POSIX named semaphores (sem_open/sem_wait/sem_post) to
  * fcntl record locks on a dedicated lock file.
@@ -41,6 +41,7 @@
 
 #include <gtest/gtest.h>
 #include <windows.h> // swinx API surface (CreateEventA/CreateProcessA/...)
+#include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <signal.h>
@@ -50,7 +51,27 @@
 #include <sys/wait.h>
 #include <unistd.h>
 
+#include <atomic>
+#include <mutex>
+#include <set>
 #include <string>
+#include <thread>
+#include <vector>
+
+// local（进程内）句柄表构建下，命名对象不跨进程可见：另一个进程创建的事件/
+// 互斥量在本进程内打不开，全局句柄表锁的跨进程语义也不适用。下面两个用例
+// 验证的正是跨进程语义，按构建配置跳过（与 swinx/doc/swinx-命名句柄表说明.md 一致）。
+// 兼容仓库内的旧版 gtest（无 GTEST_SKIP），沿用 test_multimon.cpp 的写法。
+#if defined(SWINX_LOCAL_HANDLE_TABLE) && SWINX_LOCAL_HANDLE_TABLE
+#define FLOCK_SKIP_IF_LOCAL(reason) \
+    do                             \
+    {                              \
+        SUCCEED() << reason;       \
+        return;                    \
+    } while (0)
+#else
+#define FLOCK_SKIP_IF_LOCAL(reason) ((void)0)
+#endif
 
 // The class under test - the exact template instantiation the global handle
 // table uses (kSharedNumber = 5, see sharedmem.h / SharedMemory).
@@ -251,6 +272,7 @@ TEST(swinx_flock, crash_holder_releases_flock)
 // ------------------------------------------------------------------------
 TEST(swinx_flock, named_objects_usable_after_abrupt_exit)
 {
+    FLOCK_SKIP_IF_LOCAL("named objects are process-local in this build");
     char evt1[64], mut1[64], evt2[64];
     unsigned pid = (unsigned)GetCurrentProcessId();
     snprintf(evt1, sizeof(evt1), "swinx_flock_evt_%u", pid);
@@ -409,6 +431,7 @@ bool spawn_probe_and_wait(DWORD timeout_ms, DWORD *code_out)
 
 TEST(swinx_flock, startup_survives_crashed_lock_holder)
 {
+    FLOCK_SKIP_IF_LOCAL("the global handle table lock is process-local in this build");
     // holder: take the GLOBAL table's lock through the swinx lock class
     // (same shared-memory name => same lock file the constructor uses)
     int ready[2], quitp[2];
@@ -439,5 +462,205 @@ TEST(swinx_flock, startup_survives_crashed_lock_holder)
         << "probe never exited: startup wedged after a crashed lock holder";
     EXPECT_EQ(code, 0u) << "probe failed in a fresh process after holder crash";
 }
+
+// ------------------------------------------------------------------------
+// shared（全局句柄表）分支的本地回归：命名同步对象通过 FIFO 文件传递信号。
+// local 分支走匿名管道、不跨进程共享，所以该用例只在 shared 构建里编译：
+//   1. 同进程 Create/Open 出的两个 handle 必须共享同一条信号通道；
+//   2. 另一个进程按名字 Open 同一个对象并 SetEvent，本进程必须收到信号。
+// ------------------------------------------------------------------------
+#if !SWINX_LOCAL_HANDLE_TABLE
+TEST(swinx_flock, shared_named_event_signal_channel)
+{
+    char name[64];
+    snprintf(name, sizeof(name), "swinx_flock_shared_chan_%u",
+        (unsigned)GetCurrentProcessId());
+
+    HANDLE created = CreateEventA(NULL, TRUE, FALSE, name);
+    ASSERT_TRUE(created != NULL);
+    EXPECT_EQ(WaitForSingleObject(created, 0), (DWORD)WAIT_TIMEOUT);
+
+    // 同一个进程内 Open 出来的 handle 必须和 Create 的 handle 共享通道
+    HANDLE opened = OpenEventA(EVENT_MODIFY_STATE | SYNCHRONIZE, FALSE, name);
+    ASSERT_TRUE(opened != NULL);
+    EXPECT_EQ(WaitForSingleObject(opened, 0), (DWORD)WAIT_TIMEOUT);
+    EXPECT_TRUE(SetEvent(opened));
+    EXPECT_EQ(WaitForSingleObject(created, 0), (DWORD)WAIT_OBJECT_0);
+    EXPECT_TRUE(ResetEvent(created));
+    EXPECT_EQ(WaitForSingleObject(opened, 0), (DWORD)WAIT_TIMEOUT);
+
+    // 另一个进程按名字 Open 并置位，验证 FIFO 的跨进程信号传递
+    int res[2];
+    ASSERT_EQ(pipe(res), 0);
+    pid_t setter = fork();
+    ASSERT_GE(setter, 0);
+    if (setter == 0)
+    {
+        close(res[0]);
+        HANDLE h = OpenEventA(EVENT_MODIFY_STATE | SYNCHRONIZE, FALSE, name);
+        char c = h ? (SetEvent(h) ? 0 : 2) : 1;
+        if (h)
+            CloseHandle(h);
+        ssize_t n = write(res[1], &c, 1);
+        (void)n;
+        _exit(c);
+    }
+    close(res[1]);
+    char rbuf = 0;
+    ASSERT_EQ(read(res[0], &rbuf, 1), 1) << "setter died before reporting";
+    close(res[0]);
+    reap_child(setter);
+    EXPECT_EQ((unsigned char)rbuf, 0) << "setter step code " << (int)rbuf;
+    EXPECT_EQ(WaitForSingleObject(created, 2000), (DWORD)WAIT_OBJECT_0);
+
+    CloseHandle(opened);
+    CloseHandle(created);
+}
+#endif // !SWINX_LOCAL_HANDLE_TABLE
+
+// ------------------------------------------------------------------------
+// local（进程内句柄表）分支的本地回归：命名同步对象通过匿名管道传递信号。
+//   1. 同进程 Create/Open 出的两个 handle 必须共享同一条匿名管道；
+//   2. 另一个进程用不同名字创建对象并置位，不能串到本进程的管道。
+// ------------------------------------------------------------------------
+#if SWINX_LOCAL_HANDLE_TABLE
+TEST(swinx_flock, local_named_event_signal_channel)
+{
+    char name[64];
+    snprintf(name, sizeof(name), "swinx_flock_local_chan_%u",
+        (unsigned)GetCurrentProcessId());
+
+    HANDLE created = CreateEventA(NULL, TRUE, FALSE, name);
+    ASSERT_TRUE(created != NULL);
+    EXPECT_EQ(WaitForSingleObject(created, 0), (DWORD)WAIT_TIMEOUT);
+
+    HANDLE opened = OpenEventA(EVENT_MODIFY_STATE | SYNCHRONIZE, FALSE, name);
+    ASSERT_TRUE(opened != NULL);
+    EXPECT_EQ(WaitForSingleObject(opened, 0), (DWORD)WAIT_TIMEOUT);
+    EXPECT_TRUE(SetEvent(opened));
+    EXPECT_EQ(WaitForSingleObject(created, 0), (DWORD)WAIT_OBJECT_0);
+    EXPECT_TRUE(ResetEvent(created));
+    EXPECT_EQ(WaitForSingleObject(opened, 0), (DWORD)WAIT_TIMEOUT);
+
+    // 独立进程用不同名字建对象并置位：local 下信号通道匿名且按进程隔离
+    char otherName[80];
+    snprintf(otherName, sizeof(otherName), "swinx_flock_local_other_%u",
+        (unsigned)GetCurrentProcessId());
+    int res[2];
+    ASSERT_EQ(pipe(res), 0);
+    pid_t setter = fork();
+    ASSERT_GE(setter, 0);
+    if (setter == 0)
+    {
+        close(res[0]);
+        HANDLE h = CreateEventA(NULL, TRUE, FALSE, otherName);
+        char c = h ? (SetEvent(h) ? 0 : 2) : 1;
+        if (h)
+            CloseHandle(h);
+        ssize_t n = write(res[1], &c, 1);
+        (void)n;
+        _exit(c);
+    }
+    close(res[1]);
+    char rbuf = 0;
+    ASSERT_EQ(read(res[0], &rbuf, 1), 1) << "setter died before reporting";
+    close(res[0]);
+    reap_child(setter);
+    EXPECT_EQ((unsigned char)rbuf, 0) << "setter step code " << (int)rbuf;
+    EXPECT_EQ(WaitForSingleObject(created, 200), (DWORD)WAIT_TIMEOUT);
+
+    CloseHandle(opened);
+    CloseHandle(created);
+}
+
+// ------------------------------------------------------------------------
+// local（进程内句柄表）分支：命名对象的内部锁必须是进程内互斥量，不能落成
+// /tmp/<ns>-flock-key-<key>.lock。
+//
+// 背景：命名对象自带 GlobalMutex 保护槽位里的 sigCount / tid_owner。local 下这些
+// 对象只在本进程内可见，但改造前仍沿用 shared 的 TSemRwLock<1>，每个对象都会
+// 在 /tmp 建一条 fcntl 记录锁。改用槽位独占的 std::recursive_mutex 后这条路径
+// 不再落文件。
+//
+// 注意：这不是"补上原先缺失的互斥"。裸 fcntl 记录锁确实是进程级的（同进程内重复
+// 加锁静默成功），但 shared 侧在它外面套了 FlockGateState（见 src/sharedmem.h
+// 顶部：每锁文件一份进程内 gate 互斥量 + holders 计数），线程间互斥由那层保证。
+// 两种构建下 4 线程各 500 次 ReleaseSemaphore 都是 2000/2000 计数守恒。
+//
+// 判定方式：操作前后各取一次 /tmp 里的锁文件快照，断言差集为空。用差集而不是
+// "一个都不存在"，是因为改动前的构建（或同机 shared 构建）可能已经留下同名文件。
+// ------------------------------------------------------------------------
+namespace
+{
+
+// /tmp 下属于本构建命名空间的命名对象锁文件
+std::set<std::string> snapshot_obj_lock_files()
+{
+    std::set<std::string> files;
+    const std::string prefix = std::string(SWINX_IPC_NAMESPACE) + "-flock-key-";
+    DIR *dir = opendir("/tmp");
+    if (!dir)
+        return files;
+    while (struct dirent *ent = readdir(dir))
+    {
+        const std::string name(ent->d_name);
+        if (name.size() > prefix.size() && name.compare(0, prefix.size(), prefix) == 0)
+            files.insert(name);
+    }
+    closedir(dir);
+    return files;
+}
+
+} // namespace
+
+TEST(swinx_flock, local_named_objects_create_no_lock_files)
+{
+    const std::set<std::string> before = snapshot_obj_lock_files();
+    const unsigned pid = (unsigned)GetCurrentProcessId();
+
+    // 四种命名同步对象各建一个并用一次，确保 GlobalMutex 真的被绑定并取过锁
+    char name[80];
+    snprintf(name, sizeof(name), "swinx_flock_nofile_evt_%u", pid);
+    HANDLE evt = CreateEventA(NULL, TRUE, FALSE, name);
+    ASSERT_TRUE(evt != NULL);
+    EXPECT_TRUE(SetEvent(evt));
+    EXPECT_EQ(WaitForSingleObject(evt, 0), (DWORD)WAIT_OBJECT_0);
+    EXPECT_TRUE(ResetEvent(evt));
+
+    snprintf(name, sizeof(name), "swinx_flock_nofile_sem_%u", pid);
+    HANDLE sem = CreateSemaphoreA(NULL, 1, 2, name);
+    ASSERT_TRUE(sem != NULL);
+    EXPECT_EQ(WaitForSingleObject(sem, 0), (DWORD)WAIT_OBJECT_0);
+
+    snprintf(name, sizeof(name), "swinx_flock_nofile_mtx_%u", pid);
+    HANDLE mtx = CreateMutexA(NULL, FALSE, name);
+    ASSERT_TRUE(mtx != NULL);
+    EXPECT_EQ(WaitForSingleObject(mtx, 0), (DWORD)WAIT_OBJECT_0);
+
+    snprintf(name, sizeof(name), "swinx_flock_nofile_tmr_%u", pid);
+    HANDLE tmr = CreateWaitableTimerA(NULL, TRUE, name);
+    ASSERT_TRUE(tmr != NULL);
+    LARGE_INTEGER due;
+    due.QuadPart = 0;
+    EXPECT_TRUE(SetWaitableTimer(tmr, &due, 0, NULL, NULL, FALSE) != FALSE);
+    EXPECT_EQ(WaitForSingleObject(tmr, 2000), (DWORD)WAIT_OBJECT_0);
+
+    CloseHandle(tmr);
+    CloseHandle(mtx);
+    CloseHandle(sem);
+    CloseHandle(evt);
+
+    const std::set<std::string> after = snapshot_obj_lock_files();
+    std::string added;
+    for (std::set<std::string>::const_iterator it = after.begin(); it != after.end(); ++it)
+    {
+        if (before.find(*it) == before.end())
+            added += " " + *it;
+    }
+    EXPECT_TRUE(added.empty())
+        << "local 构建不应为命名对象创建 fcntl 锁文件，新增:" << added;
+}
+
+#endif // SWINX_LOCAL_HANDLE_TABLE
 
 #endif //_WIN32

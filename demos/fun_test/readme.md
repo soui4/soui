@@ -419,6 +419,23 @@ fun_test/
   - `test_memory.cpp` `local_alloc_lock_handle`：LocalHandle 的 HeapLock 配对修复。
   - `test_flock.cpp` `swinx_flock.*`：全局表锁命名信号量→fcntl 文件锁回归（持锁崩溃后启动不再卡死；      
     阻塞点均有 SIGALRM 看门狗，锁泄漏时判失败而非挂死）。
+    另含两条按构建分流的对称回归：`shared_named_event_signal_channel`（shared，FIFO 通道，
+    含 fork 子进程跨进程置位）与 `local_named_event_signal_channel`（local，匿名管道通道，
+    含独立进程不串信号），分别守护两种模式的句柄表/信号通道设计。
+    还有一条 local 专属：`local_named_objects_create_no_lock_files`（命名对象的内部锁改为
+    槽位 `std::recursive_mutex` 后，`/tmp` 下不得新增 `<ns>-flock-key-*.lock`）。
+  - `test_sync.cpp` 的对象级语义回归（`swinx_sync.*`，**三平台共用**：Windows 上对着系统 API
+    跑作基准，Linux / macOS 上对着 swinx 跑，断言完全相同）：
+    `named_handles_share_state_like_win32` 钉住"同一命名对象的多个 handle / 多线程访问具有
+    Windows 语义"（并发 `ReleaseSemaphore` 不丢更新、互斥量状态跨 handle 共享且只允许所有者
+    释放、自动复位事件一次只放行一个等待者）；`mutex_recursion_matches_win32` 钉住互斥量的线程
+    所有权与递归计数（同线程换 handle 再等也成功并 +1 层、`ReleaseMutex` 逐层递减、计数清零后
+    返回 `FALSE`、`bInitialOwner` 创建即 1 层、`WaitForMultipleObjects` 也计入一层）；
+    `mutex_abandoned_by_exited_owner` / `mutex_abandoned_wakes_blocked_waiter` /
+    `mutex_abandoned_in_wait_multiple` 覆盖 `WAIT_ABANDONED`（等待前持有者已经退出、等待中持有者
+    才退出、`WaitForMultipleObjects` 的 wait-any / wait-all 返回码）。跨进程那条
+    `mutex_abandoned_by_exited_process` 用 fork，只在 POSIX shared 构建编译。
+    实现侧的问题与取舍见 `swinx/doc/swinx-内核对象语义与跨平台验证.md`。
   - `test_misc.cpp` `sleep_over_one_second`：swinx `Sleep` 把 ms*1000 直接写进      
     `timeval::tv_usec`，>=1000ms 时越界（POSIX 未定义；musl/macOS、glibc 2.32 直接      
     返回 EINVAL），`Sleep(1000)` 完全不睡；且忽略 `select` 的 EINTR，睡眠会被信号截断。      
