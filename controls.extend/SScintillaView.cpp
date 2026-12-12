@@ -139,6 +139,7 @@ SScintillaView::SScintillaView()
     , m_pAccDropDown(NULL)
     , m_nAccCaretX(0)
     , m_nAccCaretY(0)
+    , m_fWantTab(FALSE)
 {
     memset(&m_lfAcc, 0, sizeof(m_lfAcc));
     m_bFocusable = TRUE;
@@ -1192,6 +1193,14 @@ void SScintillaView::CompleteAutoComplete(int nItem)
         m_pAccDropDown->EndDropDown(IDOK);
         m_bAccPopup = FALSE;
     }
+}
+
+UINT SScintillaView:: OnGetDlgCode() const
+{
+    UINT uCode = SC_WANTCHARS | SC_WANTARROWS |SC_WANTRETURN;
+    if (m_fWantTab)
+        uCode |= SC_WANTTAB;
+    return uCode;
 }
 
 SNSEND

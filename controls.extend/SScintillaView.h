@@ -92,6 +92,7 @@ class SScintillaView : public SPanel, public ISDropDownOwner {
     /// events such as SCN_MODIFIED. The SCNotification is only valid during the
     /// call, copy what you need.
     virtual void OnScintillaNotify(const SCNotification &scn);
+    virtual UINT WINAPI OnGetDlgCode() const OVERRIDE;
 
     LRESULT OnCreate(LPVOID);
     void OnDestroy();
@@ -148,6 +149,7 @@ class SScintillaView : public SPanel, public ISDropDownOwner {
         ATTR_CUSTOM(L"showLineNumber", OnAttrShowLineNumber)
         ATTR_CUSTOM(L"autocompleteList", OnAttrAutocompleteList)
         ATTR_CUSTOM(L"lexer", OnAttrLexer)
+        ATTR_BOOL(L"wantTab", m_fWantTab, FALSE)
     SOUI_ATTRS_END()
 
     ScintillaHeadlessHost *m_host;
@@ -172,7 +174,7 @@ class SScintillaView : public SPanel, public ISDropDownOwner {
     int m_nAccCaretX;           // last caret x/y (control-local) for popup placement
     int m_nAccCaretY;
     LOGFONT m_lfAcc;            // editor font (kept for the height of a row)
-
+    UINT m_fWantTab;          // engine's SCI_SETWANTTAB
     // Engine notification / geometry handling is provided by the opaque
     // listener adapter (SScintillaHeadlessListenerImpl) created in the .cpp;
     // these methods contain the view-side logic it forwards to.
