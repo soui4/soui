@@ -35,6 +35,15 @@ set_target_properties (gtest PROPERTIES
     FOLDER third-part
 )
 
+# 把公有头装进预编译包，供引用 soui4 的工程直接集成 gtest。
+# include/gtest/ 下是 gtest.h 及 internal/；装到 third-part/gtest/gtest 后，
+# 消费方 -I<prefix>/third-part/gtest 即可 #include <gtest/gtest.h>。
+# *.pump 是生成器模板，src/gtest-internal-inl.h 只在编译 gtest 自身时需要，均不导出。
+install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/include/gtest/"
+    DESTINATION third-part/gtest/gtest
+    FILES_MATCHING PATTERN "*.h"
+)
+
 install(TARGETS gtest
     RUNTIME DESTINATION bin/$<CONFIG>
     LIBRARY DESTINATION lib/$<CONFIG>

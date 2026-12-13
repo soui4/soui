@@ -31,6 +31,7 @@ set(SOUI_INCLUDE_DIRS
     ${prefix}/third-part/jsoncpp
     ${prefix}/third-part/scintilla
     ${prefix}/third-part/sqlite3
+    ${prefix}/third-part/gtest
     ${includedir}/@SWINX_CFLAGS@)
 
 # Library directories.
