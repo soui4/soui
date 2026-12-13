@@ -457,6 +457,44 @@ TEST(swinx_wke_script, string_analysis_roundtrip)
 }
 
 #ifndef _WIN32
+// The probes below need a base font that cannot draw CJK; otherwise there is
+// nothing for SSA_FALLBACK to substitute and the EMF holds only the base font.
+// Which family ends up as a Latin-only face is host dependent: fontconfig
+// substitutes a missing "Arial" with the default sans, and on CJK-first hosts
+// that default already covers U+4E2D. Pick the first candidate whose resolved
+// face really lacks the glyph instead of trusting a hard-coded family.
+static HFONT makeNonCjkFont(int height, char *faceOut, int cchFace)
+{
+    static const char *candidates[] = { "Nimbus Sans", "DejaVu Sans", "Noto Sans", "Arial" };
+    faceOut[0] = 0;
+    for (int i = 0; i < (int)(sizeof(candidates) / sizeof(candidates[0])); ++i)
+    {
+        HFONT font = makeFont(candidates[i], height);
+        if (!font)
+            continue;
+        HDC dc = CreateCompatibleDC(NULL);
+        HGDIOBJ old = dc ? SelectObject(dc, font) : NULL;
+        WCHAR cjk = 0x4E2D;
+        WORD glyph = 0;
+        DWORD n = dc ? GetGlyphIndicesW(dc, &cjk, 1, &glyph, GGI_MARK_NONEXISTING_GLYPHS)
+                     : GDI_ERROR;
+        if (dc)
+        {
+            if (old)
+                SelectObject(dc, old);
+            DeleteDC(dc);
+        }
+        if (n != GDI_ERROR && glyph == 0xFFFF)
+        {
+            strncpy(faceOut, candidates[i], (size_t)cchFace - 1);
+            faceOut[cchFace - 1] = 0;
+            return font;
+        }
+        DeleteObject(font);
+    }
+    return NULL;
+}
+
 TEST(swinx_wke_script, fallback_probe_records_the_chosen_font_into_the_emf)
 {
     // This is exactly what wke/WebKit's FontCacheWin::getFontDataForCharacters
@@ -467,8 +505,9 @@ TEST(swinx_wke_script, fallback_probe_records_the_chosen_font_into_the_emf)
     ASSERT_TRUE(ref != NULL);
     HDC rec = CreateEnhMetaFileW(ref, NULL, NULL, NULL);
     ASSERT_TRUE(rec != NULL);
-    HFONT base = makeFont("Arial", 20);
-    ASSERT_TRUE(base != NULL);
+    char baseFace[LF_FACESIZE];
+    HFONT base = makeNonCjkFont(20, baseFace, LF_FACESIZE);
+    ASSERT_TRUE(base != NULL) << "no Latin-only base font on this host";
     SelectObject(rec, base);
 
     const WCHAR cjk[] = { 0x4E2D, 0x6587 };
@@ -504,8 +543,9 @@ static void probeStringCharset(const void *pString, int cString, int iCharset,
     ASSERT_TRUE(ref != NULL);
     HDC rec = CreateEnhMetaFileW(ref, NULL, NULL, NULL);
     ASSERT_TRUE(rec != NULL);
-    HFONT base = makeFont("Arial", 20);
-    ASSERT_TRUE(base != NULL);
+    char baseFace[LF_FACESIZE];
+    HFONT base = makeNonCjkFont(20, baseFace, LF_FACESIZE);
+    ASSERT_TRUE(base != NULL) << "no Latin-only base font on this host";
     SelectObject(rec, base);
 
     SCRIPT_STRING_ANALYSIS ssa = NULL;
