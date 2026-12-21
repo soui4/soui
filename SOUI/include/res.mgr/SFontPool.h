@@ -170,12 +170,16 @@ class SOUI_EXP SFontPool : public SCmnMap<IFontPtr, FontInfo> {
     void SetRenderFactory(IRenderFactory *fac);
 
     /**
-     * @brief Get IFontPtr corresponding to the specified description string
-     * @param strFont Font description string
+     * @brief Get IFontPtr from an already-resolved font description string
+     * @param strFontDesc Resolved font description string
      * @param scale Scale factor
      * @return IFontPtr Font object pointer
+     * @details Never calls back into SUiDef. The caller must hold the font
+     *          cache lock (SUiDef::m_csFont) so m_defFontInfo and the font
+     *          map stay protected without taking m_csUiDef on the private hit
+     *          path.
      */
-    IFontPtr _GetFont(const SStringW &strFont, int scale);
+    IFontPtr _GetFontByDesc(const SStringW &strFontDesc, int scale);
 
     /**
      * @brief Set default font description string

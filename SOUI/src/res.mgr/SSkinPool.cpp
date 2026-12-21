@@ -8,15 +8,20 @@
 SNSBEGIN
 
 /**
- * @brief RAII guard locking SUiDef's singleton skin lock.
- * @details All SSkinPool public APIs share SUiDef's lock (recursive) with
- *          SUiDef's own skin/style/font paths, so there is a single lock
- *          and no pool-vs-SUiDef lock-ordering to reason about. Same-thread
- *          reentry (LoadSkins -> PushSkinPool, GetSkin from within
- *          SUiDef::GetSkin, GETSKIN from within Scale) is legal.
- *          When SUiDef has already been torn down (late shutdown) the
- *          guard degrades to a no-op: teardown is single-threaded, so
- *          there is nothing left to race with.
+ * @brief RAII guard for SUiDef's skin-domain lock.
+ * @details All SSkinPool public APIs share this one recursive lock, which
+ *          guards the skin domain (skin-pool registry, per-thread loading
+ *          pool stack, and every pool map) and is separate from SUiDef's
+ *          UI-definition lock (m_csUiDef) and font lock (m_csFont). Never
+ *          acquire m_csUiDef while holding this lock. Same-thread reentry
+ *          (LoadSkins -> PushLoadingSkinPool, GetSkin from within
+ *          SUiDef::GetSkin) is legal. It is critical that Scale() does NOT
+ *          call back into GETSKIN: SSkinPool::GetSkin holds this lock across
+ *          Scale(), so a GETSKIN there would acquire m_csUiDef under the skin
+ *          lock (inverted order) and risk an ABBA deadlock. When SUiDef has
+ *          already been torn down (late shutdown) the guard degrades to a
+ *          no-op: teardown is single-threaded, so there is nothing left to
+ *          race with.
  */
 class CSkinLock {
     SCriticalSection *m_pCs;
@@ -135,10 +140,12 @@ int SSkinPool::LoadSkins(IXmlNode *xmlNode)
 {
     if (!xmlNode)
         return 0;
-    // Add this to poolmgr before loadSkins, to make it easier to reference other skins within a skin
-    GETUIDEF->PushSkinPool(this);
+    // Register on this thread's loading stack (not the global registry) so
+    // skins can reference other skins in the same pool while it is built,
+    // without exposing a half-built private UiDef pool to other threads.
+    GETUIDEF->PushLoadingSkinPool(this);
     int nLoaded = _LoadSkins(SXmlNode(xmlNode));
-    GETUIDEF->PopSkinPool(this);
+    GETUIDEF->PopLoadingSkinPool(this);
     return nLoaded;
 }
 

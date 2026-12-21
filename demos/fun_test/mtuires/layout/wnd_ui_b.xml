@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Second host owned by the same UI thread. It declares its own private
+     resources with different values, proving two private UiDef stacks coexist
+     on one thread and are popped independently. -->
+<SOUI title="UI Thread B" translucent="0">
+  <string>
+    <thread_owner value="private-B"/>
+    <spawn_label value="B-spawn"/>
+  </string>
+  <color>
+    <thread_mark value="#00ff00"/>
+    <thread_bkgnd value="#e8ffe8"/>
+  </color>
+  <skin>
+    <colorrect name="skin_btn_b" normal="#ccffcc" hover="#b0ffb0" pushdown="#99ff99"/>
+  </skin>
+  <root width="320" height="100" layout="vbox" colorBkgnd="@color/thread_bkgnd">
+    <text name="lbl_owner" text="@string/thread_owner" colorText="@color/thread_mark" size="-1,28"/>
+    <button name="btn_spawn" text="@string/spawn_label" skin="skin_btn_b" size="180,32"/>
+  </root>
+</SOUI>

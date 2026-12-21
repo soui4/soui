@@ -1,4 +1,4 @@
-#ifndef __SSCINTILLAVIEW_H__
+﻿#ifndef __SSCINTILLAVIEW_H__
 #define __SSCINTILLAVIEW_H__
 
 #include <core/SPanel.h>

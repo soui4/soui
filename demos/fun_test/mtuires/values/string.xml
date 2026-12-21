@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<string>
+  <thread_owner value="global-owner"/>
+  <spawn_label value="global-spawn"/>
+  <child_owner value="global-child"/>
+</string>

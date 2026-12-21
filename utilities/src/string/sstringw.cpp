@@ -191,6 +191,7 @@ TStringData* SStringW::AllocData(int nLength, TStringData* pOldData /*= NULL*/)
 	pData->nRefs = 1;
 	pData->nDataLength = nLength;
 	pData->nAllocLength = nLength;
+	pData->tid = GetCurrentThreadId();
 
 	wchar_t* pchData = (wchar_t*)pData->data();
 	pchData[nLength] = '\0';
@@ -1031,10 +1032,12 @@ SStringW& SStringW::operator=(const SStringW& stringSrc)
 	if (m_pszData != stringSrc.m_pszData)
 	{
 		TStringData* pData = GetData();
-		if ((pData->IsLocked() && pData != TStringData::InitDataNil()) || stringSrc.GetData()->IsLocked())
+		TStringData* pSrcData = stringSrc.GetData();
+		if ((pData->IsLocked() && pData != TStringData::InitDataNil()) || pSrcData->IsLocked()
+			|| (pSrcData != TStringData::InitDataNil() && pSrcData->tid != GetCurrentThreadId()))
 		{
-			// actual copy necessary since one of the strings is locked
-			AssignCopy(stringSrc.GetData()->nDataLength, stringSrc.m_pszData);
+			// actual copy necessary since one of the strings is locked or owned by another thread
+			AssignCopy(pSrcData->nDataLength, stringSrc.m_pszData);
 		}
 		else
 		{
@@ -1116,9 +1119,10 @@ void SStringW::Copy(const IStringW *pSrc)
 	{
 		const TStringData * pDataSrc = (const TStringData *)pSrc->GetPrivData();
 		TStringData* pData = GetData();
-		if ((pData->IsLocked() && pData != TStringData::InitDataNil()) || pDataSrc->IsLocked())
+		if ((pData->IsLocked() && pData != TStringData::InitDataNil()) || pDataSrc->IsLocked()
+			|| (pDataSrc != TStringData::InitDataNil() && pDataSrc->tid != GetCurrentThreadId()))
 		{
-			// actual copy necessary since one of the strings is locked
+			// actual copy necessary since one of the strings is locked or owned by another thread
 			AssignCopy(pDataSrc->nDataLength, pSrc->c_str());
 		}
 		else
@@ -1199,7 +1203,13 @@ void SStringW::InitFromIString(const IStringW *src)
 {
 	TStringData *pData = (TStringData*)src->GetPrivData();
 	SASSERT(pData->nRefs != 0);
-	if (pData->nRefs >= 0)
+	if (pData != TStringData::InitDataNil() && pData->tid != GetCurrentThreadId())
+	{
+		// Never share a COW buffer created on another thread.
+		Init();
+		AssignCopy(pData->nDataLength, (const wchar_t*)pData->data());
+	}
+	else if (pData->nRefs >= 0)
 	{
 		SASSERT(pData != TStringData::InitDataNil());
 		m_pszData = (wchar_t*)pData->data();

@@ -51,6 +51,28 @@ namespace
     {
         return rc.bottom - rc.top;
     }
+
+#ifdef __APPLE__
+    /* AppKit 只允许主线程建窗；工作线程调用 CreateWindowEx 必须在平台入口就失败。 */
+    struct BackgroundCreateContext
+    {
+        HWND parent;
+        HWND topLevel;
+        HWND child;
+    };
+
+    DWORD WINAPI createWindowsOnBackgroundThread(LPVOID param)
+    {
+        BackgroundCreateContext *ctx = (BackgroundCreateContext *)param;
+        static const wchar_t kCls[] = L"swinx_wnd_rect_test";
+        HINSTANCE hInst = GetModuleHandleW(NULL);
+        ctx->topLevel = CreateWindowExW(0, kCls, L"bg-top", WS_POPUP,
+                                        10, 10, 120, 80, NULL, NULL, hInst, NULL);
+        ctx->child = CreateWindowExW(0, kCls, L"bg-child", WS_CHILD,
+                                     0, 0, 60, 40, ctx->parent, NULL, hInst, NULL);
+        return 0;
+    }
+#endif
 } // namespace
 
 #ifndef _WIN32
@@ -179,4 +201,117 @@ TEST(swinx_wnd_rect, adjust_is_inverse_of_client_rect)
 
         DestroyWindow(hwnd);
     }
+}
+
+/* Apple 平台：顶层窗口在 CreateWindowEx 之后、ShowWindow 之前就必须能从 HWND
+   取到原生窗口。旧实现把宿主 NSWindow/UIWindow 延迟到首次显示才建，SDL3 的
+   OnHostCreate 在这段时间取指针只会得到 NULL。非 Apple 平台保留空跑条目，
+   这条用例的通过证据只来自真正编译到 Apple 分支的平台。 */
+TEST(swinx_apple_host_window, available_before_show)
+{
+#ifdef __APPLE__
+    HWND hwnd = CreateRectTestWindow(WS_POPUP, 0, 120, 80);
+    ASSERT_TRUE(hwnd != NULL);
+    void *host = getAppleHostWindow(hwnd);
+    EXPECT_TRUE(host != NULL) << "host NSWindow/UIWindow must exist before ShowWindow";
+    EXPECT_FALSE(IsWindowVisible(hwnd));
+    DestroyWindow(hwnd);
+#endif
+}
+
+/* 后台线程建窗不能再留下“有 HWND、无原生窗口”的半初始化窗口：createNsWindow
+   在非主线程入口直接返回 NULL，CreateWindowEx 应当同步失败。父窗口先在主线程
+   建好，避免工作线程同时承担窗口类注册与父对象访问。 */
+TEST(swinx_apple_host_window, background_thread_create_is_rejected)
+{
+#ifdef __APPLE__
+    BackgroundCreateContext ctx = {NULL, NULL, NULL};
+    ctx.parent = CreateRectTestWindow(WS_POPUP, 0, 120, 80);
+    ASSERT_TRUE(ctx.parent != NULL);
+
+    HANDLE hThread = CreateThread(NULL, 0, createWindowsOnBackgroundThread, &ctx, 0, NULL);
+    ASSERT_TRUE(hThread != NULL);
+    ASSERT_EQ(WAIT_OBJECT_0, WaitForSingleObject(hThread, 5000));
+    EXPECT_TRUE(ctx.topLevel == NULL);
+    EXPECT_TRUE(ctx.child == NULL);
+
+    CloseHandle(hThread);
+    DestroyWindow(ctx.parent);
+#endif
+}
+
+/* 输入法右键菜单的路径：先建 0x0 的 NOACTIVATE 弹出窗，再 SetWindowPos 定位，
+   最后 SetWindowPos 改尺寸并显示。窗口位置应始终停在定位点，不能被显示流程
+   重置回 (0,0)（否则菜单会贴在屏幕左上角）。 */
+TEST(swinx_apple_host_window, zero_size_popup_position_survives_resize)
+{
+#ifdef __APPLE__
+    HWND hwnd = CreateRectTestWindow(WS_POPUP, WS_EX_NOACTIVATE, 0, 0);
+    ASSERT_TRUE(hwnd != NULL);
+    ASSERT_TRUE(SetWindowPos(hwnd, NULL, 520, 320, 0, 0,
+                             SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE) != FALSE);
+    ASSERT_TRUE(SetWindowPos(hwnd, NULL, 0, 0, 138, 60,
+                             SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE) != FALSE);
+    ShowWindow(hwnd, SW_SHOWNOACTIVATE);
+
+    RECT rc = {0};
+    ASSERT_TRUE(GetWindowRect(hwnd, &rc) != FALSE);
+    EXPECT_EQ(rc.left, 520);
+    EXPECT_EQ(rc.top, 320);
+
+    DestroyWindow(hwnd);
+#endif
+}
+
+/* 设置窗口的路径：0x0 创建 -> 先设置 root size -> CenterWindow 定位 -> 显示。
+   宿主 NSWindow 仍延迟到首次显示才创建，显示前后窗口位置都应保持在居中目标点，
+   不能落到屏幕角落。 */
+TEST(swinx_apple_host_window, hidden_window_keeps_centered_position_through_pump)
+{
+#ifdef __APPLE__
+    HWND hwnd = CreateRectTestWindow(WS_POPUP, WS_EX_TOPMOST, 320, 240);
+    ASSERT_TRUE(hwnd != NULL);
+    ASSERT_FALSE(IsWindowVisible(hwnd) != FALSE);
+
+    // SHostWnd::CreateEx 结尾的 CenterWindow：定到一个明确的目标点。
+    ASSERT_TRUE(SetWindowPos(hwnd, NULL, 600, 400, 0, 0,
+                             SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE) != FALSE);
+
+    RECT before = {0};
+    ASSERT_TRUE(GetWindowRect(hwnd, &before) != FALSE);
+    EXPECT_EQ(before.left, 600);
+    EXPECT_EQ(before.top, 400);
+
+    ShowWindow(hwnd, SW_SHOW);
+
+    RECT after = {0};
+    ASSERT_TRUE(GetWindowRect(hwnd, &after) != FALSE);
+    EXPECT_EQ(after.left, 600);
+    EXPECT_EQ(after.top, 400);
+
+    DestroyWindow(hwnd);
+#endif
+}
+
+/* Cocoa 没有原生桌面窗口，但 GetDesktopWindow() 仍须返回覆盖主屏的可见顶层
+   窗口：CenterWindow(GetDesktopWindow()) 才能像 Win32 一样相对整个屏幕居中，
+   而不是退化成相对 owner 窗口（状态栏）居中。 */
+TEST(swinx_desktop_window, rect_covers_primary_screen)
+{
+#ifdef __APPLE__
+    HWND hDesk = GetDesktopWindow();
+    ASSERT_TRUE(hDesk != NULL);
+    EXPECT_TRUE(IsWindow(hDesk) != FALSE);
+    EXPECT_TRUE(IsWindowVisible(hDesk) != FALSE);
+    EXPECT_TRUE((GetWindowLongPtr(hDesk, GWL_STYLE) & WS_VISIBLE) != 0);
+
+    RECT rc = {0};
+    ASSERT_TRUE(GetWindowRect(hDesk, &rc) != FALSE);
+    EXPECT_EQ(rc.left, 0);
+    EXPECT_EQ(rc.top, 0);
+    EXPECT_EQ(rc.right, GetSystemMetrics(SM_CXSCREEN));
+    EXPECT_EQ(rc.bottom, GetSystemMetrics(SM_CYSCREEN));
+    EXPECT_GT(rc.right, 0);
+    EXPECT_GT(rc.bottom, 0);
+#endif
 }

@@ -175,7 +175,12 @@ class SOUI_EXP SUiDef
 
     /**
      * @brief Retrieves the default UI definition.
-     * @return Pointer to the default UI definition information object.
+     * @return Borrowed pointer to the default UI definition information
+     *         object; the caller does not own a reference. The pointer stays
+     *         valid until the next SetUiDef() or UiDef teardown. The
+     *         m_csUiDef lock protects the pointer field itself, so a caller
+     *         that may race with SetUiDef() must hold its own reference
+     *         before using it outside that lock.
      */
     IUiDefInfo *GetUiDef();
 
@@ -188,9 +193,16 @@ class SOUI_EXP SUiDef
 
   public:
     /**
-     * @brief Pushes a new UI definition information object onto the stack.
+     * @brief Pushes a UI definition information object onto the stack.
      * @param pUiDefInfo Pointer to the UI definition information object.
      * @param bPrivate TRUE if the UI definition is private, FALSE otherwise.
+     * @details A private UiDef lives in thread-local storage: it is visible
+     *          only to the calling thread and is searched before the global
+     *          UiDefs. Push, lookup and Pop for a private UiDef (including the
+     *          self-reference pushed inside SUiDefInfo::Init2) must happen on
+     *          the same thread. A thread that exits with private UiDefs still
+     *          pushed must call STls::Cleanup() before exiting (SApplication
+     *          does this in its destructor).
      */
     void PushUiDefInfo(IUiDefInfo *pUiDefInfo, BOOL bPrivate = FALSE);
 
@@ -199,21 +211,48 @@ class SOUI_EXP SUiDef
      * @param pUiDefInfo Pointer to the UI definition information object to pop. If NULL, pops the last object.
      * @param bPrivate TRUE if the UI definition is private, FALSE otherwise.
      * @return TRUE if the UI definition is successfully popped, FALSE otherwise.
+     * @details With bPrivate=TRUE the UiDef is popped from the calling
+     *          thread's private stack only; it must match a Push on the same
+     *          thread. Failure is logged and leaves the stack unchanged.
      */
     BOOL PopUiDefInfo(IUiDefInfo *pUiDefInfo, BOOL bPrivate = FALSE);
 
     /**
-     * @brief Pushes a new skin pool onto the stack.
+     * @brief Registers a skin pool in the process-wide skin-pool registry.
      * @param pSkinPool Pointer to the skin pool.
+     * @details Explicit registration used by code that wants a completed pool
+     *          to be globally visible. SSkinPool::LoadSkins() does NOT use
+     *          this: a pool under construction stays on the calling thread's
+     *          loading stack (PushLoadingSkinPool) so a private UiDef's
+     *          half-built pool is not published to other threads.
      */
     void PushSkinPool(ISkinPool *pSkinPool);
 
     /**
-     * @brief Pops a skin pool from the stack.
+     * @brief Removes a skin pool from the process-wide skin-pool registry.
      * @param pSkinPool Pointer to the skin pool to pop.
      * @return TRUE if the skin pool is successfully popped, FALSE otherwise.
      */
     BOOL PopSkinPool(ISkinPool *pSkinPool);
+
+    /**
+     * @brief Pushes a skin pool being loaded onto the current thread's
+     *        loading stack.
+     * @param pSkinPool Pointer to the skin pool.
+     * @details Push/pop (LIFO) must happen on the same thread. The pool is
+     *          visible only to GetSkin() calls on that thread while loading,
+     *          preserving in-pool self references without exposing the
+     *          half-built pool through the global skin-pool registry.
+     */
+    void PushLoadingSkinPool(ISkinPool *pSkinPool);
+
+    /**
+     * @brief Pops a skin pool from the current thread's loading stack.
+     * @param pSkinPool Pointer to the skin pool to pop (must match the most
+     *        recently pushed loading pool; NULL pops the top entry).
+     * @return TRUE if popped, FALSE if the stack is empty or mismatched.
+     */
+    BOOL PopLoadingSkinPool(ISkinPool *pSkinPool);
 
   public:
     /**
@@ -239,16 +278,21 @@ class SOUI_EXP SUiDef
     ISkinPool *GetBuiltinSkinPool();
 
     /**
-     * @brief Exposes the UI-definition lock so skin pool APIs can share it.
-     * @details The lock is a recursive critical section: SUiDef's skin/style/
-     *          font paths and every SSkinPool public API serialize on this ONE
-     *          lock, which removes any SUiDef-vs-pool lock-ordering concern.
-     *          Same-thread reentry (e.g. LoadSkins -> PushSkinPool, pool ->
-     *          GetSkin from within SUiDef::GetSkin) is legal and cheap.
+     * @brief Exposes the skin-domain lock so SSkinPool APIs can share it.
+     * @details This recursive section guards the SKIN DOMAIN only: the
+     *          skin-pool registry (m_lstSkinPools / m_bulitinSkinPool), the
+     *          per-thread loading skin-pool stack, and every SSkinPool map.
+     *          It is SEPARATE from m_csUiDef (UI-definition domain) and
+     *          m_csFont (font domain). Lock order is always
+     *          m_csUiDef -> m_csFont; m_csUiDef -> m_csSkin is allowed but is
+     *          currently not nested (GetSkin publishes an m_csUiDef snapshot
+     *          and releases it before taking m_csSkin). Never acquire
+     *          m_csUiDef while holding m_csSkin or m_csFont. Same-thread
+     *          reentry stays legal because every section is recursive.
      */
     SCriticalSection &GetSkinLock() const
     {
-        return m_cs;
+        return m_csSkin;
     }
 
     /**
@@ -370,7 +414,36 @@ class SOUI_EXP SUiDef
     SList<ISkinPool *> m_lstSkinPools;        /**< List of skin pools */
     SAutoRefPtr<ISkinPool> m_bulitinSkinPool; /**< Built-in skin pool */
     SNamedColor m_themeColor;                 /**< Theme color pool */
-    mutable SCriticalSection m_cs;            /**< Critical section for thread safety */
+
+    // Three recursive sections split by resource domain (previously one global
+    // section serialized every UI thread on GETSKIN/GETSTYLE/GETCOLOR):
+    //  - m_csUiDef (UI-definition domain): the UiDef stack m_lstUiDefInfo /
+    //    m_defUiDefInfo, default-UiDef runtime writes, and m_themeColor.
+    //    A published IUiDefInfo's non-skin/non-font resources (style,
+    //    template, gradient, namedColor, namedString, namedDim, namedFont,
+    //    objDefAttr, caret, defFontInfo) are written only by Init2 while the
+    //    UiDef is still private to the parsing thread, and are read-only after
+    //    publication; publishing/replacing the UiDef or reading the global
+    //    chain is serialized by this lock.
+    //  - m_csSkin (skin domain): m_lstSkinPools, m_bulitinSkinPool, the
+    //    per-thread loading skin-pool stack, and all SSkinPool maps. Shared
+    //    with SSkinPool via GetSkinLock().
+    //  - m_csFont (font domain): SFontPool font cache and m_defFontInfo.
+    // Lock order: m_csUiDef -> m_csFont (SetUiDef -> SetDefFontInfo); the
+    // UI-definition and skin locks are currently never nested (GetSkin takes
+    // a snapshot under m_csUiDef and releases it before m_csSkin). Never
+    // acquire m_csUiDef while holding m_csSkin or m_csFont. All sections are
+    // recursive so same-thread reentry (Init2 -> PushUiDefInfo, GetSkin ->
+    // pool, SetUiDef -> SetDefFontInfo) remains legal without call-site
+    // changes.
+    // Name-based lookups acquire m_csUiDef lazily via SUiDefLookup: a hit in
+    // the calling thread's private UiDef (TLS) never takes this lock, so N UI
+    // threads resolving their own private resources stay concurrent. Lock
+    // sections under m_csUiDef only traverse/copy lists and maps; expensive
+    // work (SSkinPool::Scale, font creation) runs under m_csSkin/m_csFont.
+    mutable SCriticalSection m_csUiDef;       /**< UI-definition domain: UiDef stack/default + published resources + theme color */
+    mutable SCriticalSection m_csSkin;        /**< Skin domain: skin-pool registry/loading stack/pool maps (exposed via GetSkinLock) */
+    mutable SCriticalSection m_csFont;        /**< Font domain: SFontPool cache + default font info */
 };
 
 SNSEND

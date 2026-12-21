@@ -78,6 +78,33 @@ TEST(swinx_thread, suspend_resume)
     CloseHandle(evt);
 }
 
+static DWORD WINAPI exit_code_thread(LPVOID p)
+{
+    WaitForSingleObject((HANDLE)p, 5000);
+    return 4321;
+}
+
+TEST(swinx_thread, get_exit_code)
+{
+    HANDLE evt = CreateEventA(NULL, TRUE, FALSE, NULL);
+    ASSERT_TRUE(evt != NULL);
+
+    HANDLE th = CreateThread(NULL, 0, exit_code_thread, evt, 0, NULL);
+    ASSERT_TRUE(th != NULL);
+
+    DWORD code = 0;
+    ASSERT_TRUE(GetExitCodeThread(th, &code) != FALSE);
+    EXPECT_EQ(code, STILL_ACTIVE);
+
+    SetEvent(evt);
+    ASSERT_EQ(WaitForSingleObject(th, 5000), WAIT_OBJECT_0);
+    ASSERT_TRUE(GetExitCodeThread(th, &code) != FALSE);
+    EXPECT_EQ(code, 4321u);
+
+    CloseHandle(th);
+    CloseHandle(evt);
+}
+
 TEST(swinx_thread, thread_id_uniqueness)
 {
     s_counter = 0;

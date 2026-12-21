@@ -166,6 +166,10 @@ class SOUI_EXP SSkinPool
      * @brief Loads skins from an XML node.
      * @param xmlNode XML node containing the skin definitions.
      * @return Number of skins loaded.
+     * @details While loading, this pool is registered only on the calling
+     *          thread's loading stack (SUiDef::PushLoadingSkinPool), not in
+     *          the global skin-pool registry, so other threads cannot observe
+     *          a half-built pool (notably a private UiDef's skin pool).
      */
     STDMETHOD_(int, LoadSkins)(THIS_ IXmlNode *xmlNode) OVERRIDE;
 
@@ -218,13 +222,21 @@ class SOUI_EXP SSkinPool
 
     // Thread safety: SSkinPool has NO lock of its own. Every public API
     // (GetSkin/AddSkin/RemoveSkin/RemoveAll/LoadSkins) serializes on
-    // SUiDef::GetSkinLock() (recursive) -- the SAME lock used by SUiDef's
-    // skin/style/font paths. One lock, one lock order (SUiDef -> skin),
-    // so no SUiDef-vs-pool ABBA deadlock is possible and direct pool calls
-    // from user code (e.g. SImagePlayer pushing a lazy gif skin) are safe.
-    // Remaining constraint: a per-skin SSkinObjBase::m_cs must NEVER be held
-    // while calling GETSKIN/SUiDef::GetSkin -- two skins could otherwise
-    // deadlock against each other through the SUiDef lock.
+    // SUiDef::GetSkinLock() -- the dedicated recursive lock for the SKIN
+    // DOMAIN: the skin-pool registry, the per-thread loading pool stack, and
+    // all pool maps. It is SEPARATE from SUiDef's UI-definition lock
+    // (m_csUiDef) and font lock (m_csFont).
+    // Lock order: never acquire m_csUiDef while holding the skin lock, so no
+    // ABBA deadlock occurs. SUiDef::GetSkin snapshots the global UiDef list
+    // under m_csUiDef and releases it before resolving skins under m_csSkin.
+    // LoadSkins registers the pool on the calling thread's loading stack
+    // instead of the global registry, so a private UiDef's half-built pool is
+    // invisible to other UI threads while same-thread self references work.
+    // Keeping ONE recursive skin lock across all pools is intentional:
+    // GetSkin() holds it across Scale(), so Scale() must not call GETSKIN
+    // (otherwise it would invert to skin -> UI-def); per-pool locks would
+    // also allow a pool -> SUiDef -> pool inversion. Same-thread reentry is
+    // legal.
 };
 
 SNSEND

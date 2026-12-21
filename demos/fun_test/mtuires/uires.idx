@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resource>
+  <UIDEF>
+    <file name="XML_INIT" path="uidef\init.xml"/>
+  </UIDEF>
+  <LAYOUT>
+    <file name="WND_UI_A" path="layout\wnd_ui_a.xml"/>
+    <file name="WND_UI_B" path="layout\wnd_ui_b.xml"/>
+    <file name="WND_UI_CHILD" path="layout\wnd_ui_child.xml"/>
+  </LAYOUT>
+  <values>
+    <file name="string" path="values\string.xml"/>
+    <file name="color" path="values\color.xml"/>
+  </values>
+</resource>

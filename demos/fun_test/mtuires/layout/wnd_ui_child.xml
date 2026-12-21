@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Child host created from the parent's button click. Its private UiDef is
+     pushed on top of the parent's two private UiDefs, so the same resource
+     name must resolve to the child's value while the child is alive. -->
+<SOUI title="UI Thread Child" translucent="0">
+  <string>
+    <thread_owner value="private-Child"/>
+    <spawn_label value="child-spawn"/>
+  </string>
+  <color>
+    <thread_mark value="#ffff00"/>
+    <thread_bkgnd value="#fff8e8"/>
+  </color>
+  <root width="240" height="80" layout="vbox" colorBkgnd="@color/thread_bkgnd">
+    <text name="lbl_owner" text="@string/thread_owner" colorText="@color/thread_mark" size="-1,28"/>
+  </root>
+</SOUI>

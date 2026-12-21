@@ -71,9 +71,8 @@ static const WCHAR KFontWeight[] = L"weight";
 static const WCHAR KFontEscapement[] = L"escapement";
 const static WCHAR KDefFontFace[] = L"宋体";
 
-IFontPtr SFontPool::_GetFont(const SStringW &strFont, int scale)
+IFontPtr SFontPool::_GetFontByDesc(const SStringW &strFontDesc, int scale)
 {
-    SStringW strFontDesc = GETUIDEF->GetFontDesc(strFont);
     FontInfo info = FontInfoFromString(strFontDesc, m_defFontInfo);
     info.scale = scale;
     IFontPtr hftRet = NULL;

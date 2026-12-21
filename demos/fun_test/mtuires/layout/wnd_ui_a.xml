@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  UI thread host A. Everything under <SOUI> that is also a UiDef section
+  (string / color / skin) is parsed by SHostWnd::InitFromXml into a PRIVATE
+  IUiDefInfo, pushed with PushUiDefInfo(..., TRUE) for this window's lifetime.
+  The @string/@color/@skin references in <root> must resolve through it.
+-->
+<SOUI title="UI Thread A" translucent="0">
+  <string>
+    <thread_owner value="private-A"/>
+    <spawn_label value="A-spawn"/>
+  </string>
+  <color>
+    <thread_mark value="#0000ff"/>
+    <thread_bkgnd value="#e8e8ff"/>
+  </color>
+  <skin>
+    <colorrect name="skin_btn_a" normal="#ccccff" hover="#bbb0ff" pushdown="#9999ff"/>
+  </skin>
+  <root width="320" height="140" layout="vbox" colorBkgnd="@color/thread_bkgnd">
+    <text name="lbl_owner" text="@string/thread_owner" colorText="@color/thread_mark" size="-1,28"/>
+    <button name="btn_spawn" text="@string/spawn_label" skin="skin_btn_a" size="180,32"/>
+  </root>
+</SOUI>

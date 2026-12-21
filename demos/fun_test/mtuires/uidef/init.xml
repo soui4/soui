@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UIDEF>
+  <unit defUnit="px"/>
+  <deffont>
+    <win32 value="face:Arial,size:12"/>
+    <linux value="face:Arial,size:12"/>
+    <macos value="face:Arial,size:12"/>
+  </deffont>
+  <string src="values:string"/>
+  <color src="values:color"/>
+</UIDEF>

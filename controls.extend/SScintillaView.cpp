@@ -1,4 +1,4 @@
-#include "stdafx.h"
+﻿#include "stdafx.h"
 #include "SScintillaView.h"
 #include <ScintillaHeadless.h>
 #include <ScintillaHostListener.h>
@@ -720,11 +720,14 @@ void SScintillaView::ApplyEditorFont()
         memcpy(&m_lfAcc, plf, sizeof(m_lfAcc));
         SendEditor(SCI_STYLESETFONT, STYLE_DEFAULT, reinterpret_cast<LPARAM>(plf->lfFaceName));
     }
-    HDC hdc = ::GetDC(GetHostHwnd());
-    int dpiY = ::GetDeviceCaps(hdc, LOGPIXELSY);
-    ::ReleaseDC(GetHostHwnd(),hdc);
+    // SFontPool::_CreateFont 生成 lfHeight 时已经按窗口 scale 做过
+    // layoutSize.toPixelSize(scale)，IFont::TextSize() 返回的就是当前 DPI 下的
+    // 像素高度。而 Scintilla 的 SetLogFont（third-part/Scintilla/win32/PlatWin.cxx）
+    // 把 SCI_STYLESETSIZE 传入的 size 直接当 lfHeight 的像素值使用，不再做 pt->px。
+    // 之前这里 MulDiv(size,72,dpiY) 又做了一次 px->pt，高 DPI（macOS Retina）下
+    // 字号被二次缩小（200% 时 28px 被缩成 10px），表现为编辑器文字远小于周围 UI。
+    // 直接传像素高度即可，让编辑器字体与 SOUI 窗口字体一致。
     int fontSize = abs(pFont->TextSize());
-    fontSize = MulDiv(fontSize,72,dpiY);
     SendEditor(SCI_STYLESETSIZE, STYLE_DEFAULT, fontSize);
     // Re-resolve all styles that inherit from STYLE_DEFAULT with the new font.
     SendEditor(SCI_STYLECLEARALL, 0, 0);
