@@ -28,6 +28,8 @@ set(SOUI_INCLUDE_DIRS
     ${includedir}/controls.extend 
     ${prefix}/third-part
     ${prefix}/third-part/zlib
+    ${prefix}/third-part/libwebsockets
+    ${prefix}/third-part/openssl
     ${prefix}/third-part/jsoncpp
     ${prefix}/third-part/scintilla
     ${prefix}/third-part/sqlite3
