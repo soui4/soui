@@ -145,3 +145,37 @@ if(SOUI_BUILD_WS)
         message("---Building with libwebsockets")
         add_subdirectory(libwebsockets)
 endif()
+
+# ---------------------------------------------------------------------------
+# Install the two crypto/network deps that external consumers (e.g. meow-c,
+# a C++ port of meow-rs) link against, into the same <prefix> as the rest of
+# SOUI4. The crypto/ssl/websockets targets already install their .lib files
+# into lib/<Config> (see their own CMakeLists); here we install the public
+# headers so a prebuilt package is self-contained. Layout matches the source
+# tree: <prefix>/third-part/openssl/*.h and
+# <prefix>/third-part/libwebsockets/{libwebsockets.h,libwebsockets/*.h,
+# lws_config.h}. Consumers add -I<prefix>/third-part and -I<prefix>/third-part/libwebsockets.
+# ---------------------------------------------------------------------------
+if(SOUI_BUILD_WS OR SOUI_BUILD_HTTPCLIENT)
+        # OpenSSL public headers (source tree; generated opensslconf.h is in
+        # the binary tree and installed by openssl-cmake/CMakeLists.txt).
+        install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/openssl-cmake/include/openssl"
+                DESTINATION third-part/openssl
+                FILES_MATCHING PATTERN "*.h")
+        # Generated config header (opensslconf.h etc.) from the build tree.
+        install(DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/openssl-cmake/include/openssl/"
+                DESTINATION third-part/openssl
+                FILES_MATCHING PATTERN "*.h" PATTERN "*.h.in" EXCLUDE)
+endif()
+
+if(SOUI_BUILD_WS)
+        # libwebsockets public headers + generated lws_config.h.
+        install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/libwebsockets/include/libwebsockets.h"
+                DESTINATION third-part/libwebsockets)
+        install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/libwebsockets/include/libwebsockets"
+                DESTINATION third-part/libwebsockets
+                FILES_MATCHING PATTERN "*.h" PATTERN "*.hpp")
+        install(FILES "${CMAKE_CURRENT_BINARY_DIR}/libwebsockets/lws_config.h"
+                      "${CMAKE_CURRENT_BINARY_DIR}/libwebsockets/lws_config_private.h"
+                DESTINATION third-part/libwebsockets OPTIONAL)
+endif()
