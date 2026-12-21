@@ -58,7 +58,8 @@ if(SOUI_WASM_MINIMAL)
     endif()
     # ws / resprovider-zip 在 wasm 下各自走浏览器原生后端 / swinx 的 zlib_static，
     # 不依赖 third-part 的 libwebsockets / zlib，和其他平台一样由统一开关控制。
-    if(SOUI_BUILD_WS)
+    # ws 需要 C++11，未启用时跳过。
+    if(SOUI_BUILD_WS AND cxx_std_11 IN_LIST CMAKE_CXX_COMPILE_FEATURES)
         add_subdirectory(ws)
     endif()
     if(SOUI_BUILD_RES_ZIP)
@@ -125,7 +126,8 @@ else()
     endif()
     # ws 依赖 third-part 的 websockets 目标；该第三方库未编入（SOUI_BUILD_WS=OFF
     # 或平台不支持）时自然跳过。
-    if(SOUI_BUILD_WS AND TARGET websockets)
+    # ws 需要 C++11，未启用时跳过。
+    if(SOUI_BUILD_WS AND cxx_std_11 IN_LIST CMAKE_CXX_COMPILE_FEATURES AND TARGET websockets)
         add_subdirectory(ws)
     endif()
 endif()
