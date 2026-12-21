@@ -27,6 +27,18 @@ typedef SList<IUiDefInfo *> SUiDefStack;
 // is authoritative for the active stack: a new thread that reuses an old
 // thread id starts with NULL instead of observing the previous thread's STls
 // entry. STls is kept in sync only so Cleanup can still release the stack.
+//
+// A bare-metal FreeRTOS image is linked by arm-none-eabi, whose newlib does not
+// provide __aeabi_read_tp: compiler TLS leaves an undefined symbol and a
+// dangerous relocation there (exactly what the QEMU gate reports).  Bare metal
+// runs the UI on a single task, so fall back to the STls tid-keyed registry --
+// semantically equivalent, and already kept in sync with the compiler-TLS
+// cache by the code below.  The hosted simulator defines FREERTOS_HOST and
+// keeps the fast compiler TLS path.
+#if defined(SOUI_PLATFORM_FREERTOS) && !defined(FREERTOS_HOST)
+#define SOUIDEF_NO_COMPILER_TLS 1
+#endif
+
 #if defined(_MSC_VER)
 #define SOUIDEF_TLS __declspec(thread)
 #elif defined(__GNUC__) || defined(__clang__)
