@@ -255,6 +255,18 @@ set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
 
 add_definitions(-D_CRT_NONSTDC_NO_WARNINGS -D_SILENCE_TR1_NAMESPACE_DEPRECATION_WARNING)
 link_directories(${CMAKE_BINARY_DIR}/bin)
+
+# VS2008 自带 SDK 不含 Direct2D/DirectWrite 导入库。全静态组件构建下
+# com-cfg.h 的 #pragma comment(lib,"d2d1"/"dwrite") 会让所有引用 SComMgr
+# 的目标都链接它们，因此全局把 render-d2d 自带的 SDK7.1 导入库目录加入搜索路径。
+if(MSVC AND MSVC_VERSION LESS 1600)
+    if(CMAKE_CL_64)
+        link_directories("${CMAKE_CURRENT_SOURCE_DIR}/components/render-d2d/sdk7.1_d2d/lib/x64")
+    else()
+        link_directories("${CMAKE_CURRENT_SOURCE_DIR}/components/render-d2d/sdk7.1_d2d/lib/x86")
+    endif()
+endif()
+
 if(NOT CMAKE_SYSTEM_NAME MATCHES Windows)
         set(CMAKE_CXX_STANDARD 11)
 endif()

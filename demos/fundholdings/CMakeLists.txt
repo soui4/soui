@@ -98,6 +98,12 @@ target_link_libraries(${current_project} soui4)
 # libhttpclient.dll（位于 bin）。显式链接以登记 DLL 依赖。
 target_link_libraries(${current_project} httpclient)
 
+# 全静态组件构建（LIB_SOUI_COM）：SComMgr2 直接引用各组件静态库，
+# 需要链接 COM_LIBS 与 COM_DEP_LIBS（含 render-d2d 自带的 d2d1/dwrite 导入库目录）。
+if(SOUI_ENABLE_COM_LIB)
+    target_link_libraries(${current_project} ${COM_LIBS} ${COM_DEP_LIBS})
+endif()
+
 # ---------------------------------------------------------------- 图标 / 高分屏 / 跨平台 bundle
 # 配置方式参考 demos/uieditor：
 #   图标   - Windows：.rc 里 IDI_ICON1 指向 uires/image/logo.ico（exe 主图标），
