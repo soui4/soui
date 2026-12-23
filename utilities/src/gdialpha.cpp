@@ -29,7 +29,10 @@ LPBYTE CGdiAlpha::ALPHABACKUP(BITMAP *pBitmap,int x,int y,int cx,int cy)
     return lpAlpha;
 }
 
-//恢复位图的Alpha通道
+//恢复位图的Alpha通道，并按恢复后的Alpha重新预乘RGB。
+//GDI绘制直接写入直通色（且会把alpha字节清0），若该像素表面原本是半透明(alpha<255)，
+//只恢复alpha会留下“alpha<255 但RGB未按alpha缩放”的非法预乘值，
+//后续AlphaBlend按预乘解释时会溢出成黑色/乱色，因此这里同步修正RGB。
 void CGdiAlpha::ALPHARESTORE(BITMAP *pBitmap,int x,int y,int cx,int cy,LPBYTE lpAlpha)
 {
     if(x+cx>=pBitmap->bmWidth) cx=pBitmap->bmWidth-x;
@@ -39,10 +42,25 @@ void CGdiAlpha::ALPHARESTORE(BITMAP *pBitmap,int x,int y,int cx,int cy,LPBYTE lp
     for(int iRow=0; iRow<cy; iRow++)
     {
         lpBits=(LPBYTE)pBitmap->bmBits+(y+iRow)*pBitmap->bmWidth*4+x*4;
-        lpBits+=3;
+        LPBYTE lpAlphaRow=lpAlpha+iRow*cx;
         for(int iCol=0; iCol<cx; iCol++)
         {
-            *lpBits=lpAlpha[iRow*cx+iCol];
+            const BYTE a=lpAlphaRow[iCol];
+            lpBits[3]=a;
+            if(a!=255)
+            {
+                if(a==0)
+                {
+                    lpBits[0]=0;
+                    lpBits[1]=0;
+                    lpBits[2]=0;
+                }else
+                {
+                    lpBits[0]=(BYTE)((lpBits[0]*a+127)/255);
+                    lpBits[1]=(BYTE)((lpBits[1]*a+127)/255);
+                    lpBits[2]=(BYTE)((lpBits[2]*a+127)/255);
+                }
+            }
             lpBits+=4;
         }
     }

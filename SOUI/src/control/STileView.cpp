@@ -80,7 +80,6 @@ BOOL STileView::SetAdapter(ILvAdapter *adapter)
     m_adapter = adapter;
     if (m_tvItemLocator)
     {
-        m_tvItemLocator->SetTileViewWidth(GetClientRect().Width(), FALSE);
         m_tvItemLocator->SetAdapter(adapter);
     }
     if (m_adapter)
@@ -101,25 +100,36 @@ void STileView::UpdateScrollBar()
 {
     CRect rcClient = SWindow::GetClientRect();
     CSize size = rcClient.Size();
-    CSize szView;
-    szView.cx = rcClient.Width();
-    szView.cy = m_tvItemLocator ? m_tvItemLocator->GetTotalHeight() : 0;
 
-    // Close scroll bar
-    m_wBarVisible = SSB_NULL;
+    // 竖滚动条只占宽度：它使可用宽度变小 → 列数单调不增 → 总高度单调不减。
+    // 因此先按无滚动条的完整宽度计算列数与总高：
+    //   - 若总高不超过客户区高度，则确实不需要滚动条，一次即可确定；
+    //   - 若需要滚动条，扣除滚动条宽度后总高只会更大，再重算一次列数即收敛。
+    if (m_tvItemLocator)
+        m_tvItemLocator->SetTileViewWidth(size.cx, FALSE);
+    int nTotalHeight = m_tvItemLocator ? m_tvItemLocator->GetTotalHeight() : 0;
 
-    if (size.cy < szView.cy)
+    m_wBarVisible = (size.cy < nTotalHeight) ? SSB_VERT : SSB_NULL;
+
+    // 重算客户区/非客户区（有竖滚动条时 m_rcClient 会扣除滚动条宽度）
+    SSendMessage(WM_NCCALCSIZE);
+
+    if ((m_wBarVisible & SSB_VERT) && m_tvItemLocator)
     {
-        // Need vertical scroll bar
-        m_wBarVisible |= SSB_VERT;
+        // 列数必须基于扣除滚动条后的可见宽度，否则最右一列会伸到滚动条底下被裁掉。
+        m_tvItemLocator->SetTileViewWidth(GetClientRect().Width(), FALSE);
+        nTotalHeight = m_tvItemLocator->GetTotalHeight();
+    }
+
+    if (m_wBarVisible & SSB_VERT)
+    {
         m_siVer.nMin = 0;
-        m_siVer.nMax = szView.cy - 1;
+        m_siVer.nMax = nTotalHeight - 1;
         m_siVer.nPage = size.cy;
         m_siVer.nPos = smin(m_siVer.nPos, m_siVer.nMax - (int)m_siVer.nPage);
     }
     else
     {
-        // No vertical scroll bar needed
         m_siVer.nPage = size.cy;
         m_siVer.nMin = 0;
         m_siVer.nMax = size.cy - 1;
@@ -127,9 +137,6 @@ void STileView::UpdateScrollBar()
     }
 
     SetScrollPos(TRUE, m_siVer.nPos, FALSE);
-
-    // Recompute client and non-client areas
-    SSendMessage(WM_NCCALCSIZE);
 
     InvalidateRect(NULL);
 }
@@ -416,11 +423,11 @@ void STileView::OnSize(UINT nType, CSize size)
 {
     __baseCls::OnSize(nType, size);
 
-    CRect rcClient = SWindow::GetClientRect();
-    m_tvItemLocator->SetTileViewWidth(rcClient.Width(), FALSE); // Reset TileView width
-    UpdateScrollBar();                                          // Reset scrollbar
+    // UpdateScrollBar 会按扣除滚动条后的客户区宽度重设 locator 宽度
+    UpdateScrollBar(); // Reset scrollbar
 
-    UpdateVisibleItems();
+    if (m_tvItemLocator)
+        UpdateVisibleItems();
 }
 
 void STileView::OnDestroy()

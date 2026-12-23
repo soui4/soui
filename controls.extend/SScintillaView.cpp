@@ -425,7 +425,13 @@ void SScintillaView::OnPaint(IRenderTarget *pRT)
         ALPHAINFO ai;
         CGdiAlpha::AlphaBackup(hdc, &rcPaint, ai);
 #endif
-        SetViewportOrgEx(hdc,rcClient.left,rcClient.top,&ptOld);
+        // 在当前 RT 的视口原点上叠加控件客户区偏移。alpha!=255 时 SWindow
+        // 会先为分层离屏缓存设置 SetViewportOrg(-rcWnd.TopLeft())，若直接把
+        // 原点设为 rcClient.TopLeft() 就会抵消该偏移，导致文字在离屏缓存中
+        // 被二次平移（表现为内容偏移到卡片中间、右侧被裁切）。
+        POINT ptOrg;
+        GetViewportOrgEx(hdc, &ptOrg);
+        SetViewportOrgEx(hdc, ptOrg.x + rcClient.left, ptOrg.y + rcClient.top, &ptOld);
         // Engine paint rect must be expressed in control-local space, i.e. the
         // viewport origin that was just applied (client top-left becomes 0,0).
         CRect rc = rcPaint;

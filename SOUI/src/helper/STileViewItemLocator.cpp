@@ -10,6 +10,7 @@ STileViewItemLocator::STileViewItemLocator(SWindow *owner, int nItemHei, int nIt
     , m_nItemMargin((float)nMarginSize, px)
     , m_nTileViewWidth(0.f, px)
     , m_nCountInRow(1)
+    , m_scale(100)
     , m_pOwner(owner)
 {
 }
