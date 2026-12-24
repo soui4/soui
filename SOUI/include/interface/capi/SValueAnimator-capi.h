@@ -1,6 +1,10 @@
 #ifndef __SVALUEANIMATOR_CAPI_H__
 #define __SVALUEANIMATOR_CAPI_H__
 
+
+#define SOUI_CAPI_BASE_ONLY
+#include "soui-capi.h"
+#undef SOUI_CAPI_BASE_ONLY
 #include "../SValueAnimator-i.h"
 
 #ifdef __cplusplus
@@ -218,4 +222,149 @@ extern "C" {
 }
 #endif
 
+/* ===== BEGIN SOUI C ABI EXPORT DECLARATIONS (generated) ===== */
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/* ===== IAnimatorGroup ===== */
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IAnimatorGroup_AddRef(soui_IAnimatorGroup *self);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IAnimatorGroup_Release(soui_IAnimatorGroup *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IAnimatorGroup_OnFinalRelease(soui_IAnimatorGroup *self);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IAnimatorGroup_AddAnimator(soui_IAnimatorGroup *self, soui_IValueAnimator * ani);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IAnimatorGroup_RemoveAnimator(soui_IAnimatorGroup *self, soui_IValueAnimator * ani);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IAnimatorGroup_SetListener(soui_IAnimatorGroup *self, soui_IAnimatorGroupListerer * listener);
+
+/* ===== IAnimatorGroupListerer ===== */
+SOUI_CAPI void SOUI_CAPI_CALL soui_IAnimatorGroupListerer_OnAnimatorGroupEnd(soui_IAnimatorGroupListerer *self, soui_IAnimatorGroup * pGroup, soui_int32 nID);
+
+/* ===== IAnimatorListener ===== */
+SOUI_CAPI void SOUI_CAPI_CALL soui_IAnimatorListener_onAnimationStart(soui_IAnimatorListener *self, soui_IValueAnimator * pAnimator);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IAnimatorListener_onAnimationEnd(soui_IAnimatorListener *self, soui_IValueAnimator * pAnimator);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IAnimatorListener_onAnimationRepeat(soui_IAnimatorListener *self, soui_IValueAnimator * pAnimator);
+
+/* ===== IAnimatorSet ===== */
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IAnimatorSet_AddRef(soui_IAnimatorSet *self);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IAnimatorSet_Release(soui_IAnimatorSet *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IAnimatorSet_OnFinalRelease(soui_IAnimatorSet *self);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IAnimatorSet_IsClass(soui_IAnimatorSet *self, const char * lpszName);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IAnimatorSet_GetClassNameList(soui_IAnimatorSet *self, void * ppClassNameList, soui_int32 nMaxCount);
+SOUI_CAPI const char * SOUI_CAPI_CALL soui_IAnimatorSet_GetObjectClass(soui_IAnimatorSet *self);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IAnimatorSet_GetObjectType(soui_IAnimatorSet *self);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IAnimatorSet_GetID(soui_IAnimatorSet *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IAnimatorSet_SetID(soui_IAnimatorSet *self, soui_int32 nID);
+SOUI_CAPI const char * SOUI_CAPI_CALL soui_IAnimatorSet_GetName(soui_IAnimatorSet *self);
+SOUI_CAPI const char * SOUI_CAPI_CALL soui_IAnimatorSet_GetNameA(soui_IAnimatorSet *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IAnimatorSet_SetName(soui_IAnimatorSet *self, const char * pszName);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IAnimatorSet_InitFromXml(soui_IAnimatorSet *self, soui_IXmlNode * xmlNode);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IAnimatorSet_OnInitFinished(soui_IAnimatorSet *self, soui_IXmlNode * xmlNode);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IAnimatorSet_ISetAttribute(soui_IAnimatorSet *self, const soui_IStringW * strAttribName, const soui_IStringW * strValue, soui_bool bLoading);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IAnimatorSet_SetAttributeA(soui_IAnimatorSet *self, const char * pszAttr, const char * pszValue, soui_bool bLoading);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IAnimatorSet_SetAttribute(soui_IAnimatorSet *self, const char * pszAttr, const char * pszValue, soui_bool bLoading);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IAnimatorSet_GetAttribute(soui_IAnimatorSet *self, const char * strAttr, soui_IStringW * pValue);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IAnimatorSet_AfterAttribute(soui_IAnimatorSet *self, const char * pszAttr, const char * pszValue, soui_bool bLoading, soui_result hr);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IAnimatorSet_SetAttrHandler(soui_IAnimatorSet *self, soui_fun_attr_handler attrHandler);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IAnimatorSet_setDuration(soui_IAnimatorSet *self, soui_int32 duration);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IAnimatorSet_getDuration(soui_IAnimatorSet *self);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IAnimatorSet_getTotalDuration(soui_IAnimatorSet *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IAnimatorSet_setCurrentPlayTime(soui_IAnimatorSet *self, soui_int32 playTime);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IAnimatorSet_setCurrentFraction(soui_IAnimatorSet *self, float fraction);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IAnimatorSet_getCurrentPlayTime(soui_IAnimatorSet *self);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IAnimatorSet_getStartDelay(soui_IAnimatorSet *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IAnimatorSet_setStartDelay(soui_IAnimatorSet *self, soui_int32 startDelay);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IAnimatorSet_setRepeatCount(soui_IAnimatorSet *self, soui_int32 value);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IAnimatorSet_getRepeatCount(soui_IAnimatorSet *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IAnimatorSet_setRepeatMode(soui_IAnimatorSet *self, soui_RepeatMode value);
+SOUI_CAPI soui_RepeatMode SOUI_CAPI_CALL soui_IAnimatorSet_getRepeatMode(soui_IAnimatorSet *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IAnimatorSet_addUpdateListener(soui_IAnimatorSet *self, soui_IAnimatorUpdateListener * listener);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IAnimatorSet_removeAllUpdateListeners(soui_IAnimatorSet *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IAnimatorSet_removeUpdateListener(soui_IAnimatorSet *self, soui_IAnimatorUpdateListener * listener);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IAnimatorSet_setInterpolator(soui_IAnimatorSet *self, soui_IInterpolator * value);
+SOUI_CAPI soui_IInterpolator * SOUI_CAPI_CALL soui_IAnimatorSet_getInterpolator(soui_IAnimatorSet *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IAnimatorSet_addListener(soui_IAnimatorSet *self, soui_IAnimatorListener * p);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IAnimatorSet_removeListener(soui_IAnimatorSet *self, soui_IAnimatorListener * p);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IAnimatorSet_start(soui_IAnimatorSet *self, soui_ITimelineHandlersMgr * pContainer);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IAnimatorSet_end(soui_IAnimatorSet *self);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IAnimatorSet_isRunning(soui_IAnimatorSet *self);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IAnimatorSet_isStarted(soui_IAnimatorSet *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IAnimatorSet_reverse(soui_IAnimatorSet *self);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IAnimatorSet_commitAnimationFrame(soui_IAnimatorSet *self, soui_uint64 frameTime);
+SOUI_CAPI float SOUI_CAPI_CALL soui_IAnimatorSet_getAnimatedFraction(soui_IAnimatorSet *self);
+SOUI_CAPI soui_IValueAnimator * SOUI_CAPI_CALL soui_IAnimatorSet_clone(soui_IAnimatorSet *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IAnimatorSet_copy(soui_IAnimatorSet *self, const soui_IValueAnimator * src);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IAnimatorSet_onEvaluateValue(soui_IAnimatorSet *self, float fraction);
+SOUI_CAPI soui_ITimelineHandler * SOUI_CAPI_CALL soui_IAnimatorSet_GetTimelineHandler(soui_IAnimatorSet *self);
+SOUI_CAPI void * SOUI_CAPI_CALL soui_IAnimatorSet_GetUserData(soui_IAnimatorSet *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IAnimatorSet_SetUserData(soui_IAnimatorSet *self, void * pUserData);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IAnimatorSet_AddAnimator(soui_IAnimatorSet *self, soui_IValueAnimator * pAnimator);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IAnimatorSet_AddAnimatorAfter(soui_IAnimatorSet *self, soui_IValueAnimator * pAnimator, soui_IValueAnimator * pAfterAnimator);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IAnimatorSet_AddAnimatorWith(soui_IAnimatorSet *self, soui_IValueAnimator * pAnimator, soui_IValueAnimator * pWithAnimator);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IAnimatorSet_RemoveAnimator(soui_IAnimatorSet *self, soui_IValueAnimator * pAnimator);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IAnimatorSet_RemoveAllAnimators(soui_IAnimatorSet *self);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IAnimatorSet_GetAnimatorCount(soui_IAnimatorSet *self);
+SOUI_CAPI soui_IValueAnimator * SOUI_CAPI_CALL soui_IAnimatorSet_GetAnimatorAt(soui_IAnimatorSet *self, soui_int32 index);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IAnimatorSet_SetPlayMode(soui_IAnimatorSet *self, soui_AnimatorSetPlayMode mode);
+SOUI_CAPI soui_AnimatorSetPlayMode SOUI_CAPI_CALL soui_IAnimatorSet_GetPlayMode(soui_IAnimatorSet *self);
+
+/* ===== IAnimatorUpdateListener ===== */
+SOUI_CAPI void SOUI_CAPI_CALL soui_IAnimatorUpdateListener_onAnimationUpdate(soui_IAnimatorUpdateListener *self, soui_IValueAnimator * pAnimator);
+
+/* ===== IValueAnimator ===== */
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IValueAnimator_AddRef(soui_IValueAnimator *self);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IValueAnimator_Release(soui_IValueAnimator *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IValueAnimator_OnFinalRelease(soui_IValueAnimator *self);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IValueAnimator_IsClass(soui_IValueAnimator *self, const char * lpszName);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IValueAnimator_GetClassNameList(soui_IValueAnimator *self, void * ppClassNameList, soui_int32 nMaxCount);
+SOUI_CAPI const char * SOUI_CAPI_CALL soui_IValueAnimator_GetObjectClass(soui_IValueAnimator *self);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IValueAnimator_GetObjectType(soui_IValueAnimator *self);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IValueAnimator_GetID(soui_IValueAnimator *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IValueAnimator_SetID(soui_IValueAnimator *self, soui_int32 nID);
+SOUI_CAPI const char * SOUI_CAPI_CALL soui_IValueAnimator_GetName(soui_IValueAnimator *self);
+SOUI_CAPI const char * SOUI_CAPI_CALL soui_IValueAnimator_GetNameA(soui_IValueAnimator *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IValueAnimator_SetName(soui_IValueAnimator *self, const char * pszName);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IValueAnimator_InitFromXml(soui_IValueAnimator *self, soui_IXmlNode * xmlNode);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IValueAnimator_OnInitFinished(soui_IValueAnimator *self, soui_IXmlNode * xmlNode);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IValueAnimator_ISetAttribute(soui_IValueAnimator *self, const soui_IStringW * strAttribName, const soui_IStringW * strValue, soui_bool bLoading);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IValueAnimator_SetAttributeA(soui_IValueAnimator *self, const char * pszAttr, const char * pszValue, soui_bool bLoading);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IValueAnimator_SetAttribute(soui_IValueAnimator *self, const char * pszAttr, const char * pszValue, soui_bool bLoading);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IValueAnimator_GetAttribute(soui_IValueAnimator *self, const char * strAttr, soui_IStringW * pValue);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IValueAnimator_AfterAttribute(soui_IValueAnimator *self, const char * pszAttr, const char * pszValue, soui_bool bLoading, soui_result hr);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IValueAnimator_SetAttrHandler(soui_IValueAnimator *self, soui_fun_attr_handler attrHandler);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IValueAnimator_setDuration(soui_IValueAnimator *self, soui_int32 duration);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IValueAnimator_getDuration(soui_IValueAnimator *self);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IValueAnimator_getTotalDuration(soui_IValueAnimator *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IValueAnimator_setCurrentPlayTime(soui_IValueAnimator *self, soui_int32 playTime);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IValueAnimator_setCurrentFraction(soui_IValueAnimator *self, float fraction);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IValueAnimator_getCurrentPlayTime(soui_IValueAnimator *self);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IValueAnimator_getStartDelay(soui_IValueAnimator *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IValueAnimator_setStartDelay(soui_IValueAnimator *self, soui_int32 startDelay);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IValueAnimator_setRepeatCount(soui_IValueAnimator *self, soui_int32 value);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IValueAnimator_getRepeatCount(soui_IValueAnimator *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IValueAnimator_setRepeatMode(soui_IValueAnimator *self, soui_RepeatMode value);
+SOUI_CAPI soui_RepeatMode SOUI_CAPI_CALL soui_IValueAnimator_getRepeatMode(soui_IValueAnimator *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IValueAnimator_addUpdateListener(soui_IValueAnimator *self, soui_IAnimatorUpdateListener * listener);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IValueAnimator_removeAllUpdateListeners(soui_IValueAnimator *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IValueAnimator_removeUpdateListener(soui_IValueAnimator *self, soui_IAnimatorUpdateListener * listener);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IValueAnimator_setInterpolator(soui_IValueAnimator *self, soui_IInterpolator * value);
+SOUI_CAPI soui_IInterpolator * SOUI_CAPI_CALL soui_IValueAnimator_getInterpolator(soui_IValueAnimator *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IValueAnimator_addListener(soui_IValueAnimator *self, soui_IAnimatorListener * p);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IValueAnimator_removeListener(soui_IValueAnimator *self, soui_IAnimatorListener * p);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IValueAnimator_start(soui_IValueAnimator *self, soui_ITimelineHandlersMgr * pContainer);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IValueAnimator_end(soui_IValueAnimator *self);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IValueAnimator_isRunning(soui_IValueAnimator *self);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IValueAnimator_isStarted(soui_IValueAnimator *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IValueAnimator_reverse(soui_IValueAnimator *self);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IValueAnimator_commitAnimationFrame(soui_IValueAnimator *self, soui_uint64 frameTime);
+SOUI_CAPI float SOUI_CAPI_CALL soui_IValueAnimator_getAnimatedFraction(soui_IValueAnimator *self);
+SOUI_CAPI soui_IValueAnimator * SOUI_CAPI_CALL soui_IValueAnimator_clone(soui_IValueAnimator *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IValueAnimator_copy(soui_IValueAnimator *self, const soui_IValueAnimator * src);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IValueAnimator_onEvaluateValue(soui_IValueAnimator *self, float fraction);
+SOUI_CAPI soui_ITimelineHandler * SOUI_CAPI_CALL soui_IValueAnimator_GetTimelineHandler(soui_IValueAnimator *self);
+SOUI_CAPI void * SOUI_CAPI_CALL soui_IValueAnimator_GetUserData(soui_IValueAnimator *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IValueAnimator_SetUserData(soui_IValueAnimator *self, void * pUserData);
+
+#ifdef __cplusplus
+}
+#endif
+/* ===== END SOUI C ABI EXPORT DECLARATIONS ===== */
 #endif /**< __SVALUEANIMATOR_CAPI_H__ */

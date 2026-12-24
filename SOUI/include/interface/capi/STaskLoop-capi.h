@@ -1,6 +1,10 @@
 #ifndef __STASKLOOP_CAPI_H__
 #define __STASKLOOP_CAPI_H__
 
+
+#define SOUI_CAPI_BASE_ONLY
+#include "soui-capi.h"
+#undef SOUI_CAPI_BASE_ONLY
 #include "../STaskLoop-i.h"
 
 #ifdef __cplusplus
@@ -69,4 +73,34 @@ extern "C" {
 }
 #endif
 
+/* ===== BEGIN SOUI C ABI EXPORT DECLARATIONS (generated) ===== */
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/* ===== ITaskLoop ===== */
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_ITaskLoop_AddRef(soui_ITaskLoop *self);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_ITaskLoop_Release(soui_ITaskLoop *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_ITaskLoop_OnFinalRelease(soui_ITaskLoop *self);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_ITaskLoop_getName(soui_ITaskLoop *self, char * pszBuf, soui_int32 nBufLen);
+SOUI_CAPI void SOUI_CAPI_CALL soui_ITaskLoop_start(soui_ITaskLoop *self, const char * pszName, soui_Priority priority);
+SOUI_CAPI void SOUI_CAPI_CALL soui_ITaskLoop_stop(soui_ITaskLoop *self);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_ITaskLoop_postTask(soui_ITaskLoop *self, const soui_IRunnable * runnable, soui_bool waitUntilDone, soui_int32 priority);
+SOUI_CAPI void SOUI_CAPI_CALL soui_ITaskLoop_cancelTasksForObject(soui_ITaskLoop *self, void * object);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_ITaskLoop_cancelTask(soui_ITaskLoop *self, soui_int32 taskId);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_ITaskLoop_getTaskCount(soui_ITaskLoop *self);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_ITaskLoop_isRunning(soui_ITaskLoop *self);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_ITaskLoop_getRunningTaskInfo(soui_ITaskLoop *self, char * buf, soui_int32 bufLen);
+SOUI_CAPI void SOUI_CAPI_CALL soui_ITaskLoop_setHeartBeatTask(soui_ITaskLoop *self, soui_IRunnable * pTask, soui_int32 intervel);
+SOUI_CAPI void SOUI_CAPI_CALL soui_ITaskLoop_setListener(soui_ITaskLoop *self, soui_ITaskLoopListener * listener);
+SOUI_CAPI soui_ITaskLoopListener * SOUI_CAPI_CALL soui_ITaskLoop_getListener(soui_ITaskLoop *self);
+
+/* ===== ITaskLoopListener ===== */
+SOUI_CAPI void SOUI_CAPI_CALL soui_ITaskLoopListener_onStart(soui_ITaskLoopListener *self, soui_ITaskLoop * taskLoop);
+SOUI_CAPI void SOUI_CAPI_CALL soui_ITaskLoopListener_onStop(soui_ITaskLoopListener *self, soui_ITaskLoop * taskLoop);
+
+#ifdef __cplusplus
+}
+#endif
+/* ===== END SOUI C ABI EXPORT DECLARATIONS ===== */
 #endif /**< __STASKLOOP_CAPI_H__ */

@@ -53,20 +53,64 @@ git submodule update --init
 
 ## CMake 配置选项
 
-SOUI4 提供了多个 CMake 配置选项：
+所有选项都在根 `CMakeLists.txt` 或 `__cmake/component-options.cmake` 中通过 `option()` 定义，配置后可在 `CMakeCache.txt` 中查看和修改；修改后重新运行配置即可生效。
 
-- `SOUI_BUILD_DEMOS`：构建演示程序 (默认 ON)
-- `SOUI_SHARED_CRT`：使用共享 CRT 运行时库 (默认 ON)
-- `SOUI_USE_UNICODE`：使用 Unicode (Windows 默认 ON, 其他平台 OFF)
-- `SOUI_WCHAR_AS_DEFAULT`：使用 wchar_t 作为内部类型 (默认 ON)
-- `SOUI_ENABLE_CORE_LIB`：将 'core' 编译为静态库 (默认 OFF)
-- `SOUI_ENABLE_COM_LIB`：将 'components' 编译为静态库 (默认 OFF)
-- `SOUI_XP_TOOLSET`：使用 XP 工具集 (默认 ON)
-- `SOUI_ENABLE_SPECTRE`：启用 Spectre 缓解 (默认 OFF)
-- `SOUI_BUILD_WS`：构建 WebSocket 模块 (默认 ON，如果可用)
-- `SOUI_BUILD_RICHEDIT`：使用源码中的 richedit (Windows 默认 OFF, 其他平台 ON)
-- `SOUI_ENABLE_ACC`：启用 Acc (Windows 默认 ON, 其他平台 OFF)
-- `SOUI_ENABLE_SPY`：启用 Swnd Spy (Windows 默认 ON, 其他平台 OFF)
+### 构建目标与库形态
+
+| 参数 | 默认 | 作用 |
+| --- | --- | --- |
+| `SOUI_BUILD_DEMOS` | ON | 构建 `demos/` 下的示例程序（包含 `demo2`、`capi-demo` 等） |
+| `SOUI_BUILD_GAMES` | ON | 构建 `games/` 下的游戏示例 |
+| `SOUI_BUILD_TOOLS` | ON | 构建 `tools/` 下的工具，例如 `uiresbuilder` |
+| `SOUI_BUILD_C_API` | ON | 构建 C ABI 重导出库 `soui4_c` |
+| `SOUI_BUILD_C_API_STATIC` | OFF | 将 `soui4_c` 编译为静态库而不是动态库；ON 时公共头使用 `SOUI_CAPI_STATIC` 定义，不再标记 `dllimport`（CMake 目标自动传播该宏） |
+| `SOUI_ENABLE_CORE_LIB` | OFF | ON 时将 `soui4`、`utilities4`、`swinx` 编译为静态库（`LIB_CORE`）；OFF 时为动态库（`DLL_CORE`） |
+| `SOUI_ENABLE_COM_LIB` | OFF | ON 时将各组件（渲染/图片解码/资源提供器/脚本等）编译为静态库（`LIB_SOUI_COM`）；OFF 时为动态库（`DLL_SOUI_COM`） |
+
+### 编译工具链与 ABI
+
+| 参数 | 默认 | 作用 |
+| --- | --- | --- |
+| `CMAKE_BUILD_TYPE` | Release | 构建配置：`Debug` / `Release` / `RelWithDebInfo` |
+| `SOUI_SHARED_CRT` | ON | MSVC 下使用 `/MD`（共享 CRT）；OFF 时使用 `/MT`，跨 DLL 传 CRT 对象时需全链路一致 |
+| `SOUI_USE_UNICODE` | Windows ON，其他平台 OFF | 是否定义 `UNICODE`/`_UNICODE` |
+| `SOUI_WCHAR_AS_DEFAULT` | ON | 与 `wchar_t` 作为内部字符类型相关的 ABI 开关；关闭时会影响内部字符处理设置 |
+| `SOUI_XP_TOOLSET` | ON | 允许 XP 工具集/兼容配置（按编译器与平台裁剪） |
+| `SOUI_ENABLE_SPECTRE` | OFF | 启用 Spectre 缓解编译选项 |
+| `SOUI_INSTALL_PDB` | ON | MSVC 构建时将 DLL/EXE 的链接期 PDB 安装到 `bin/<CONFIG>` |
+| `SOUI_BUILD_WS` | 子模块存在时 ON | 构建 WebSocket 模块；缺 `third-part/libwebsockets` 时自动 OFF |
+| `SOUI_BUILD_RICHEDIT` | Windows OFF，其他平台 ON | 是否编译源码内的 `richedit41` |
+| `SOUI_EDIT_LITE` | OFF | 使用轻量自实现 `<edit>` 替代 RichEdit 编辑控件（开启后自动关闭 `SOUI_BUILD_RICHEDIT`） |
+| `SOUI_ENABLE_RELOAD` | OFF | 启用宿主窗口 F5 重载布局调试热键（库侧开关） |
+| `SOUI_ENABLE_SVG` | ON | 启用 SVG 支持 |
+| `SOUI_ENABLE_ACC` | OFF | 启用无障碍/MSAA 支持 |
+| `SOUI_ENABLE_SPY` | OFF | 启用 `SWndSpy` 窗口调试能力（仅 Windows） |
+
+### 组件开关
+
+下列组件开关默认均为 ON，可用 `-DSOUI_BUILD_<名称>=OFF` 关闭对应模块（`components/CMakeLists.txt` 会按平台裁剪）：
+
+- 图片/渲染：`IMGDECODER_STB`、`IMGDECODER_WIC`、`IMGDECODER_GDIP`、`RENDER_GDI`、`RENDER_D2D`、`RENDER_SKIA`
+- 资源/系统：`RES_IPC`、`RES_7ZIP`、`RES_ZIP`、`LOG4Z`、`TASKLOOP`、`NETWORK`、`WS`
+- 脚本/翻译/HTTP：`SCRIPT_LUA`、`TRANSLATOR`、`HTTPCLIENT`
+
+### 常用形态组合
+
+```powershell
+# 默认形态：内核 DLL + 组件 DLL；C API 为 soui4_c.dll + 导入库 soui4_c.lib
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+
+# 仅 C 包装层静态：仍依赖内核/组件 DLL
+cmake -S . -B build-capi-static -G Ninja -DCMAKE_BUILD_TYPE=Release `
+      -DSOUI_BUILD_C_API_STATIC=ON
+
+# 全静态：C 包装层 + 内核 + 组件都进入静态库
+cmake -S . -B build-static -G Ninja -DCMAKE_BUILD_TYPE=Release `
+      -DSOUI_BUILD_C_API_STATIC=ON `
+      -DSOUI_ENABLE_CORE_LIB=ON -DSOUI_ENABLE_COM_LIB=ON
+```
+
+C API 库的详细用法、导出约定和静态链接注意事项见 `capi-export/tools/README.md`。
 
 ## Windows 构建
 
@@ -147,10 +191,11 @@ make -j8
 
 ## 构建输出
 
-构建完成后，输出文件位于：
+构建完成后，输出文件位于构建目录的 `bin/`（如 `build/bin/`）：
 
-- **Windows**: `bin/` 目录 (可执行文件) 和 `lib/` 目录 (库文件)
-- **Linux/macOS**: `build/` 目录下的相应位置
+- **Windows**：可执行文件与 DLL 位于 `bin/`；C API 共享构建同时产出导入库 `soui4_c.lib`，静态构建产出静态归档 `soui4_c.lib`；完整安装布局为 `bin/<CONFIG>` / `lib/<CONFIG>`
+- **Linux/macOS**：可执行文件、共享库与静态库位于构建目录的对应输出目录；静态 C API 归档名为 `libsoui4_c.a`
+- **安装**（`cmake --install build --config Release`）：运行时文件到 `bin/<CONFIG>`，库文件到 `lib/<CONFIG>`
 
 ## 常见问题
 

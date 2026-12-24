@@ -1,6 +1,10 @@
 #ifndef __STILEVIEWITEMLOCATOR_CAPI_H__
 #define __STILEVIEWITEMLOCATOR_CAPI_H__
 
+
+#define SOUI_CAPI_BASE_ONLY
+#include "soui-capi.h"
+#undef SOUI_CAPI_BASE_ONLY
 #include "../STileViewItemLocator-i.h"
 
 #ifdef __cplusplus
@@ -81,4 +85,37 @@ extern "C" {
 }
 #endif
 
+/* ===== BEGIN SOUI C ABI EXPORT DECLARATIONS (generated) ===== */
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/* ===== ITileViewItemLocator ===== */
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_ITileViewItemLocator_AddRef(soui_ITileViewItemLocator *self);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_ITileViewItemLocator_Release(soui_ITileViewItemLocator *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_ITileViewItemLocator_OnFinalRelease(soui_ITileViewItemLocator *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_ITileViewItemLocator_SetAdapter(soui_ITileViewItemLocator *self, soui_ILvAdapter * pAdapter);
+SOUI_CAPI void SOUI_CAPI_CALL soui_ITileViewItemLocator_OnDataSetChanged(soui_ITileViewItemLocator *self);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_ITileViewItemLocator_GetItemHeight(soui_ITileViewItemLocator *self, soui_int32 iItem);
+SOUI_CAPI void SOUI_CAPI_CALL soui_ITileViewItemLocator_SetItemHeight(soui_ITileViewItemLocator *self, soui_int32 iItem, soui_int32 nHeight);
+SOUI_CAPI soui_rect SOUI_CAPI_CALL soui_ITileViewItemLocator_GetItemRect(soui_ITileViewItemLocator *self, soui_int32 iItem);
+SOUI_CAPI void SOUI_CAPI_CALL soui_ITileViewItemLocator_SetTileViewWidth(soui_ITileViewItemLocator *self, soui_int32 width, soui_bool bDpiAware);
+SOUI_CAPI void SOUI_CAPI_CALL soui_ITileViewItemLocator_GetItemRowAndColIndex(soui_ITileViewItemLocator *self, soui_int32 iItem, soui_int32 * row, soui_int32 * col);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_ITileViewItemLocator_IsLastInRow(soui_ITileViewItemLocator *self, soui_int32 iItem);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_ITileViewItemLocator_GetUpItem(soui_ITileViewItemLocator *self, soui_int32 iItem);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_ITileViewItemLocator_GetDownItem(soui_ITileViewItemLocator *self, soui_int32 iItem);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_ITileViewItemLocator_GetTotalHeight(soui_ITileViewItemLocator *self);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_ITileViewItemLocator_Item2Position(soui_ITileViewItemLocator *self, soui_int32 iItem);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_ITileViewItemLocator_Position2Item(soui_ITileViewItemLocator *self, soui_int32 position);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_ITileViewItemLocator_GetScrollLineSize(soui_ITileViewItemLocator *self);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_ITileViewItemLocator_GetMarginSize(soui_ITileViewItemLocator *self);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_ITileViewItemLocator_SetScale(soui_ITileViewItemLocator *self, soui_int32 scale);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_ITileViewItemLocator_GetCountInRow(soui_ITileViewItemLocator *self);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_ITileViewItemLocator_GetItemLineHeight(soui_ITileViewItemLocator *self);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_ITileViewItemLocator_GetItemWidth(soui_ITileViewItemLocator *self);
+
+#ifdef __cplusplus
+}
+#endif
+/* ===== END SOUI C ABI EXPORT DECLARATIONS ===== */
 #endif /**< __STILEVIEWITEMLOCATOR_CAPI_H__ */

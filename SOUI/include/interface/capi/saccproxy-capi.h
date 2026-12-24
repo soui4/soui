@@ -1,6 +1,10 @@
 #ifndef __SACCPROXY_CAPI_H__
 #define __SACCPROXY_CAPI_H__
 
+
+#define SOUI_CAPI_BASE_ONLY
+#include "soui-capi.h"
+#undef SOUI_CAPI_BASE_ONLY
 #include "../saccproxy-i.h"
 
 #ifdef __cplusplus
@@ -65,4 +69,42 @@ extern "C" {
 }
 #endif
 
+/* ===== BEGIN SOUI C ABI EXPORT DECLARATIONS (generated) ===== */
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/* ===== IAccProxy ===== */
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IAccProxy_AddRef(soui_IAccProxy *self);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IAccProxy_Release(soui_IAccProxy *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IAccProxy_OnFinalRelease(soui_IAccProxy *self);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IAccProxy_get_accName(soui_IAccProxy *self, void ** pszName);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IAccProxy_get_accValue(soui_IAccProxy *self, void ** pszValue);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IAccProxy_get_accDescription(soui_IAccProxy *self, void ** pszDescription);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IAccProxy_get_accRole(soui_IAccProxy *self, void * pvarRole);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IAccProxy_get_accState(soui_IAccProxy *self, void * pvarState);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IAccProxy_get_accHelp(soui_IAccProxy *self, void ** pszHelp);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IAccProxy_get_accHelpTopic(soui_IAccProxy *self, void ** pszHelpFile, soui_int32 * pidTopic);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IAccProxy_get_accKeyboardShortcut(soui_IAccProxy *self, void ** pszKeyboardShortcut);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IAccProxy_get_accDefaultAction(soui_IAccProxy *self, void ** pszDefaultAction);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IAccProxy_accSelect(soui_IAccProxy *self, soui_int32 flagsSelect);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IAccProxy_accDoDefaultAction(soui_IAccProxy *self);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IAccProxy_put_accName(soui_IAccProxy *self, const char * szName);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IAccProxy_put_accValue(soui_IAccProxy *self, const char * szValue);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IAccProxy_GetAccChildCount(soui_IAccProxy *self);
+SOUI_CAPI soui_IWindow * SOUI_CAPI_CALL soui_IAccProxy_GetAccChild(soui_IAccProxy *self, soui_int32 iChild);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IAccProxy_GetAccSelIndex(soui_IAccProxy *self);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IAccProxy_GetAccSubItemCount(soui_IAccProxy *self);
+SOUI_CAPI const char * SOUI_CAPI_CALL soui_IAccProxy_GetAccSubItemName(soui_IAccProxy *self, soui_int32 iChild);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IAccProxy_GetAccSubItemRole(soui_IAccProxy *self, soui_int32 iChild);
+SOUI_CAPI soui_uint32 SOUI_CAPI_CALL soui_IAccProxy_GetAccSubItemState(soui_IAccProxy *self, soui_int32 iChild);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IAccProxy_GetAccSubItemRect(soui_IAccProxy *self, soui_int32 iChild, soui_rect * prc);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IAccProxy_GetAccSubItemSel(soui_IAccProxy *self);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IAccProxy_SetAccSubItemSel(soui_IAccProxy *self, soui_int32 iChild);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IAccProxy_HitTestAccSubItem(soui_IAccProxy *self, soui_int32 x, soui_int32 y);
+
+#ifdef __cplusplus
+}
+#endif
+/* ===== END SOUI C ABI EXPORT DECLARATIONS ===== */
 #endif /**< __SACCPROXY_CAPI_H__ */

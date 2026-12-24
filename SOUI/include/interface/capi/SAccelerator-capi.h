@@ -1,6 +1,10 @@
 #ifndef __SACCELERATOR_CAPI_H__
 #define __SACCELERATOR_CAPI_H__
 
+
+#define SOUI_CAPI_BASE_ONLY
+#include "soui-capi.h"
+#undef SOUI_CAPI_BASE_ONLY
 #include "../SAccelerator-i.h"
 
 #ifdef __cplusplus
@@ -42,4 +46,26 @@ extern "C" {
 }
 #endif
 
+/* ===== BEGIN SOUI C ABI EXPORT DECLARATIONS (generated) ===== */
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/* ===== IAccelerator ===== */
+SOUI_CAPI soui_uint16 SOUI_CAPI_CALL soui_IAccelerator_GetModifier(soui_IAccelerator *self);
+SOUI_CAPI soui_uint16 SOUI_CAPI_CALL soui_IAccelerator_GetKey(soui_IAccelerator *self);
+SOUI_CAPI soui_uint32 SOUI_CAPI_CALL soui_IAccelerator_GetAcc(soui_IAccelerator *self);
+
+/* ===== IAcceleratorMgr ===== */
+SOUI_CAPI void SOUI_CAPI_CALL soui_IAcceleratorMgr_RegisterAccelerator(soui_IAcceleratorMgr *self, const soui_IAccelerator * pAcc, soui_IAcceleratorTarget * target);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IAcceleratorMgr_UnregisterAccelerator(soui_IAcceleratorMgr *self, const soui_IAccelerator * pAcc, soui_IAcceleratorTarget * target);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IAcceleratorMgr_UnregisterAccelerators(soui_IAcceleratorMgr *self, soui_IAcceleratorTarget * target);
+
+/* ===== IAcceleratorTarget ===== */
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IAcceleratorTarget_OnAcceleratorPressed(soui_IAcceleratorTarget *self, const soui_IAccelerator * acc);
+
+#ifdef __cplusplus
+}
+#endif
+/* ===== END SOUI C ABI EXPORT DECLARATIONS ===== */
 #endif /**< __SACCELERATOR_CAPI_H__ */

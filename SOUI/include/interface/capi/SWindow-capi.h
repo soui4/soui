@@ -1,6 +1,10 @@
 #ifndef __SWINDOW_CAPI_H__
 #define __SWINDOW_CAPI_H__
 
+
+#define SOUI_CAPI_BASE_ONLY
+#include "soui-capi.h"
+#undef SOUI_CAPI_BASE_ONLY
 #include "../SWindow-i.h"
 
 #ifdef __cplusplus
@@ -450,4 +454,218 @@ extern "C" {
 }
 #endif
 
+/* ===== BEGIN SOUI C ABI EXPORT DECLARATIONS (generated) ===== */
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/* ===== ILayout ===== */
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_ILayout_AddRef(soui_ILayout *self);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_ILayout_Release(soui_ILayout *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_ILayout_OnFinalRelease(soui_ILayout *self);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_ILayout_IsClass(soui_ILayout *self, const char * lpszName);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_ILayout_GetClassNameList(soui_ILayout *self, void * ppClassNameList, soui_int32 nMaxCount);
+SOUI_CAPI const char * SOUI_CAPI_CALL soui_ILayout_GetObjectClass(soui_ILayout *self);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_ILayout_GetObjectType(soui_ILayout *self);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_ILayout_GetID(soui_ILayout *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_ILayout_SetID(soui_ILayout *self, soui_int32 nID);
+SOUI_CAPI const char * SOUI_CAPI_CALL soui_ILayout_GetName(soui_ILayout *self);
+SOUI_CAPI const char * SOUI_CAPI_CALL soui_ILayout_GetNameA(soui_ILayout *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_ILayout_SetName(soui_ILayout *self, const char * pszName);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_ILayout_InitFromXml(soui_ILayout *self, soui_IXmlNode * xmlNode);
+SOUI_CAPI void SOUI_CAPI_CALL soui_ILayout_OnInitFinished(soui_ILayout *self, soui_IXmlNode * xmlNode);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_ILayout_ISetAttribute(soui_ILayout *self, const soui_IStringW * strAttribName, const soui_IStringW * strValue, soui_bool bLoading);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_ILayout_SetAttributeA(soui_ILayout *self, const char * pszAttr, const char * pszValue, soui_bool bLoading);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_ILayout_SetAttribute(soui_ILayout *self, const char * pszAttr, const char * pszValue, soui_bool bLoading);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_ILayout_GetAttribute(soui_ILayout *self, const char * strAttr, soui_IStringW * pValue);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_ILayout_AfterAttribute(soui_ILayout *self, const char * pszAttr, const char * pszValue, soui_bool bLoading, soui_result hr);
+SOUI_CAPI void SOUI_CAPI_CALL soui_ILayout_SetAttrHandler(soui_ILayout *self, soui_fun_attr_handler attrHandler);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_ILayout_IsParamAcceptable(soui_ILayout *self, const soui_ILayoutParam * pLayoutParam);
+SOUI_CAPI void SOUI_CAPI_CALL soui_ILayout_LayoutChildren(soui_ILayout *self, soui_IWindow * pParent);
+SOUI_CAPI soui_ILayoutParam * SOUI_CAPI_CALL soui_ILayout_CreateLayoutParam(soui_ILayout *self);
+SOUI_CAPI soui_size SOUI_CAPI_CALL soui_ILayout_MeasureChildren(soui_ILayout *self, const soui_IWindow * pParent, soui_int32 nWidth, soui_int32 nHeight);
+
+/* ===== ILayoutParam ===== */
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_ILayoutParam_AddRef(soui_ILayoutParam *self);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_ILayoutParam_Release(soui_ILayoutParam *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_ILayoutParam_OnFinalRelease(soui_ILayoutParam *self);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_ILayoutParam_IsClass(soui_ILayoutParam *self, const char * lpszName);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_ILayoutParam_GetClassNameList(soui_ILayoutParam *self, void * ppClassNameList, soui_int32 nMaxCount);
+SOUI_CAPI const char * SOUI_CAPI_CALL soui_ILayoutParam_GetObjectClass(soui_ILayoutParam *self);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_ILayoutParam_GetObjectType(soui_ILayoutParam *self);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_ILayoutParam_GetID(soui_ILayoutParam *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_ILayoutParam_SetID(soui_ILayoutParam *self, soui_int32 nID);
+SOUI_CAPI const char * SOUI_CAPI_CALL soui_ILayoutParam_GetName(soui_ILayoutParam *self);
+SOUI_CAPI const char * SOUI_CAPI_CALL soui_ILayoutParam_GetNameA(soui_ILayoutParam *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_ILayoutParam_SetName(soui_ILayoutParam *self, const char * pszName);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_ILayoutParam_InitFromXml(soui_ILayoutParam *self, soui_IXmlNode * xmlNode);
+SOUI_CAPI void SOUI_CAPI_CALL soui_ILayoutParam_OnInitFinished(soui_ILayoutParam *self, soui_IXmlNode * xmlNode);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_ILayoutParam_ISetAttribute(soui_ILayoutParam *self, const soui_IStringW * strAttribName, const soui_IStringW * strValue, soui_bool bLoading);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_ILayoutParam_SetAttributeA(soui_ILayoutParam *self, const char * pszAttr, const char * pszValue, soui_bool bLoading);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_ILayoutParam_SetAttribute(soui_ILayoutParam *self, const char * pszAttr, const char * pszValue, soui_bool bLoading);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_ILayoutParam_GetAttribute(soui_ILayoutParam *self, const char * strAttr, soui_IStringW * pValue);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_ILayoutParam_AfterAttribute(soui_ILayoutParam *self, const char * pszAttr, const char * pszValue, soui_bool bLoading, soui_result hr);
+SOUI_CAPI void SOUI_CAPI_CALL soui_ILayoutParam_SetAttrHandler(soui_ILayoutParam *self, soui_fun_attr_handler attrHandler);
+SOUI_CAPI void SOUI_CAPI_CALL soui_ILayoutParam_Clear(soui_ILayoutParam *self);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_ILayoutParam_IsMatchParent(soui_ILayoutParam *self, soui_ORIENTATION orientation);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_ILayoutParam_IsWrapContent(soui_ILayoutParam *self, soui_ORIENTATION orientation);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_ILayoutParam_IsSpecifiedSize(soui_ILayoutParam *self, soui_ORIENTATION orientation);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_ILayoutParam_GetSpecifiedSize(soui_ILayoutParam *self, soui_ORIENTATION orientation, void * pLayoutSize);
+SOUI_CAPI void SOUI_CAPI_CALL soui_ILayoutParam_SetSpecifiedSize(soui_ILayoutParam *self, soui_ORIENTATION orientation, const void * layoutSize);
+SOUI_CAPI void SOUI_CAPI_CALL soui_ILayoutParam_SetMatchParent(soui_ILayoutParam *self, soui_ORIENTATION orientation);
+SOUI_CAPI void SOUI_CAPI_CALL soui_ILayoutParam_SetWrapContent(soui_ILayoutParam *self, soui_ORIENTATION orientation);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_ILayoutParam_SetAnimatorValue(soui_ILayoutParam *self, soui_IPropertyValuesHolder * pHolder, float fraction, soui_ANI_STATE state);
+SOUI_CAPI void * SOUI_CAPI_CALL soui_ILayoutParam_GetRawData(soui_ILayoutParam *self);
+SOUI_CAPI soui_ILayoutParam * SOUI_CAPI_CALL soui_ILayoutParam_Clone(soui_ILayoutParam *self);
+
+/* ===== IWindow ===== */
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IWindow_AddRef(soui_IWindow *self);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IWindow_Release(soui_IWindow *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IWindow_OnFinalRelease(soui_IWindow *self);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IWindow_IsClass(soui_IWindow *self, const char * lpszName);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IWindow_GetClassNameList(soui_IWindow *self, void * ppClassNameList, soui_int32 nMaxCount);
+SOUI_CAPI const char * SOUI_CAPI_CALL soui_IWindow_GetObjectClass(soui_IWindow *self);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IWindow_GetObjectType(soui_IWindow *self);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IWindow_GetID(soui_IWindow *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IWindow_SetID(soui_IWindow *self, soui_int32 nID);
+SOUI_CAPI const char * SOUI_CAPI_CALL soui_IWindow_GetName(soui_IWindow *self);
+SOUI_CAPI const char * SOUI_CAPI_CALL soui_IWindow_GetNameA(soui_IWindow *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IWindow_SetName(soui_IWindow *self, const char * pszName);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IWindow_InitFromXml(soui_IWindow *self, soui_IXmlNode * xmlNode);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IWindow_OnInitFinished(soui_IWindow *self, soui_IXmlNode * xmlNode);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IWindow_ISetAttribute(soui_IWindow *self, const soui_IStringW * strAttribName, const soui_IStringW * strValue, soui_bool bLoading);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IWindow_SetAttributeA(soui_IWindow *self, const char * pszAttr, const char * pszValue, soui_bool bLoading);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IWindow_SetAttribute(soui_IWindow *self, const char * pszAttr, const char * pszValue, soui_bool bLoading);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IWindow_GetAttribute(soui_IWindow *self, const char * strAttr, soui_IStringW * pValue);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IWindow_AfterAttribute(soui_IWindow *self, const char * pszAttr, const char * pszValue, soui_bool bLoading, soui_result hr);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IWindow_SetAttrHandler(soui_IWindow *self, soui_fun_attr_handler attrHandler);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IWindow_QueryInterface(soui_IWindow *self, const soui_guid * id, soui_IObjRef ** ppRet);
+SOUI_CAPI soui_ISwndContainer * SOUI_CAPI_CALL soui_IWindow_GetContainer(soui_IWindow *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IWindow_SetContainer(soui_IWindow *self, soui_ISwndContainer * pContainer);
+SOUI_CAPI soui_swnd SOUI_CAPI_CALL soui_IWindow_GetSwnd(soui_IWindow *self);
+SOUI_CAPI soui_ILayout * SOUI_CAPI_CALL soui_IWindow_GetLayout(soui_IWindow *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IWindow_SetLayout(soui_IWindow *self, soui_ILayout * pLayout);
+SOUI_CAPI soui_ILayoutParam * SOUI_CAPI_CALL soui_IWindow_GetLayoutParam(soui_IWindow *self);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IWindow_SetLayoutParam(soui_IWindow *self, soui_ILayoutParam * pLayoutParam);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IWindow_IsFloat(soui_IWindow *self);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IWindow_IsDisplay(soui_IWindow *self);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IWindow_IsMsgTransparent(soui_IWindow *self);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IWindow_IsClipClient(soui_IWindow *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IWindow_SetToolTipText(soui_IWindow *self, const char * pszText);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IWindow_SetToolTipTextU8(soui_IWindow *self, const char * pszText);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IWindow_IsChecked(soui_IWindow *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IWindow_SetCheck(soui_IWindow *self, soui_bool bCheck);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IWindow_IsDisabled(soui_IWindow *self, soui_bool bCheckParent);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IWindow_EnableWindow(soui_IWindow *self, soui_bool bEnable, soui_bool bUpdate);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IWindow_IsVisible(soui_IWindow *self, soui_bool bCheckParent);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IWindow_SetVisible(soui_IWindow *self, soui_bool bVisible, soui_bool bUpdate);
+SOUI_CAPI soui_uintptr SOUI_CAPI_CALL soui_IWindow_GetUserData(soui_IWindow *self);
+SOUI_CAPI soui_uintptr SOUI_CAPI_CALL soui_IWindow_SetUserData(soui_IWindow *self, soui_uintptr uData);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IWindow_DoColorize(soui_IWindow *self, soui_uint32 cr);
+SOUI_CAPI soui_uint32 SOUI_CAPI_CALL soui_IWindow_GetColorizeColor(soui_IWindow *self);
+SOUI_CAPI soui_intptr SOUI_CAPI_CALL soui_IWindow_SSendMessage(soui_IWindow *self, soui_uint32 uMsg, soui_uintptr wParam, soui_intptr lParam, soui_bool * pbMsgHandled);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IWindow_SDispatchMessage(soui_IWindow *self, soui_uint32 uMsg, soui_uintptr wParam, soui_intptr lParam);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IWindow_IsFocusable(soui_IWindow *self);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IWindow_IsFocused(soui_IWindow *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IWindow_SetFocus(soui_IWindow *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IWindow_KillFocus(soui_IWindow *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IWindow_Invalidate(soui_IWindow *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IWindow_InvalidateRect(soui_IWindow *self, const soui_rect * lprect);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IWindow_LockUpdate(soui_IWindow *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IWindow_UnlockUpdate(soui_IWindow *self);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IWindow_IsUpdateLocked(soui_IWindow *self, soui_bool bCheckParent);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IWindow_Update(soui_IWindow *self, soui_bool bForce);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IWindow_SetWindowRgn(soui_IWindow *self, soui_IRegionS * pRgn, soui_bool bRedraw);
+SOUI_CAPI soui_IRegionS * SOUI_CAPI_CALL soui_IWindow_GetWindowRgn(soui_IWindow *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IWindow_SetWindowPath(soui_IWindow *self, soui_IPathS * pPath, soui_bool bRedraw);
+SOUI_CAPI soui_IPathS * SOUI_CAPI_CALL soui_IWindow_GetWindowPath(soui_IWindow *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IWindow_Move2(soui_IWindow *self, soui_int32 x, soui_int32 y, soui_int32 cx, soui_int32 cy);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IWindow_OffsetWindow(soui_IWindow *self, soui_int32 dx, soui_int32 dy);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IWindow_Move(soui_IWindow *self, const soui_rect * prect);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IWindow_GetWindowRect(soui_IWindow *self, soui_rect * prect);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IWindow_GetClientRect(soui_IWindow *self, soui_rect * prect);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IWindow_GetVisibleRect(soui_IWindow *self, soui_rect * prect);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IWindow_IsContainPoint(soui_IWindow *self, soui_point pt, soui_bool bClientOnly);
+SOUI_CAPI soui_swnd SOUI_CAPI_CALL soui_IWindow_SwndFromPoint(soui_IWindow *self, soui_point * pt, soui_bool bIncludeMsgTransparent);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IWindow_SetTimer(soui_IWindow *self, char id, soui_uint32 uElapse);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IWindow_KillTimer(soui_IWindow *self, char id);
+SOUI_CAPI soui_swnd SOUI_CAPI_CALL soui_IWindow_GetCapture(soui_IWindow *self);
+SOUI_CAPI soui_swnd SOUI_CAPI_CALL soui_IWindow_SetCapture(soui_IWindow *self);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IWindow_ReleaseCapture(soui_IWindow *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IWindow_SetAnimation(soui_IWindow *self, soui_IAnimation * animation);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IWindow_StartAnimation(soui_IWindow *self, soui_IAnimation * animation, soui_bool bStartNow);
+SOUI_CAPI soui_IAnimation * SOUI_CAPI_CALL soui_IWindow_GetAnimation(soui_IWindow *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IWindow_ClearAnimation(soui_IWindow *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IWindow_SetAlpha(soui_IWindow *self, soui_uint8 byAlpha);
+SOUI_CAPI soui_uint8 SOUI_CAPI_CALL soui_IWindow_GetAlpha(soui_IWindow *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IWindow_SetMatrix(soui_IWindow *self, const soui_IMatrix * mtx, soui_bool bInvalidate);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IWindow_GetMatrix(soui_IWindow *self, soui_IMatrix * mtx);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IWindow_GetScale(soui_IWindow *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IWindow_RequestRelayout(soui_IWindow *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IWindow_UpdateLayout(soui_IWindow *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IWindow_UpdateChildrenPosition(soui_IWindow *self);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IWindow_IsLayoutDirty(soui_IWindow *self);
+SOUI_CAPI soui_uint32 SOUI_CAPI_CALL soui_IWindow_OnGetDlgCode(soui_IWindow *self);
+SOUI_CAPI soui_IWindow * SOUI_CAPI_CALL soui_IWindow_GetIRoot(soui_IWindow *self);
+SOUI_CAPI soui_IWindow * SOUI_CAPI_CALL soui_IWindow_GetIParent(soui_IWindow *self);
+SOUI_CAPI soui_IWindow * SOUI_CAPI_CALL soui_IWindow_GetIWindow(soui_IWindow *self, soui_int32 uCode);
+SOUI_CAPI soui_IWindow * SOUI_CAPI_CALL soui_IWindow_GetIChild(soui_IWindow *self, soui_int32 iChild);
+SOUI_CAPI soui_uint32 SOUI_CAPI_CALL soui_IWindow_GetChildrenCount(soui_IWindow *self);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IWindow_IsDescendant(soui_IWindow *self, const soui_IWindow * pTest);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IWindow_SetIOwner(soui_IWindow *self, soui_IWindow * pOwner);
+SOUI_CAPI soui_IWindow * SOUI_CAPI_CALL soui_IWindow_GetIOwner(soui_IWindow *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IWindow_BringWindowToTop(soui_IWindow *self);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IWindow_AdjustIZOrder(soui_IWindow *self, soui_IWindow * pInsertAfter);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IWindow_InsertIChild(soui_IWindow *self, soui_IWindow * pNewChild, soui_IWindow * pInsertAfter);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IWindow_RemoveIChild(soui_IWindow *self, soui_IWindow * pChild);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IWindow_CreateChildrenFromXml(soui_IWindow *self, const char * pszXml);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IWindow_CreateChildrenFromResId(soui_IWindow *self, const char * pszResId);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IWindow_InitFromResId(soui_IWindow *self, const char * pszResId);
+SOUI_CAPI soui_IWindow * SOUI_CAPI_CALL soui_IWindow_FindIChildByID(soui_IWindow *self, soui_int32 nId);
+SOUI_CAPI soui_IWindow * SOUI_CAPI_CALL soui_IWindow_FindIChildByName(soui_IWindow *self, const char * pszName);
+SOUI_CAPI soui_IWindow * SOUI_CAPI_CALL soui_IWindow_FindIChildByNameA(soui_IWindow *self, const char * pszName);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IWindow_DestroyIChild(soui_IWindow *self, soui_IWindow * pChild);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IWindow_DestroyAllChildren(soui_IWindow *self);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IWindow_Destroy(soui_IWindow *self);
+SOUI_CAPI soui_IWindow * SOUI_CAPI_CALL soui_IWindow_GetNextLayoutIChild(soui_IWindow *self, const soui_IWindow * pCurChild);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IWindow_GetChildrenLayoutRect(soui_IWindow *self, soui_rect * prc);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IWindow_GetDesiredSize(soui_IWindow *self, soui_size * pSize, soui_int32 nParentWid, soui_int32 nParentHei);
+SOUI_CAPI soui_uint32 SOUI_CAPI_CALL soui_IWindow_GetBkgndColor(soui_IWindow *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IWindow_SetWindowText(soui_IWindow *self, const char * lpszText);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IWindow_SetWindowTextU8(soui_IWindow *self, const char * lpszText);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IWindow_GetWindowText(soui_IWindow *self, char * pBuf, soui_int32 nBufLen, soui_bool bRawText);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IWindow_GetWindowTextU8(soui_IWindow *self, soui_IStringA * pStr, soui_bool bRawText);
+SOUI_CAPI soui_uint32 SOUI_CAPI_CALL soui_IWindow_GetState(soui_IWindow *self);
+SOUI_CAPI soui_uint32 SOUI_CAPI_CALL soui_IWindow_ModifyState(soui_IWindow *self, soui_uint32 dwStateAdd, soui_uint32 dwStateRemove, soui_bool bUpdate);
+SOUI_CAPI soui_IWindow * SOUI_CAPI_CALL soui_IWindow_GetISelectedSiblingInGroup(soui_IWindow *self);
+SOUI_CAPI soui_IWindow * SOUI_CAPI_CALL soui_IWindow_GetISelectedChildInGroup(soui_IWindow *self);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IWindow_IsSiblingsAutoGroupped(soui_IWindow *self);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IWindow_CreateCaret(soui_IWindow *self, soui_hbitmap pBmp, soui_int32 nWid, soui_int32 nHeight);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IWindow_ShowCaret(soui_IWindow *self, soui_bool bShow);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IWindow_SetCaretPos(soui_IWindow *self, soui_int32 x, soui_int32 y);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IWindow_SetEventMute(soui_IWindow *self, soui_bool bMute);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IWindow_SubscribeEvent(soui_IWindow *self, soui_uint32 evtId, const soui_IEvtSlot * pSlot);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IWindow_UnsubscribeEvent(soui_IWindow *self, soui_uint32 evtId, const soui_IEvtSlot * pSlot);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IWindow_AddEvent(soui_IWindow *self, soui_uint32 dwEventID, const char * pszEventHandlerName);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IWindow_RemoveEvent(soui_IWindow *self, soui_uint32 dwEventID);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IWindow_FireEvent(soui_IWindow *self, soui_IEvtArgs * evt);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IWindow_FireCommand(soui_IWindow *self);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IWindow_FireCtxMenu(soui_IWindow *self, soui_point pt);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IWindow_SwndProc(soui_IWindow *self, soui_uint32 uMsg, soui_uintptr wParam, soui_intptr lParam, soui_intptr * lResult);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IWindow_SetSwndProc(soui_IWindow *self, soui_fun_swnd_proc swndProc);
+SOUI_CAPI soui_hwnd SOUI_CAPI_CALL soui_IWindow_GetHostHwnd(soui_IWindow *self);
+SOUI_CAPI soui_ITimelineHandlersMgr * SOUI_CAPI_CALL soui_IWindow_GetTimelineHandlersMgr(soui_IWindow *self);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IWindow_IsVideoCanvas(soui_IWindow *self);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IWindow_RegisterDragDrop(soui_IWindow *self, soui_IDropTarget * pDragTarget);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IWindow_UnregisterDragDrop(soui_IWindow *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IWindow_SetLayer(soui_IWindow *self, soui_int32 nLayer);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IWindow_GetLayer(soui_IWindow *self);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IWindow_SetAnimatorValue(soui_IWindow *self, soui_IPropertyValuesHolder * pHolder, float fraction, soui_ANI_STATE state);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IWindow_SetPivot(soui_IWindow *self, float x, float y);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IWindow_GetPivot(soui_IWindow *self, float * x, float * y);
+
+#ifdef __cplusplus
+}
+#endif
+/* ===== END SOUI C ABI EXPORT DECLARATIONS ===== */
 #endif /**< __SWINDOW_CAPI_H__ */

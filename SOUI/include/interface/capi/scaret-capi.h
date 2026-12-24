@@ -1,6 +1,10 @@
 #ifndef __SCARET_CAPI_H__
 #define __SCARET_CAPI_H__
 
+
+#define SOUI_CAPI_BASE_ONLY
+#include "soui-capi.h"
+#undef SOUI_CAPI_BASE_ONLY
 #include "../scaret-i.h"
 
 #ifdef __cplusplus
@@ -104,4 +108,41 @@ extern "C" {
 }
 #endif
 
+/* ===== BEGIN SOUI C ABI EXPORT DECLARATIONS (generated) ===== */
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/* ===== ICaret ===== */
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_ICaret_AddRef(soui_ICaret *self);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_ICaret_Release(soui_ICaret *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_ICaret_OnFinalRelease(soui_ICaret *self);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_ICaret_IsClass(soui_ICaret *self, const char * lpszName);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_ICaret_GetClassNameList(soui_ICaret *self, void * ppClassNameList, soui_int32 nMaxCount);
+SOUI_CAPI const char * SOUI_CAPI_CALL soui_ICaret_GetObjectClass(soui_ICaret *self);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_ICaret_GetObjectType(soui_ICaret *self);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_ICaret_GetID(soui_ICaret *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_ICaret_SetID(soui_ICaret *self, soui_int32 nID);
+SOUI_CAPI const char * SOUI_CAPI_CALL soui_ICaret_GetName(soui_ICaret *self);
+SOUI_CAPI const char * SOUI_CAPI_CALL soui_ICaret_GetNameA(soui_ICaret *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_ICaret_SetName(soui_ICaret *self, const char * pszName);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_ICaret_InitFromXml(soui_ICaret *self, soui_IXmlNode * xmlNode);
+SOUI_CAPI void SOUI_CAPI_CALL soui_ICaret_OnInitFinished(soui_ICaret *self, soui_IXmlNode * xmlNode);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_ICaret_ISetAttribute(soui_ICaret *self, const soui_IStringW * strAttribName, const soui_IStringW * strValue, soui_bool bLoading);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_ICaret_SetAttributeA(soui_ICaret *self, const char * pszAttr, const char * pszValue, soui_bool bLoading);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_ICaret_SetAttribute(soui_ICaret *self, const char * pszAttr, const char * pszValue, soui_bool bLoading);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_ICaret_GetAttribute(soui_ICaret *self, const char * strAttr, soui_IStringW * pValue);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_ICaret_AfterAttribute(soui_ICaret *self, const char * pszAttr, const char * pszValue, soui_bool bLoading, soui_result hr);
+SOUI_CAPI void SOUI_CAPI_CALL soui_ICaret_SetAttrHandler(soui_ICaret *self, soui_fun_attr_handler attrHandler);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_ICaret_Init(soui_ICaret *self, soui_hbitmap hBmp, soui_int32 nWid, soui_int32 nHei);
+SOUI_CAPI void SOUI_CAPI_CALL soui_ICaret_SetPosition(soui_ICaret *self, soui_int32 x, soui_int32 y);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_ICaret_SetVisible(soui_ICaret *self, soui_bool bVisible, soui_swnd owner);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_ICaret_IsVisible(soui_ICaret *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_ICaret_Draw(soui_ICaret *self, soui_IRenderTarget * pRT);
+SOUI_CAPI soui_rect SOUI_CAPI_CALL soui_ICaret_GetRect(soui_ICaret *self);
+
+#ifdef __cplusplus
+}
+#endif
+/* ===== END SOUI C ABI EXPORT DECLARATIONS ===== */
 #endif /**< __SCARET_CAPI_H__ */

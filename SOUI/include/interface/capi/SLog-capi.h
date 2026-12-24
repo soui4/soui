@@ -1,6 +1,10 @@
 #ifndef __SLOG_CAPI_H__
 #define __SLOG_CAPI_H__
 
+
+#define SOUI_CAPI_BASE_ONLY
+#include "soui-capi.h"
+#undef SOUI_CAPI_BASE_ONLY
 #include "../slog-i.h"
 
 #ifdef __cplusplus
@@ -87,4 +91,40 @@ extern "C" {
 }
 #endif
 
+/* ===== BEGIN SOUI C ABI EXPORT DECLARATIONS (generated) ===== */
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/* ===== ILogMgr ===== */
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_ILogMgr_AddRef(soui_ILogMgr *self);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_ILogMgr_Release(soui_ILogMgr *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_ILogMgr_OnFinalRelease(soui_ILogMgr *self);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_ILogMgr_config(soui_ILogMgr *self, const char * configPath);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_ILogMgr_configFromString(soui_ILogMgr *self, const char * configContent);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_ILogMgr_start(soui_ILogMgr *self);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_ILogMgr_stop(soui_ILogMgr *self);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_ILogMgr_prePushLog(soui_ILogMgr *self, soui_int32 level);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_ILogMgr_pushLog(soui_ILogMgr *self, soui_int32 level, const char * filter, const char * log, const char * file, soui_int32 line, const char * func, const void * pRetAddr);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_ILogMgr_isLoggerEnable(soui_ILogMgr *self);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_ILogMgr_enableLogger(soui_ILogMgr *self, soui_bool enable);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_ILogMgr_setLoggerName(soui_ILogMgr *self, const char * name_u8);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_ILogMgr_setLoggerPath(soui_ILogMgr *self, const char * path_u8);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_ILogMgr_setLoggerLevel(soui_ILogMgr *self, soui_int32 nLevel);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_ILogMgr_setLoggerFileLine(soui_ILogMgr *self, soui_bool enable);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_ILogMgr_setLoggerDisplay(soui_ILogMgr *self, soui_bool enable);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_ILogMgr_setLoggerOutFile(soui_ILogMgr *self, soui_bool enable);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_ILogMgr_setLoggerLimitsize(soui_ILogMgr *self, soui_uint32 limitsize);
+SOUI_CAPI void SOUI_CAPI_CALL soui_ILogMgr_setOutputFileBuilder(soui_ILogMgr *self, soui_IOutputFileBuilder * pOutputFileBuilder);
+
+/* ===== IOutputFileBuilder ===== */
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IOutputFileBuilder_AddRef(soui_IOutputFileBuilder *self);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IOutputFileBuilder_Release(soui_IOutputFileBuilder *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IOutputFileBuilder_OnFinalRelease(soui_IOutputFileBuilder *self);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IOutputFileBuilder_buildOutputFile(soui_IOutputFileBuilder *self, char * pszFileName, soui_int32 nLen, const char * pszLogName, soui_uint32 pid, soui_int32 curFileIndex);
+
+#ifdef __cplusplus
+}
+#endif
+/* ===== END SOUI C ABI EXPORT DECLARATIONS ===== */
 #endif /**< __SLOG_CAPI_H__ */

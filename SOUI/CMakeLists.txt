@@ -21,6 +21,9 @@ endif()
 set(SOUI_ROOT_DIR "${CMAKE_CURRENT_LIST_DIR}/..")
 file(GLOB_RECURSE CURRENT_HEADERS CONFIGURE_DEPENDS *.h *.hpp)
 file(GLOB_RECURSE CURRENT_SRCS CONFIGURE_DEPENDS *.cpp)
+# C ABI re-export implementation lives under include/interface/capi
+# and is built by the soui4_c target, not by soui4 itself.
+list(FILTER CURRENT_SRCS EXCLUDE REGEX "/include/interface/capi/")
 file(GLOB_RECURSE CURRENT_UIRES CONFIGURE_DEPENDS *.xml *.idx *.ico)
 file(GLOB_RECURSE CURRENT_RC CONFIGURE_DEPENDS *.rc *.rc2)
 file(GLOB_RECURSE NANOSVG_HEADERS  ${SOUI_ROOT_DIR}/third-part/nanosvg/nanosvg.h)

@@ -1,6 +1,10 @@
 #ifndef __STREEVIEWITEMLOCATOR_CAPI_H__
 #define __STREEVIEWITEMLOCATOR_CAPI_H__
 
+
+#define SOUI_CAPI_BASE_ONLY
+#include "soui-capi.h"
+#undef SOUI_CAPI_BASE_ONLY
 #include "../STreeViewItemLocator-i.h"
 
 #ifdef __cplusplus
@@ -72,4 +76,34 @@ extern "C" {
 }
 #endif
 
+/* ===== BEGIN SOUI C ABI EXPORT DECLARATIONS (generated) ===== */
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/* ===== ITreeViewItemLocator ===== */
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_ITreeViewItemLocator_AddRef(soui_ITreeViewItemLocator *self);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_ITreeViewItemLocator_Release(soui_ITreeViewItemLocator *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_ITreeViewItemLocator_OnFinalRelease(soui_ITreeViewItemLocator *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_ITreeViewItemLocator_SetAdapter(soui_ITreeViewItemLocator *self, soui_ITvAdapter * pAdapter);
+SOUI_CAPI void SOUI_CAPI_CALL soui_ITreeViewItemLocator_OnBranchChanged(soui_ITreeViewItemLocator *self, soui_hstreeitem hItem);
+SOUI_CAPI void SOUI_CAPI_CALL soui_ITreeViewItemLocator_OnBranchExpandedChanged(soui_ITreeViewItemLocator *self, soui_hstreeitem hItem, soui_bool bExpandedOld, soui_bool bExpandedNew);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_ITreeViewItemLocator_GetTotalHeight(soui_ITreeViewItemLocator *self);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_ITreeViewItemLocator_GetTotalWidth(soui_ITreeViewItemLocator *self);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_ITreeViewItemLocator_Item2Position(soui_ITreeViewItemLocator *self, soui_hstreeitem hItem);
+SOUI_CAPI soui_hstreeitem SOUI_CAPI_CALL soui_ITreeViewItemLocator_Position2Item(soui_ITreeViewItemLocator *self, soui_int32 position);
+SOUI_CAPI void SOUI_CAPI_CALL soui_ITreeViewItemLocator_SetDefItemHeight(soui_ITreeViewItemLocator *self, soui_int32 nHeight);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_ITreeViewItemLocator_GetScrollLineSize(soui_ITreeViewItemLocator *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_ITreeViewItemLocator_SetItemWidth(soui_ITreeViewItemLocator *self, soui_hstreeitem hItem, soui_int32 nWidth);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_ITreeViewItemLocator_GetItemWidth(soui_ITreeViewItemLocator *self, soui_hstreeitem hItem);
+SOUI_CAPI void SOUI_CAPI_CALL soui_ITreeViewItemLocator_SetItemHeight(soui_ITreeViewItemLocator *self, soui_hstreeitem hItem, soui_int32 nHeight);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_ITreeViewItemLocator_GetItemHeight(soui_ITreeViewItemLocator *self, soui_hstreeitem hItem);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_ITreeViewItemLocator_GetItemIndent(soui_ITreeViewItemLocator *self, soui_hstreeitem hItem);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_ITreeViewItemLocator_GetIndent(soui_ITreeViewItemLocator *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_ITreeViewItemLocator_SetIndent(soui_ITreeViewItemLocator *self, soui_int32 nIndent);
+
+#ifdef __cplusplus
+}
+#endif
+/* ===== END SOUI C ABI EXPORT DECLARATIONS ===== */
 #endif /**< __STREEVIEWITEMLOCATOR_CAPI_H__ */

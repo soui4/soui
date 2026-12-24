@@ -1,6 +1,10 @@
 #ifndef __SSKINPOOL_CAPI_H__
 #define __SSKINPOOL_CAPI_H__
 
+
+#define SOUI_CAPI_BASE_ONLY
+#include "soui-capi.h"
+#undef SOUI_CAPI_BASE_ONLY
 #include "../SSkinPool-i.h"
 
 #ifdef __cplusplus
@@ -42,4 +46,23 @@ extern "C" {
 }
 #endif
 
+/* ===== BEGIN SOUI C ABI EXPORT DECLARATIONS (generated) ===== */
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/* ===== ISkinPool ===== */
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_ISkinPool_AddRef(soui_ISkinPool *self);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_ISkinPool_Release(soui_ISkinPool *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_ISkinPool_OnFinalRelease(soui_ISkinPool *self);
+SOUI_CAPI soui_ISkinObj * SOUI_CAPI_CALL soui_ISkinPool_GetSkin(soui_ISkinPool *self, const char * strSkinName, soui_int32 nScale);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_ISkinPool_LoadSkins(soui_ISkinPool *self, soui_IXmlNode * xmlNode);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_ISkinPool_AddSkin(soui_ISkinPool *self, soui_ISkinObj * skin);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_ISkinPool_RemoveSkin(soui_ISkinPool *self, soui_ISkinObj * skin);
+SOUI_CAPI void SOUI_CAPI_CALL soui_ISkinPool_RemoveAll(soui_ISkinPool *self);
+
+#ifdef __cplusplus
+}
+#endif
+/* ===== END SOUI C ABI EXPORT DECLARATIONS ===== */
 #endif /**< __SSKINPOOL_CAPI_H__ */
