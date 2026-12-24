@@ -23,6 +23,12 @@ int Scintilla_RegisterClasses(void *hInstance);
 int Scintilla_ReleaseResources(void);
 //#endif
 int Scintilla_LinkLexers(void);
+/* Register an external lexer factory. create() receives the language name and
+ * returns an ILexer-compatible pointer, or NULL on failure. Returns 1 when the
+ * lexer was registered, 0 when invalid or the language name already exists. */
+typedef void *(*ScintillaExternalLexerFactory)(const char *languageName);
+int Scintilla_RegisterExternalLexer(const char *languageName, int language,
+                                    ScintillaExternalLexerFactory create);
 
 #ifdef __cplusplus
 }

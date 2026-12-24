@@ -39,6 +39,7 @@ LexerModule::LexerModule(int language_,
 	fnLexer(fnLexer_),
 	fnFolder(fnFolder_),
 	fnFactory(0),
+	fnFactoryName(0),
 	wordListDescriptions(wordListDescriptions_),
 	languageName(languageName_) {
 }
@@ -51,6 +52,20 @@ LexerModule::LexerModule(int language_,
 	fnLexer(0),
 	fnFolder(0),
 	fnFactory(fnFactory_),
+	fnFactoryName(0),
+	wordListDescriptions(wordListDescriptions_),
+	languageName(languageName_) {
+}
+
+LexerModule::LexerModule(int language_,
+	LexerFactoryNameFunction fnFactoryName_,
+	const char *languageName_,
+	const char * const wordListDescriptions_[]) :
+	language(language_),
+	fnLexer(0),
+	fnFolder(0),
+	fnFactory(0),
+	fnFactoryName(fnFactoryName_),
 	wordListDescriptions(wordListDescriptions_),
 	languageName(languageName_) {
 }
@@ -79,7 +94,9 @@ const char *LexerModule::GetWordListDescription(int index) const {
 }
 
 ILexer *LexerModule::Create() const {
-	if (fnFactory)
+	if (fnFactoryName)
+		return fnFactoryName(languageName);
+	else if (fnFactory)
 		return fnFactory();
 	else
 		return new LexerSimple(this);

@@ -849,6 +849,16 @@ void SScintillaView::ApplyLexer()
         }
         return;
     }
+    // Any other lexer name is resolved generically: built-in Scintilla lexers
+    // (such as "hypertext") or external lexers registered through
+    // Scintilla_RegisterExternalLexer. Language-specific palettes and keywords
+    // for those lexers are supplied by the host application.
+    if (lex.CompareNoCase(L"cpp") != 0)
+    {
+        SStringA lexA = S_CW2A(lex, CP_UTF8);
+        SendEditor(SCI_SETLEXERLANGUAGE, 0, reinterpret_cast<LPARAM>(lexA.c_str()));
+        return;
+    }
     // Default: C / C++ / C# family.
     SendEditor(SCI_SETLEXERLANGUAGE, 0, reinterpret_cast<LPARAM>("cpp"));
     SendEditor(SCI_SETKEYWORDS, 0, reinterpret_cast<LPARAM>(

@@ -61,6 +61,19 @@ void Catalogue::AddLexerModule(LexerModule *plm) {
 	lexerCatalogue.push_back(plm);
 }
 
+extern "C" int Scintilla_RegisterExternalLexer(const char *languageName, int language,
+                                               ScintillaExternalLexerFactory create) {
+	if (!languageName || !*languageName || !create)
+		return 0;
+	if (Catalogue::Find(languageName))
+		return 0;
+	LexerFactoryNameFunction factoryName =
+		reinterpret_cast<LexerFactoryNameFunction>(create);
+	LexerModule *plm = new LexerModule(language, factoryName, languageName);
+	Catalogue::AddLexerModule(plm);
+	return 1;
+}
+
 // To add or remove a lexer, add or remove its file and run LexGen.py.
 
 // Force a reference to all of the Scintilla lexers so that the linker will

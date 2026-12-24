@@ -18,6 +18,7 @@ class WordList;
 typedef void (*LexerFunction)(Sci_PositionU startPos, Sci_Position lengthDoc, int initStyle,
                   WordList *keywordlists[], Accessor &styler);
 typedef ILexer *(*LexerFactoryFunction)();
+typedef ILexer *(*LexerFactoryNameFunction)(const char *languageName);
 
 /**
  * A LexerModule is responsible for lexing and folding a particular language.
@@ -30,6 +31,7 @@ protected:
 	LexerFunction fnLexer;
 	LexerFunction fnFolder;
 	LexerFactoryFunction fnFactory;
+	LexerFactoryNameFunction fnFactoryName;
 	const char * const * wordListDescriptions;
 
 public:
@@ -41,6 +43,10 @@ public:
 		const char * const wordListDescriptions_[] = NULL);
 	LexerModule(int language_,
 		LexerFactoryFunction fnFactory_,
+		const char *languageName_,
+		const char * const wordListDescriptions_[] = NULL);
+	LexerModule(int language_,
+		LexerFactoryNameFunction fnFactoryName_,
 		const char *languageName_,
 		const char * const wordListDescriptions_[] = NULL);
 	virtual ~LexerModule() {
