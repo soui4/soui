@@ -1,0 +1,16 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<SOUI name="capiDemo" title="SOUI C ABI Demo (soui4_c)"
+      width="640" height="420" minsize="520,320" resizable="1"
+      translucent="0" wndType="appMain" appWnd="1">
+  <root colorBkgnd="#F5F7FA" layout="vbox" padding="24,20,24,20" interval="12">
+    <text text="soui4_c" font="size:28,bold:1" colorText="#0F172A"/>
+    <text text="Binary C ABI re-export of SOUI interfaces" font="size:14" colorText="#334155"/>
+    <hr size="-2,1" lineColor="#CBD5E1"/>
+    <text name="txt_status" class="demo_hint"
+          text="Click the button: callback is a pure C function pointer."/>
+    <window size="0,0" weight="1"/>
+    <button name="btn_hello" size="160,36" text="Click me"
+            colorText="#FFFFFF" colorBkgnd="#0E7490"/>
+    <text text="Exported through soui4_c.dll (extern &quot;C&quot;)" class="demo_hint"/>
+  </root>
+</SOUI>

@@ -1,6 +1,10 @@
 #ifndef __SMATRIX_CAPI_H__
 #define __SMATRIX_CAPI_H__
 
+
+#define SOUI_CAPI_BASE_ONLY
+#include "soui-capi.h"
+#undef SOUI_CAPI_BASE_ONLY
 #include "../SMatrix-i.h"
 
 #ifdef __cplusplus
@@ -50,4 +54,26 @@ extern "C" {
 }
 #endif
 
+/* ===== BEGIN SOUI C ABI EXPORT DECLARATIONS (generated) ===== */
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/* ===== IMatrix ===== */
+SOUI_CAPI void * SOUI_CAPI_CALL soui_IMatrix_Data(soui_IMatrix *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IMatrix_reset(soui_IMatrix *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IMatrix_setIdentity(soui_IMatrix *self);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IMatrix_isIdentity(soui_IMatrix *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IMatrix_setTranslate(soui_IMatrix *self, float dx, float dy);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IMatrix_setScale(soui_IMatrix *self, float sx, float sy);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IMatrix_setScale2(soui_IMatrix *self, float sx, float sy, float px, float py);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IMatrix_setRotate(soui_IMatrix *self, float degrees);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IMatrix_setRotate2(soui_IMatrix *self, float degrees, float px, float py);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IMatrix_setSkew(soui_IMatrix *self, float kx, float ky);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IMatrix_setSkew2(soui_IMatrix *self, float kx, float ky, float px, float py);
+
+#ifdef __cplusplus
+}
+#endif
+/* ===== END SOUI C ABI EXPORT DECLARATIONS ===== */
 #endif /**< __SMATRIX_CAPI_H__ */

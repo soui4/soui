@@ -1,6 +1,10 @@
 #ifndef __SPATHEFFECT_CAPI_H__
 #define __SPATHEFFECT_CAPI_H__
 
+
+#define SOUI_CAPI_BASE_ONLY
+#include "soui-capi.h"
+#undef SOUI_CAPI_BASE_ONLY
 #include "../SPathEffect-i.h"
 
 #ifdef __cplusplus
@@ -50,4 +54,40 @@ extern "C" {
 }
 #endif
 
+/* ===== BEGIN SOUI C ABI EXPORT DECLARATIONS (generated) ===== */
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/* ===== ICornerPathEffect ===== */
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_ICornerPathEffect_AddRef(soui_ICornerPathEffect *self);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_ICornerPathEffect_Release(soui_ICornerPathEffect *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_ICornerPathEffect_OnFinalRelease(soui_ICornerPathEffect *self);
+SOUI_CAPI void * SOUI_CAPI_CALL soui_ICornerPathEffect_GetRealPathEffect(soui_ICornerPathEffect *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_ICornerPathEffect_Init(soui_ICornerPathEffect *self, float radius);
+
+/* ===== IDashPathEffect ===== */
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IDashPathEffect_AddRef(soui_IDashPathEffect *self);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IDashPathEffect_Release(soui_IDashPathEffect *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IDashPathEffect_OnFinalRelease(soui_IDashPathEffect *self);
+SOUI_CAPI void * SOUI_CAPI_CALL soui_IDashPathEffect_GetRealPathEffect(soui_IDashPathEffect *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IDashPathEffect_Init(soui_IDashPathEffect *self, float * intervals, soui_int32 count, float phase);
+
+/* ===== IDiscretePathEffect ===== */
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IDiscretePathEffect_AddRef(soui_IDiscretePathEffect *self);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IDiscretePathEffect_Release(soui_IDiscretePathEffect *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IDiscretePathEffect_OnFinalRelease(soui_IDiscretePathEffect *self);
+SOUI_CAPI void * SOUI_CAPI_CALL soui_IDiscretePathEffect_GetRealPathEffect(soui_IDiscretePathEffect *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IDiscretePathEffect_Init(soui_IDiscretePathEffect *self, float segmentLength, float deviation);
+
+/* ===== IPathEffect ===== */
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IPathEffect_AddRef(soui_IPathEffect *self);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IPathEffect_Release(soui_IPathEffect *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IPathEffect_OnFinalRelease(soui_IPathEffect *self);
+SOUI_CAPI void * SOUI_CAPI_CALL soui_IPathEffect_GetRealPathEffect(soui_IPathEffect *self);
+
+#ifdef __cplusplus
+}
+#endif
+/* ===== END SOUI C ABI EXPORT DECLARATIONS ===== */
 #endif /**< __SPATHEFFECT_CAPI_H__ */

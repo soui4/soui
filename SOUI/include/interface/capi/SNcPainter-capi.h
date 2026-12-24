@@ -1,6 +1,10 @@
 #ifndef __SNCPAINTER_CAPI_H__
 #define __SNCPAINTER_CAPI_H__
 
+
+#define SOUI_CAPI_BASE_ONLY
+#include "soui-capi.h"
+#undef SOUI_CAPI_BASE_ONLY
 #include "../SNcPainter-i.h"
 
 #ifdef __cplusplus
@@ -82,4 +86,36 @@ extern "C" {
 }
 #endif
 
+/* ===== BEGIN SOUI C ABI EXPORT DECLARATIONS (generated) ===== */
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/* ===== INcPainter ===== */
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_INcPainter_AddRef(soui_INcPainter *self);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_INcPainter_Release(soui_INcPainter *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_INcPainter_OnFinalRelease(soui_INcPainter *self);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_INcPainter_IsClass(soui_INcPainter *self, const char * lpszName);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_INcPainter_GetClassNameList(soui_INcPainter *self, void * ppClassNameList, soui_int32 nMaxCount);
+SOUI_CAPI const char * SOUI_CAPI_CALL soui_INcPainter_GetObjectClass(soui_INcPainter *self);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_INcPainter_GetObjectType(soui_INcPainter *self);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_INcPainter_GetID(soui_INcPainter *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_INcPainter_SetID(soui_INcPainter *self, soui_int32 nID);
+SOUI_CAPI const char * SOUI_CAPI_CALL soui_INcPainter_GetName(soui_INcPainter *self);
+SOUI_CAPI const char * SOUI_CAPI_CALL soui_INcPainter_GetNameA(soui_INcPainter *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_INcPainter_SetName(soui_INcPainter *self, const char * pszName);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_INcPainter_InitFromXml(soui_INcPainter *self, soui_IXmlNode * xmlNode);
+SOUI_CAPI void SOUI_CAPI_CALL soui_INcPainter_OnInitFinished(soui_INcPainter *self, soui_IXmlNode * xmlNode);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_INcPainter_ISetAttribute(soui_INcPainter *self, const soui_IStringW * strAttribName, const soui_IStringW * strValue, soui_bool bLoading);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_INcPainter_SetAttributeA(soui_INcPainter *self, const char * pszAttr, const char * pszValue, soui_bool bLoading);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_INcPainter_SetAttribute(soui_INcPainter *self, const char * pszAttr, const char * pszValue, soui_bool bLoading);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_INcPainter_GetAttribute(soui_INcPainter *self, const char * strAttr, soui_IStringW * pValue);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_INcPainter_AfterAttribute(soui_INcPainter *self, const char * pszAttr, const char * pszValue, soui_bool bLoading, soui_result hr);
+SOUI_CAPI void SOUI_CAPI_CALL soui_INcPainter_SetAttrHandler(soui_INcPainter *self, soui_fun_attr_handler attrHandler);
+SOUI_CAPI soui_IWindow * SOUI_CAPI_CALL soui_INcPainter_GetRoot(soui_INcPainter *self);
+
+#ifdef __cplusplus
+}
+#endif
+/* ===== END SOUI C ABI EXPORT DECLARATIONS ===== */
 #endif /**< __SNCPAINTER_CAPI_H__ */

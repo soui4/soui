@@ -1,6 +1,10 @@
 #ifndef __SANIMATION_CAPI_H__
 #define __SANIMATION_CAPI_H__
 
+
+#define SOUI_CAPI_BASE_ONLY
+#include "soui-capi.h"
+#undef SOUI_CAPI_BASE_ONLY
 #include "../SAnimation-i.h"
 
 #ifdef __cplusplus
@@ -215,4 +219,81 @@ extern "C" {
 }
 #endif
 
+/* ===== BEGIN SOUI C ABI EXPORT DECLARATIONS (generated) ===== */
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/* ===== IAnimation ===== */
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IAnimation_AddRef(soui_IAnimation *self);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IAnimation_Release(soui_IAnimation *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IAnimation_OnFinalRelease(soui_IAnimation *self);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IAnimation_IsClass(soui_IAnimation *self, const char * lpszName);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IAnimation_GetClassNameList(soui_IAnimation *self, void * ppClassNameList, soui_int32 nMaxCount);
+SOUI_CAPI const char * SOUI_CAPI_CALL soui_IAnimation_GetObjectClass(soui_IAnimation *self);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IAnimation_GetObjectType(soui_IAnimation *self);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IAnimation_GetID(soui_IAnimation *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IAnimation_SetID(soui_IAnimation *self, soui_int32 nID);
+SOUI_CAPI const char * SOUI_CAPI_CALL soui_IAnimation_GetName(soui_IAnimation *self);
+SOUI_CAPI const char * SOUI_CAPI_CALL soui_IAnimation_GetNameA(soui_IAnimation *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IAnimation_SetName(soui_IAnimation *self, const char * pszName);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IAnimation_InitFromXml(soui_IAnimation *self, soui_IXmlNode * xmlNode);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IAnimation_OnInitFinished(soui_IAnimation *self, soui_IXmlNode * xmlNode);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IAnimation_ISetAttribute(soui_IAnimation *self, const soui_IStringW * strAttribName, const soui_IStringW * strValue, soui_bool bLoading);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IAnimation_SetAttributeA(soui_IAnimation *self, const char * pszAttr, const char * pszValue, soui_bool bLoading);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IAnimation_SetAttribute(soui_IAnimation *self, const char * pszAttr, const char * pszValue, soui_bool bLoading);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IAnimation_GetAttribute(soui_IAnimation *self, const char * strAttr, soui_IStringW * pValue);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IAnimation_AfterAttribute(soui_IAnimation *self, const char * pszAttr, const char * pszValue, soui_bool bLoading, soui_result hr);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IAnimation_SetAttrHandler(soui_IAnimation *self, soui_fun_attr_handler attrHandler);
+SOUI_CAPI soui_IAnimation * SOUI_CAPI_CALL soui_IAnimation_clone(soui_IAnimation *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IAnimation_copy(soui_IAnimation *self, const soui_IAnimation * src);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IAnimation_reset(soui_IAnimation *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IAnimation_cancel(soui_IAnimation *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IAnimation_setInterpolator(soui_IAnimation *self, soui_IInterpolator * i);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IAnimation_setDuration(soui_IAnimation *self, soui_int32 durationMillis);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IAnimation_scaleCurrentDuration(soui_IAnimation *self, float scale);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IAnimation_setFillBefore(soui_IAnimation *self, soui_bool bFill);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IAnimation_setFillAfter(soui_IAnimation *self, soui_bool bFill);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IAnimation_getFillBefore(soui_IAnimation *self);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IAnimation_getFillAfter(soui_IAnimation *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IAnimation_setStartOffset(soui_IAnimation *self, soui_int32 offset);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IAnimation_isFillEnabled(soui_IAnimation *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IAnimation_setFillEnabled(soui_IAnimation *self, soui_bool fillEnabled);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IAnimation_setStartTime(soui_IAnimation *self, soui_int64 startTimeMillis);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IAnimation_start(soui_IAnimation *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IAnimation_startNow(soui_IAnimation *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IAnimation_setRepeatMode(soui_IAnimation *self, soui_RepeatMode repeatMode);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IAnimation_setRepeatCount(soui_IAnimation *self, soui_int32 repeatCount);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IAnimation_setZAdjustment(soui_IAnimation *self, soui_ZAdjustment zAdjustment);
+SOUI_CAPI soui_IInterpolator * SOUI_CAPI_CALL soui_IAnimation_getInterpolator(soui_IAnimation *self);
+SOUI_CAPI soui_int64 SOUI_CAPI_CALL soui_IAnimation_getStartTime(soui_IAnimation *self);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IAnimation_getDuration(soui_IAnimation *self);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IAnimation_getStartOffset(soui_IAnimation *self);
+SOUI_CAPI soui_RepeatMode SOUI_CAPI_CALL soui_IAnimation_getRepeatMode(soui_IAnimation *self);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IAnimation_getRepeatCount(soui_IAnimation *self);
+SOUI_CAPI soui_ZAdjustment SOUI_CAPI_CALL soui_IAnimation_getZAdjustment(soui_IAnimation *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IAnimation_setAnimationListener(soui_IAnimation *self, soui_IAnimationListener * listener);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IAnimation_computeDurationHint(soui_IAnimation *self);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IAnimation_getTransformation2(soui_IAnimation *self, soui_uint64 currentTime, soui_ITransformation * outTransformation, float scale);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IAnimation_getTransformation(soui_IAnimation *self, soui_uint64 currentTime, soui_ITransformation * outTransformation);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IAnimation_hasStarted(soui_IAnimation *self);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IAnimation_hasEnded(soui_IAnimation *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IAnimation_applyTransformation(soui_IAnimation *self, float interpolatedTime, soui_ITransformation * t);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IAnimation_hasAlpha(soui_IAnimation *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IAnimation_initialize(soui_IAnimation *self, soui_int32 width, soui_int32 height, soui_int32 parentWidth, soui_int32 parentHeight, soui_int32 nScale);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IAnimation_setUserData(soui_IAnimation *self, soui_uintptr data);
+SOUI_CAPI soui_uintptr SOUI_CAPI_CALL soui_IAnimation_getUserData(soui_IAnimation *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IAnimation_pause(soui_IAnimation *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IAnimation_resume(soui_IAnimation *self);
+
+/* ===== IAnimationListener ===== */
+SOUI_CAPI void SOUI_CAPI_CALL soui_IAnimationListener_OnAnimationStart(soui_IAnimationListener *self, soui_IAnimation * animation);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IAnimationListener_OnAnimationStop(soui_IAnimationListener *self, soui_IAnimation * animation);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IAnimationListener_OnAnimationRepeat(soui_IAnimationListener *self, soui_IAnimation * animation);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IAnimationListener_OnAnimationPauseChange(soui_IAnimationListener *self, soui_IAnimation * animation, soui_bool bPaused);
+
+#ifdef __cplusplus
+}
+#endif
+/* ===== END SOUI C ABI EXPORT DECLARATIONS ===== */
 #endif /**< __SANIMATION_CAPI_H__ */

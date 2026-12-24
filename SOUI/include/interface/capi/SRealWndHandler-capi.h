@@ -1,6 +1,10 @@
 #ifndef __SREALWNDHANDLER_CAPI_H__
 #define __SREALWNDHANDLER_CAPI_H__
 
+
+#define SOUI_CAPI_BASE_ONLY
+#include "soui-capi.h"
+#undef SOUI_CAPI_BASE_ONLY
 #include "../SRealWndHandler-i.h"
 
 #ifdef __cplusplus
@@ -40,4 +44,22 @@ extern "C" {
 }
 #endif
 
+/* ===== BEGIN SOUI C ABI EXPORT DECLARATIONS (generated) ===== */
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/* ===== IRealWndHandler ===== */
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IRealWndHandler_AddRef(soui_IRealWndHandler *self);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IRealWndHandler_Release(soui_IRealWndHandler *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IRealWndHandler_OnFinalRelease(soui_IRealWndHandler *self);
+SOUI_CAPI soui_hwnd SOUI_CAPI_CALL soui_IRealWndHandler_OnRealWndCreate(soui_IRealWndHandler *self, soui_IWindow * pRealWnd);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IRealWndHandler_OnRealWndDestroy(soui_IRealWndHandler *self, soui_IWindow * pRealWnd);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IRealWndHandler_OnRealWndInit(soui_IRealWndHandler *self, soui_IWindow * pRealWnd);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IRealWndHandler_OnRealWndPosition(soui_IRealWndHandler *self, soui_IWindow * pRealWnd, const soui_rect * rcWnd);
+
+#ifdef __cplusplus
+}
+#endif
+/* ===== END SOUI C ABI EXPORT DECLARATIONS ===== */
 #endif /**< __SREALWNDHANDLER_CAPI_H__ */

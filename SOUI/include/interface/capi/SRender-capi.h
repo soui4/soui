@@ -1,6 +1,10 @@
 #ifndef __SRENDER_CAPI_H__
 #define __SRENDER_CAPI_H__
 
+
+#define SOUI_CAPI_BASE_ONLY
+#include "soui-capi.h"
+#undef SOUI_CAPI_BASE_ONLY
 #include "../SRender-i.h"
 
 #ifdef __cplusplus
@@ -683,4 +687,320 @@ extern "C" {
 }
 #endif
 
+/* ===== BEGIN SOUI C ABI EXPORT DECLARATIONS (generated) ===== */
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/* ===== IBitmapS ===== */
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IBitmapS_AddRef(soui_IBitmapS *self);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IBitmapS_Release(soui_IBitmapS *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IBitmapS_OnFinalRelease(soui_IBitmapS *self);
+SOUI_CAPI soui_IRenderFactory * SOUI_CAPI_CALL soui_IBitmapS_GetRenderFactory(soui_IBitmapS *self);
+SOUI_CAPI soui_OBJTYPE SOUI_CAPI_CALL soui_IBitmapS_ObjectType(soui_IBitmapS *self);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IBitmapS_Init(soui_IBitmapS *self, soui_int32 nWid, soui_int32 nHei, const void * pBits);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IBitmapS_Init2(soui_IBitmapS *self, soui_IImgFrame * pImgFrame);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IBitmapS_LoadFromFile(soui_IBitmapS *self, const char * pszFileName);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IBitmapS_LoadFromMemory(soui_IBitmapS *self, const soui_uint8 * pBuf, soui_size_t szLen);
+SOUI_CAPI soui_uint32 SOUI_CAPI_CALL soui_IBitmapS_Width(soui_IBitmapS *self);
+SOUI_CAPI soui_uint32 SOUI_CAPI_CALL soui_IBitmapS_Height(soui_IBitmapS *self);
+SOUI_CAPI soui_size SOUI_CAPI_CALL soui_IBitmapS_Size(soui_IBitmapS *self);
+SOUI_CAPI void * SOUI_CAPI_CALL soui_IBitmapS_LockPixelBits(soui_IBitmapS *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IBitmapS_UnlockPixelBits(soui_IBitmapS *self, void * pBuf);
+SOUI_CAPI const void * SOUI_CAPI_CALL soui_IBitmapS_GetPixelBits(soui_IBitmapS *self);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IBitmapS_Clone(soui_IBitmapS *self, soui_IBitmapS ** ppClone);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IBitmapS_Scale(soui_IBitmapS *self, soui_IBitmapS ** pOutput, soui_int32 nScale, soui_FilterLevel filterLevel);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IBitmapS_Scale2(soui_IBitmapS *self, soui_IBitmapS ** pOutput, soui_int32 nWid, soui_int32 nHei, soui_FilterLevel filterLevel);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IBitmapS_Save(soui_IBitmapS *self, const char * pszFileName, const void * pFormat);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IBitmapS_Save2(soui_IBitmapS *self, const char * pszFileName, soui_ImgFmt imgFmt);
+SOUI_CAPI soui_hbitmap SOUI_CAPI_CALL soui_IBitmapS_ToHBITMAP(soui_IBitmapS *self);
+
+/* ===== IBlurImageFilter ===== */
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IBlurImageFilter_AddRef(soui_IBlurImageFilter *self);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IBlurImageFilter_Release(soui_IBlurImageFilter *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IBlurImageFilter_OnFinalRelease(soui_IBlurImageFilter *self);
+SOUI_CAPI void * SOUI_CAPI_CALL soui_IBlurImageFilter_GetPtr(soui_IBlurImageFilter *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IBlurImageFilter_Init(soui_IBlurImageFilter *self, float sigmaX, float sigmaY, soui_IImageFilter * input);
+
+/* ===== IBrushS ===== */
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IBrushS_AddRef(soui_IBrushS *self);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IBrushS_Release(soui_IBrushS *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IBrushS_OnFinalRelease(soui_IBrushS *self);
+SOUI_CAPI soui_IRenderFactory * SOUI_CAPI_CALL soui_IBrushS_GetRenderFactory(soui_IBrushS *self);
+SOUI_CAPI soui_OBJTYPE SOUI_CAPI_CALL soui_IBrushS_ObjectType(soui_IBrushS *self);
+SOUI_CAPI soui_BrushType SOUI_CAPI_CALL soui_IBrushS_GetBrushType(soui_IBrushS *self);
+
+/* ===== IComposeImageFilter ===== */
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IComposeImageFilter_AddRef(soui_IComposeImageFilter *self);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IComposeImageFilter_Release(soui_IComposeImageFilter *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IComposeImageFilter_OnFinalRelease(soui_IComposeImageFilter *self);
+SOUI_CAPI void * SOUI_CAPI_CALL soui_IComposeImageFilter_GetPtr(soui_IComposeImageFilter *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IComposeImageFilter_Init(soui_IComposeImageFilter *self, soui_IImageFilter * outer, soui_IImageFilter * inner);
+
+/* ===== IDropShadowImageFilter ===== */
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IDropShadowImageFilter_AddRef(soui_IDropShadowImageFilter *self);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IDropShadowImageFilter_Release(soui_IDropShadowImageFilter *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IDropShadowImageFilter_OnFinalRelease(soui_IDropShadowImageFilter *self);
+SOUI_CAPI void * SOUI_CAPI_CALL soui_IDropShadowImageFilter_GetPtr(soui_IDropShadowImageFilter *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IDropShadowImageFilter_Init(soui_IDropShadowImageFilter *self, float dx, float dy, float sigmaX, float sigmaY, soui_uint32 color, soui_IImageFilter * input);
+
+/* ===== IFontS ===== */
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IFontS_AddRef(soui_IFontS *self);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IFontS_Release(soui_IFontS *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IFontS_OnFinalRelease(soui_IFontS *self);
+SOUI_CAPI soui_IRenderFactory * SOUI_CAPI_CALL soui_IFontS_GetRenderFactory(soui_IFontS *self);
+SOUI_CAPI soui_OBJTYPE SOUI_CAPI_CALL soui_IFontS_ObjectType(soui_IFontS *self);
+SOUI_CAPI const void * SOUI_CAPI_CALL soui_IFontS_LogFont(soui_IFontS *self);
+SOUI_CAPI const char * SOUI_CAPI_CALL soui_IFontS_FamilyName(soui_IFontS *self);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IFontS_TextSize(soui_IFontS *self);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IFontS_IsBold(soui_IFontS *self);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IFontS_IsUnderline(soui_IFontS *self);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IFontS_IsItalic(soui_IFontS *self);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IFontS_IsStrikeOut(soui_IFontS *self);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IFontS_UpdateFont(soui_IFontS *self, const void * pLogFont);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IFontS_SetProp(soui_IFontS *self, soui_IXmlNode * pXmlNode);
+
+/* ===== IImageFilter ===== */
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IImageFilter_AddRef(soui_IImageFilter *self);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IImageFilter_Release(soui_IImageFilter *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IImageFilter_OnFinalRelease(soui_IImageFilter *self);
+SOUI_CAPI void * SOUI_CAPI_CALL soui_IImageFilter_GetPtr(soui_IImageFilter *self);
+
+/* ===== IMaskFilter ===== */
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IMaskFilter_AddRef(soui_IMaskFilter *self);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IMaskFilter_Release(soui_IMaskFilter *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IMaskFilter_OnFinalRelease(soui_IMaskFilter *self);
+SOUI_CAPI void * SOUI_CAPI_CALL soui_IMaskFilter_GetPtr(soui_IMaskFilter *self);
+
+/* ===== IMaskFilterBlur ===== */
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IMaskFilterBlur_AddRef(soui_IMaskFilterBlur *self);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IMaskFilterBlur_Release(soui_IMaskFilterBlur *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IMaskFilterBlur_OnFinalRelease(soui_IMaskFilterBlur *self);
+SOUI_CAPI void * SOUI_CAPI_CALL soui_IMaskFilterBlur_GetPtr(soui_IMaskFilterBlur *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IMaskFilterBlur_Init(soui_IMaskFilterBlur *self, float fRadius, soui_BlurStyle eStyle, soui_BlurFlags eFlags);
+
+/* ===== IMaskFilterEmboss ===== */
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IMaskFilterEmboss_AddRef(soui_IMaskFilterEmboss *self);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IMaskFilterEmboss_Release(soui_IMaskFilterEmboss *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IMaskFilterEmboss_OnFinalRelease(soui_IMaskFilterEmboss *self);
+SOUI_CAPI void * SOUI_CAPI_CALL soui_IMaskFilterEmboss_GetPtr(soui_IMaskFilterEmboss *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IMaskFilterEmboss_Init(soui_IMaskFilterEmboss *self, float blurSigma, float * direction, float ambient, float specular);
+
+/* ===== IMergeImageFilter ===== */
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IMergeImageFilter_AddRef(soui_IMergeImageFilter *self);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IMergeImageFilter_Release(soui_IMergeImageFilter *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IMergeImageFilter_OnFinalRelease(soui_IMergeImageFilter *self);
+SOUI_CAPI void * SOUI_CAPI_CALL soui_IMergeImageFilter_GetPtr(soui_IMergeImageFilter *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IMergeImageFilter_Init(soui_IMergeImageFilter *self, soui_IImageFilter ** filters, soui_int32 count);
+
+/* ===== IOffsetImageFilter ===== */
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IOffsetImageFilter_AddRef(soui_IOffsetImageFilter *self);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IOffsetImageFilter_Release(soui_IOffsetImageFilter *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IOffsetImageFilter_OnFinalRelease(soui_IOffsetImageFilter *self);
+SOUI_CAPI void * SOUI_CAPI_CALL soui_IOffsetImageFilter_GetPtr(soui_IOffsetImageFilter *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IOffsetImageFilter_Init(soui_IOffsetImageFilter *self, float dx, float dy, soui_IImageFilter * input);
+
+/* ===== IPathS ===== */
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IPathS_AddRef(soui_IPathS *self);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IPathS_Release(soui_IPathS *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IPathS_OnFinalRelease(soui_IPathS *self);
+SOUI_CAPI soui_IRenderFactory * SOUI_CAPI_CALL soui_IPathS_GetRenderFactory(soui_IPathS *self);
+SOUI_CAPI soui_OBJTYPE SOUI_CAPI_CALL soui_IPathS_ObjectType(soui_IPathS *self);
+SOUI_CAPI soui_FillType SOUI_CAPI_CALL soui_IPathS_getFillType(soui_IPathS *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IPathS_setFillType(soui_IPathS *self, soui_FillType ft);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IPathS_reset(soui_IPathS *self);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IPathS_isEmpty(soui_IPathS *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IPathS_getBounds(soui_IPathS *self, soui_rect * prc);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IPathS_moveTo(soui_IPathS *self, float x, float y);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IPathS_rMoveTo(soui_IPathS *self, float dx, float dy);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IPathS_lineTo(soui_IPathS *self, float x, float y);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IPathS_rLineTo(soui_IPathS *self, float dx, float dy);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IPathS_quadTo(soui_IPathS *self, float x1, float y1, float x2, float y2);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IPathS_rQuadTo(soui_IPathS *self, float dx1, float dy1, float dx2, float dy2);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IPathS_conicTo(soui_IPathS *self, float x1, float y1, float x2, float y2, float w);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IPathS_rConicTo(soui_IPathS *self, float dx1, float dy1, float dx2, float dy2, float w);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IPathS_cubicTo(soui_IPathS *self, float x1, float y1, float x2, float y2, float x3, float y3);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IPathS_rCubicTo(soui_IPathS *self, float x1, float y1, float x2, float y2, float x3, float y3);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IPathS_addRect(soui_IPathS *self, const soui_rect * rect, soui_Direction dir);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IPathS_addRect2(soui_IPathS *self, float left, float top, float right, float bottom, soui_Direction dir);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IPathS_addOval(soui_IPathS *self, const soui_rect * oval, soui_Direction dir);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IPathS_addOval2(soui_IPathS *self, float left, float top, float right, float bottom, soui_Direction dir);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IPathS_addCircle(soui_IPathS *self, float x, float y, float radius, soui_Direction dir);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IPathS_addArc(soui_IPathS *self, const soui_rect * oval, float startAngle, float sweepAngle);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IPathS_addArc2(soui_IPathS *self, float left, float top, float right, float bottom, float startAngle, float sweepAngle);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IPathS_addRoundRect(soui_IPathS *self, const soui_rect * rect, float rx, float ry, soui_Direction dir);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IPathS_addRoundRect2(soui_IPathS *self, float left, float top, float right, float bottom, float rx, float ry, soui_Direction dir);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IPathS_addPoly(soui_IPathS *self, const soui_point * pts, soui_int32 count, soui_bool close);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IPathS_offset(soui_IPathS *self, float dx, float dy);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IPathS_transform(soui_IPathS *self, const void * matrix);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IPathS_getLastPt(soui_IPathS *self, soui_fpoint * lastPt);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IPathS_addString(soui_IPathS *self, const char * pszText, soui_int32 nLen, float x, float y, const soui_IFontS * pFont);
+SOUI_CAPI soui_IPathS * SOUI_CAPI_CALL soui_IPathS_clone(soui_IPathS *self);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IPathS_beginFigure(soui_IPathS *self, float x, float y, soui_bool bFill);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IPathS_endFigure(soui_IPathS *self, soui_bool bClose);
+SOUI_CAPI float SOUI_CAPI_CALL soui_IPathS_getLength(soui_IPathS *self);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IPathS_getPosTan(soui_IPathS *self, float distance, soui_fpoint * pos, soui_fpoint * vec);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IPathS_close(soui_IPathS *self);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IPathS_hitTest(soui_IPathS *self, float x, float y);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IPathS_hitTestStroke(soui_IPathS *self, float x, float y, float strokeSize);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IPathS_op(soui_IPathS *self, const soui_IPathS * other, soui_PathOP op, soui_IPathS * out);
+
+/* ===== IPenS ===== */
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IPenS_AddRef(soui_IPenS *self);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IPenS_Release(soui_IPenS *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IPenS_OnFinalRelease(soui_IPenS *self);
+SOUI_CAPI soui_IRenderFactory * SOUI_CAPI_CALL soui_IPenS_GetRenderFactory(soui_IPenS *self);
+SOUI_CAPI soui_OBJTYPE SOUI_CAPI_CALL soui_IPenS_ObjectType(soui_IPenS *self);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IPenS_GetWidth(soui_IPenS *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IPenS_SetWidth(soui_IPenS *self, soui_int32 nWid);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IPenS_GetStyle(soui_IPenS *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IPenS_SetStyle(soui_IPenS *self, soui_int32 nStyle);
+SOUI_CAPI soui_uint32 SOUI_CAPI_CALL soui_IPenS_GetColor(soui_IPenS *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IPenS_SetColor(soui_IPenS *self, soui_uint32 cr);
+
+/* ===== IRegionS ===== */
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IRegionS_AddRef(soui_IRegionS *self);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IRegionS_Release(soui_IRegionS *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IRegionS_OnFinalRelease(soui_IRegionS *self);
+SOUI_CAPI soui_IRenderFactory * SOUI_CAPI_CALL soui_IRegionS_GetRenderFactory(soui_IRegionS *self);
+SOUI_CAPI soui_OBJTYPE SOUI_CAPI_CALL soui_IRegionS_ObjectType(soui_IRegionS *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IRegionS_CombineRect(soui_IRegionS *self, const soui_rect * lprect, soui_int32 nCombineMode);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IRegionS_CombineRgn(soui_IRegionS *self, const soui_IRegionS * pRgnSrc, soui_int32 nCombineMode);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IRegionS_CombineRoundRect(soui_IRegionS *self, const soui_rect * lprect, soui_point ptConner, soui_int32 nCombineMode);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IRegionS_CombineEllipse(soui_IRegionS *self, const soui_rect * lprect, soui_int32 nCombineMode);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IRegionS_CombinePolygon(soui_IRegionS *self, const soui_point * pts, soui_int32 count, soui_int32 nPolygonMode, soui_int32 nCombineMode);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IRegionS_PtInRegion(soui_IRegionS *self, soui_point pt);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IRegionS_RectInRegion(soui_IRegionS *self, const soui_rect * lprect);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IRegionS_GetRgnBox(soui_IRegionS *self, soui_rect * lprect);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IRegionS_IsEmpty(soui_IRegionS *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IRegionS_Offset(soui_IRegionS *self, soui_point pt);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IRegionS_Clear(soui_IRegionS *self);
+
+/* ===== IRenderFactory ===== */
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IRenderFactory_AddRef(soui_IRenderFactory *self);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IRenderFactory_Release(soui_IRenderFactory *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IRenderFactory_OnFinalRelease(soui_IRenderFactory *self);
+SOUI_CAPI soui_IImgDecoderFactory * SOUI_CAPI_CALL soui_IRenderFactory_GetImgDecoderFactory(soui_IRenderFactory *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IRenderFactory_SetImgDecoderFactory(soui_IRenderFactory *self, soui_IImgDecoderFactory * pImgDecoderFac);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IRenderFactory_CreateRenderTarget(soui_IRenderFactory *self, soui_IRenderTarget ** ppRenderTarget, soui_int32 nWid, soui_int32 nHei);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IRenderFactory_CreateRenderTarget2(soui_IRenderFactory *self, soui_IRenderTarget ** ppRenderTarget, soui_hwnd hWnd);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IRenderFactory_CreateFont(soui_IRenderFactory *self, soui_IFontS ** ppFont, const void * lf);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IRenderFactory_CreateBitmap(soui_IRenderFactory *self, soui_IBitmapS ** ppBitmap);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IRenderFactory_CreateRegion(soui_IRenderFactory *self, soui_IRegionS ** ppRgn);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IRenderFactory_CreatePath(soui_IRenderFactory *self, soui_IPathS ** ppPath);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IRenderFactory_CreatePathEffect(soui_IRenderFactory *self, const soui_guid * guidEffect, soui_IPathEffect ** ppPathEffect);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IRenderFactory_CreateMaskFilter(soui_IRenderFactory *self, const soui_guid * guidEffect, soui_IMaskFilter ** ppMaskFilter);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IRenderFactory_CreateImageFilter(soui_IRenderFactory *self, const soui_guid * guidEffect, soui_IImageFilter ** ppImageFilter);
+SOUI_CAPI soui_IFontS * SOUI_CAPI_CALL soui_IRenderFactory_GetDefFont(soui_IRenderFactory *self);
+
+/* ===== IRenderObj ===== */
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IRenderObj_AddRef(soui_IRenderObj *self);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IRenderObj_Release(soui_IRenderObj *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IRenderObj_OnFinalRelease(soui_IRenderObj *self);
+SOUI_CAPI soui_IRenderFactory * SOUI_CAPI_CALL soui_IRenderObj_GetRenderFactory(soui_IRenderObj *self);
+SOUI_CAPI soui_OBJTYPE SOUI_CAPI_CALL soui_IRenderObj_ObjectType(soui_IRenderObj *self);
+
+/* ===== IRenderTarget ===== */
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IRenderTarget_AddRef(soui_IRenderTarget *self);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IRenderTarget_Release(soui_IRenderTarget *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IRenderTarget_OnFinalRelease(soui_IRenderTarget *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IRenderTarget_BeginDraw(soui_IRenderTarget *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IRenderTarget_EndDraw(soui_IRenderTarget *self);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IRenderTarget_IsOffscreen(soui_IRenderTarget *self);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IRenderTarget_CreatePen(soui_IRenderTarget *self, soui_int32 iStyle, soui_uint32 cr, soui_int32 cWidth, soui_IPenS ** ppPen);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IRenderTarget_CreateSolidColorBrush(soui_IRenderTarget *self, soui_uint32 cr, soui_IBrushS ** ppBrush);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IRenderTarget_CreateBitmapBrush(soui_IRenderTarget *self, soui_IBitmapS * pBmp, soui_TileMode xtm, soui_TileMode ytm, soui_IBrushS ** ppBrush);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IRenderTarget_CreateGradientBrush(soui_IRenderTarget *self, const void * pGradients, soui_int32 nCount, const void * info, soui_uint8 byAlpha, soui_TileMode tileMode, soui_IBrushS ** ppBrush);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IRenderTarget_CreateRegion(soui_IRenderTarget *self, soui_IRegionS ** ppRegion);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IRenderTarget_Resize(soui_IRenderTarget *self, soui_size sz);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IRenderTarget_OffsetViewportOrg(soui_IRenderTarget *self, soui_int32 xOff, soui_int32 yOff, soui_point * lpPoint);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IRenderTarget_GetViewportOrg(soui_IRenderTarget *self, soui_point * lpPoint);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IRenderTarget_SetViewportOrg(soui_IRenderTarget *self, soui_point pt);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IRenderTarget_PushClipRect(soui_IRenderTarget *self, const soui_rect * pRect, soui_uint32 mode);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IRenderTarget_PushClipRegion(soui_IRenderTarget *self, soui_IRegionS * pRegion, soui_uint32 mode);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IRenderTarget_PopClip(soui_IRenderTarget *self);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IRenderTarget_ExcludeClipRect(soui_IRenderTarget *self, const soui_rect * pRc);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IRenderTarget_SaveClip(soui_IRenderTarget *self, soui_int32 * pnState);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IRenderTarget_RestoreClip(soui_IRenderTarget *self, soui_int32 nState);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IRenderTarget_GetClipRegion(soui_IRenderTarget *self, soui_IRegionS ** ppRegion);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IRenderTarget_GetClipBox(soui_IRenderTarget *self, soui_rect * prc);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IRenderTarget_DrawText(soui_IRenderTarget *self, const char * pszText, soui_int32 cchLen, soui_rect * pRc, soui_uint32 uFormat);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IRenderTarget_MeasureText(soui_IRenderTarget *self, const char * pszText, soui_int32 cchLen, soui_size * psz);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IRenderTarget_GetFontMetrics(soui_IRenderTarget *self, void * ptm);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IRenderTarget_TextOut(soui_IRenderTarget *self, soui_int32 x, soui_int32 y, const char * lpszString, soui_int32 nCount);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IRenderTarget_DrawRectangle(soui_IRenderTarget *self, const soui_rect * pRect);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IRenderTarget_FillRectangle(soui_IRenderTarget *self, const soui_rect * pRect);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IRenderTarget_FillSolidRect(soui_IRenderTarget *self, const soui_rect * pRect, soui_uint32 cr);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IRenderTarget_DrawRoundRect(soui_IRenderTarget *self, const soui_rect * pRect, soui_point pt);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IRenderTarget_FillRoundRect(soui_IRenderTarget *self, const soui_rect * pRect, soui_point pt);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IRenderTarget_FillSolidRoundRect(soui_IRenderTarget *self, const soui_rect * pRect, soui_point pt, soui_uint32 cr);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IRenderTarget_ClearRect(soui_IRenderTarget *self, const soui_rect * pRect, soui_uint32 cr);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IRenderTarget_InvertRect(soui_IRenderTarget *self, const soui_rect * pRect);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IRenderTarget_DrawEllipse(soui_IRenderTarget *self, const soui_rect * pRect);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IRenderTarget_FillEllipse(soui_IRenderTarget *self, const soui_rect * pRect);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IRenderTarget_FillSolidEllipse(soui_IRenderTarget *self, const soui_rect * pRect, soui_uint32 cr);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IRenderTarget_DrawArc(soui_IRenderTarget *self, const soui_rect * pRect, float startAngle, float sweepAngle, soui_bool useCenter);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IRenderTarget_DrawArc2(soui_IRenderTarget *self, const soui_rect * pRect, float startAngle, float sweepAngle, soui_int32 width);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IRenderTarget_FillArc(soui_IRenderTarget *self, const soui_rect * pRect, float startAngle, float sweepAngle);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IRenderTarget_DrawLines(soui_IRenderTarget *self, soui_point * pPt, soui_size_t nCount);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IRenderTarget_DrawLine(soui_IRenderTarget *self, soui_point pt1, soui_point pt2);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IRenderTarget_MoveToEx(soui_IRenderTarget *self, soui_point pt, soui_point * lpPoint);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IRenderTarget_LineTo(soui_IRenderTarget *self, soui_point pt);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IRenderTarget_GetCurrentPositionEx(soui_IRenderTarget *self, soui_point * lpPoint);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IRenderTarget_DrawPolygon(soui_IRenderTarget *self, soui_point * pPt, soui_size_t nCount);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IRenderTarget_FillPolygon(soui_IRenderTarget *self, soui_point * pPt, soui_size_t nCount);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IRenderTarget_DrawGradientRect(soui_IRenderTarget *self, const soui_rect * pRect, soui_bool bVert, soui_point ptRoundCorner, const void * pGradients, soui_int32 nCount, soui_uint8 byAlpha);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IRenderTarget_DrawGradientRectEx(soui_IRenderTarget *self, const soui_rect * pRect, soui_point ptRoundCorner, const void * pGradients, soui_int32 nCount, const void * info, soui_uint8 byAlpha);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IRenderTarget_DrawGradientPath(soui_IRenderTarget *self, const soui_IPathS * path, const void * pGradients, soui_int32 nCount, const void * info, soui_uint8 byAlpha, const soui_rect * pRcBox);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IRenderTarget_DrawIconEx(soui_IRenderTarget *self, soui_int32 xLeft, soui_int32 yTop, soui_hicon hIcon, soui_int32 cxWidth, soui_int32 cyWidth, soui_uint32 diFlags);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IRenderTarget_DrawBitmap(soui_IRenderTarget *self, const soui_rect * pRcDest, const soui_IBitmapS * pBitmap, soui_int32 xSrc, soui_int32 ySrc, soui_uint8 byAlpha);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IRenderTarget_DrawBitmapEx(soui_IRenderTarget *self, const soui_rect * pRcDest, const soui_IBitmapS * pBitmap, const soui_rect * pRcSrc, soui_uint32 expendMode, soui_uint8 byAlpha);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IRenderTarget_DrawBitmap9Patch(soui_IRenderTarget *self, const soui_rect * pRcDest, const soui_IBitmapS * pBitmap, const soui_rect * pRcSrc, const soui_rect * pRcSourMargin, soui_uint32 expendMode, soui_uint8 byAlpha);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IRenderTarget_BitBlt(soui_IRenderTarget *self, const soui_rect * pRcDest, soui_IRenderTarget * pRTSour, soui_int32 xSrc, soui_int32 ySrc, soui_uint32 dwRop);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IRenderTarget_AlphaBlend(soui_IRenderTarget *self, const soui_rect * pRcDest, soui_IRenderTarget * pRTSrc, const soui_rect * pRcSrc, soui_uint8 byAlpha);
+SOUI_CAPI soui_IRenderObj * SOUI_CAPI_CALL soui_IRenderTarget_GetCurrentObject(soui_IRenderTarget *self, soui_OBJTYPE uType);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IRenderTarget_SelectDefaultObject(soui_IRenderTarget *self, soui_OBJTYPE objType, soui_IRenderObj ** pOldObj);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IRenderTarget_SelectObject(soui_IRenderTarget *self, soui_IRenderObj * pObj, soui_IRenderObj ** pOldObj);
+SOUI_CAPI soui_uint32 SOUI_CAPI_CALL soui_IRenderTarget_GetTextColor(soui_IRenderTarget *self);
+SOUI_CAPI soui_uint32 SOUI_CAPI_CALL soui_IRenderTarget_SetTextColor(soui_IRenderTarget *self, soui_uint32 color);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IRenderTarget_SetMaskFilter(soui_IRenderTarget *self, soui_IMaskFilter * pMaskFilter);
+SOUI_CAPI soui_IMaskFilter * SOUI_CAPI_CALL soui_IRenderTarget_GetMaskFilter(soui_IRenderTarget *self);
+SOUI_CAPI soui_hdc SOUI_CAPI_CALL soui_IRenderTarget_GetDC(soui_IRenderTarget *self, soui_uint32 uFlag);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IRenderTarget_ReleaseDC(soui_IRenderTarget *self, soui_hdc hdc, const soui_rect * pRc);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IRenderTarget_SetTransform(soui_IRenderTarget *self, const float * matrix, float * oldMatrix);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IRenderTarget_GetTransform(soui_IRenderTarget *self, float * matrix);
+SOUI_CAPI soui_uint32 SOUI_CAPI_CALL soui_IRenderTarget_GetPixel(soui_IRenderTarget *self, soui_int32 x, soui_int32 y);
+SOUI_CAPI soui_uint32 SOUI_CAPI_CALL soui_IRenderTarget_SetPixel(soui_IRenderTarget *self, soui_int32 x, soui_int32 y, soui_uint32 cr);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IRenderTarget_PushClipPath(soui_IRenderTarget *self, const soui_IPathS * path, soui_uint32 mode, soui_bool doAntiAlias);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IRenderTarget_DrawPath(soui_IRenderTarget *self, const soui_IPathS * path, soui_IPathEffect * pathEffect);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IRenderTarget_FillPath(soui_IRenderTarget *self, const soui_IPathS * path);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IRenderTarget_SetXfermode(soui_IRenderTarget *self, soui_int32 mode, soui_int32 * pOldMode);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IRenderTarget_SetAntiAlias(soui_IRenderTarget *self, soui_bool bAntiAlias);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IRenderTarget_GetAntiAlias(soui_IRenderTarget *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IRenderTarget_SetImageFilter(soui_IRenderTarget *self, soui_IImageFilter * pImageEffect);
+SOUI_CAPI soui_IImageFilter * SOUI_CAPI_CALL soui_IRenderTarget_GetImageFilter(soui_IRenderTarget *self);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IRenderTarget_DrawSVG(soui_IRenderTarget *self, soui_ISvgObj * pSvg, const soui_rect * pRect, const soui_rect * prcSrc, soui_uint8 byAlpha);
+
+/* ===== ISvgObj ===== */
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_ISvgObj_AddRef(soui_ISvgObj *self);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_ISvgObj_Release(soui_ISvgObj *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_ISvgObj_OnFinalRelease(soui_ISvgObj *self);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_ISvgObj_Load(soui_ISvgObj *self, char * strSvg);
+SOUI_CAPI void SOUI_CAPI_CALL soui_ISvgObj_Free(soui_ISvgObj *self);
+SOUI_CAPI void * SOUI_CAPI_CALL soui_ISvgObj_GetPtr(soui_ISvgObj *self);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_ISvgObj_GetWidth(soui_ISvgObj *self);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_ISvgObj_GetHeight(soui_ISvgObj *self);
+SOUI_CAPI soui_size SOUI_CAPI_CALL soui_ISvgObj_Size(soui_ISvgObj *self);
+
+/* ===== ITileImageFilter ===== */
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_ITileImageFilter_AddRef(soui_ITileImageFilter *self);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_ITileImageFilter_Release(soui_ITileImageFilter *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_ITileImageFilter_OnFinalRelease(soui_ITileImageFilter *self);
+SOUI_CAPI void * SOUI_CAPI_CALL soui_ITileImageFilter_GetPtr(soui_ITileImageFilter *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_ITileImageFilter_Init(soui_ITileImageFilter *self, soui_rect srcRect, soui_rect dstRect, soui_IImageFilter * input);
+
+#ifdef __cplusplus
+}
+#endif
+/* ===== END SOUI C ABI EXPORT DECLARATIONS ===== */
 #endif /**< __SRENDER_CAPI_H__ */

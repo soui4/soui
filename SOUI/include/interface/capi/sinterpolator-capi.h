@@ -1,6 +1,10 @@
 #ifndef __SINTERPOLATOR_CAPI_H__
 #define __SINTERPOLATOR_CAPI_H__
 
+
+#define SOUI_CAPI_BASE_ONLY
+#include "soui-capi.h"
+#undef SOUI_CAPI_BASE_ONLY
 #include "../sinterpolator-i.h"
 
 #ifdef __cplusplus
@@ -85,4 +89,36 @@ extern "C" {
 }
 #endif
 
+/* ===== BEGIN SOUI C ABI EXPORT DECLARATIONS (generated) ===== */
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/* ===== IInterpolator ===== */
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IInterpolator_AddRef(soui_IInterpolator *self);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IInterpolator_Release(soui_IInterpolator *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IInterpolator_OnFinalRelease(soui_IInterpolator *self);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IInterpolator_IsClass(soui_IInterpolator *self, const char * lpszName);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IInterpolator_GetClassNameList(soui_IInterpolator *self, void * ppClassNameList, soui_int32 nMaxCount);
+SOUI_CAPI const char * SOUI_CAPI_CALL soui_IInterpolator_GetObjectClass(soui_IInterpolator *self);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IInterpolator_GetObjectType(soui_IInterpolator *self);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IInterpolator_GetID(soui_IInterpolator *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IInterpolator_SetID(soui_IInterpolator *self, soui_int32 nID);
+SOUI_CAPI const char * SOUI_CAPI_CALL soui_IInterpolator_GetName(soui_IInterpolator *self);
+SOUI_CAPI const char * SOUI_CAPI_CALL soui_IInterpolator_GetNameA(soui_IInterpolator *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IInterpolator_SetName(soui_IInterpolator *self, const char * pszName);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IInterpolator_InitFromXml(soui_IInterpolator *self, soui_IXmlNode * xmlNode);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IInterpolator_OnInitFinished(soui_IInterpolator *self, soui_IXmlNode * xmlNode);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IInterpolator_ISetAttribute(soui_IInterpolator *self, const soui_IStringW * strAttribName, const soui_IStringW * strValue, soui_bool bLoading);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IInterpolator_SetAttributeA(soui_IInterpolator *self, const char * pszAttr, const char * pszValue, soui_bool bLoading);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IInterpolator_SetAttribute(soui_IInterpolator *self, const char * pszAttr, const char * pszValue, soui_bool bLoading);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IInterpolator_GetAttribute(soui_IInterpolator *self, const char * strAttr, soui_IStringW * pValue);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IInterpolator_AfterAttribute(soui_IInterpolator *self, const char * pszAttr, const char * pszValue, soui_bool bLoading, soui_result hr);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IInterpolator_SetAttrHandler(soui_IInterpolator *self, soui_fun_attr_handler attrHandler);
+SOUI_CAPI float SOUI_CAPI_CALL soui_IInterpolator_getInterpolation(soui_IInterpolator *self, float input);
+
+#ifdef __cplusplus
+}
+#endif
+/* ===== END SOUI C ABI EXPORT DECLARATIONS ===== */
 #endif /**< __SINTERPOLATOR_CAPI_H__ */

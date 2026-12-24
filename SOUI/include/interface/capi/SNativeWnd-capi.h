@@ -1,6 +1,10 @@
 #ifndef __SNATIVEWND_CAPI_H__
 #define __SNATIVEWND_CAPI_H__
 
+
+#define SOUI_CAPI_BASE_ONLY
+#include "soui-capi.h"
+#undef SOUI_CAPI_BASE_ONLY
 #include "../SNativeWnd-i.h"
 
 #ifdef __cplusplus
@@ -204,4 +208,76 @@ extern "C" {
 }
 #endif
 
+/* ===== BEGIN SOUI C ABI EXPORT DECLARATIONS (generated) ===== */
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/* ===== INativeWnd ===== */
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_INativeWnd_AddRef(soui_INativeWnd *self);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_INativeWnd_Release(soui_INativeWnd *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_INativeWnd_OnFinalRelease(soui_INativeWnd *self);
+SOUI_CAPI soui_hwnd SOUI_CAPI_CALL soui_INativeWnd_CreateNative(soui_INativeWnd *self, const char * lpWindowName, soui_uint32 dwStyle, soui_uint32 dwExStyle, soui_int32 x, soui_int32 y, soui_int32 nWidth, soui_int32 nHeight, soui_hwnd hWndParent, soui_int32 nID, void * lpParam);
+SOUI_CAPI soui_hwnd SOUI_CAPI_CALL soui_INativeWnd_GetHwnd(soui_INativeWnd *self);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_INativeWnd_SubclassWindow(soui_INativeWnd *self, soui_hwnd hWnd);
+SOUI_CAPI soui_hwnd SOUI_CAPI_CALL soui_INativeWnd_UnsubclassWindow(soui_INativeWnd *self, soui_bool bForce);
+SOUI_CAPI const soui_msg * SOUI_CAPI_CALL soui_INativeWnd_GetCurrentMessage(soui_INativeWnd *self);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_INativeWnd_GetDlgCtrlID(soui_INativeWnd *self);
+SOUI_CAPI soui_uint32 SOUI_CAPI_CALL soui_INativeWnd_GetStyle(soui_INativeWnd *self);
+SOUI_CAPI soui_uint32 SOUI_CAPI_CALL soui_INativeWnd_GetExStyle(soui_INativeWnd *self);
+SOUI_CAPI soui_intptr SOUI_CAPI_CALL soui_INativeWnd_GetWindowLongPtr(soui_INativeWnd *self, soui_int32 nIndex);
+SOUI_CAPI soui_intptr SOUI_CAPI_CALL soui_INativeWnd_SetWindowLongPtr(soui_INativeWnd *self, soui_int32 nIndex, soui_intptr dwNewLong);
+SOUI_CAPI soui_hwnd SOUI_CAPI_CALL soui_INativeWnd_GetParent(soui_INativeWnd *self);
+SOUI_CAPI soui_hwnd SOUI_CAPI_CALL soui_INativeWnd_SetParent(soui_INativeWnd *self, soui_hwnd hWndNewParent);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_INativeWnd_IsWindowEnabled(soui_INativeWnd *self);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_INativeWnd_ModifyStyle(soui_INativeWnd *self, soui_uint32 dwRemove, soui_uint32 dwAdd, soui_uint32 nFlags);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_INativeWnd_ModifyStyleEx(soui_INativeWnd *self, soui_uint32 dwRemove, soui_uint32 dwAdd, soui_uint32 nFlags);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_INativeWnd_SetWindowPos(soui_INativeWnd *self, soui_hwnd hWndInsertAfter, soui_int32 x, soui_int32 y, soui_int32 cx, soui_int32 cy, soui_uint32 nFlags);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_INativeWnd_CenterWindow(soui_INativeWnd *self, soui_hwnd hWndCenter);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_INativeWnd_DestroyWindow(soui_INativeWnd *self);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_INativeWnd_IsWindow(soui_INativeWnd *self);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_INativeWnd_Invalidate(soui_INativeWnd *self, soui_bool bErase);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_INativeWnd_InvalidateRect(soui_INativeWnd *self, const soui_rect * lpRect, soui_bool bErase);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_INativeWnd_GetWindowRect(soui_INativeWnd *self, soui_rect * lpRect);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_INativeWnd_GetClientRect(soui_INativeWnd *self, soui_rect * lpRect);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_INativeWnd_ClientToScreen(soui_INativeWnd *self, soui_point * lpPoint);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_INativeWnd_ClientToScreen2(soui_INativeWnd *self, soui_rect * lpRect);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_INativeWnd_ScreenToClient(soui_INativeWnd *self, soui_point * lpPoint);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_INativeWnd_ScreenToClient2(soui_INativeWnd *self, soui_rect * lpRect);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_INativeWnd_MapWindowPoints(soui_INativeWnd *self, soui_hwnd hWndTo, soui_point * lpPoint, soui_uint32 nCount);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_INativeWnd_MapWindowRect(soui_INativeWnd *self, soui_hwnd hWndTo, soui_rect * lpRect);
+SOUI_CAPI soui_uintptr SOUI_CAPI_CALL soui_INativeWnd_SetTimer(soui_INativeWnd *self, soui_uintptr nIDEvent, soui_uint32 nElapse, soui_timer_proc lpfnTimer);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_INativeWnd_KillTimer(soui_INativeWnd *self, soui_uintptr nIDEvent);
+SOUI_CAPI soui_hdc SOUI_CAPI_CALL soui_INativeWnd_GetDC(soui_INativeWnd *self);
+SOUI_CAPI soui_hdc SOUI_CAPI_CALL soui_INativeWnd_GetWindowDC(soui_INativeWnd *self);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_INativeWnd_ReleaseDC(soui_INativeWnd *self, soui_hdc hDC);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_INativeWnd_CreateCaret(soui_INativeWnd *self, soui_hbitmap hBitmap, soui_int32 nWidth, soui_int32 nHeight);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_INativeWnd_HideCaret(soui_INativeWnd *self);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_INativeWnd_ShowCaret(soui_INativeWnd *self);
+SOUI_CAPI soui_hwnd SOUI_CAPI_CALL soui_INativeWnd_GetCapture(soui_INativeWnd *self);
+SOUI_CAPI soui_hwnd SOUI_CAPI_CALL soui_INativeWnd_SetCapture(soui_INativeWnd *self);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_INativeWnd_ReleaseCapture(soui_INativeWnd *self);
+SOUI_CAPI soui_hwnd SOUI_CAPI_CALL soui_INativeWnd_SetFocus(soui_INativeWnd *self);
+SOUI_CAPI soui_intptr SOUI_CAPI_CALL soui_INativeWnd_SendMessage(soui_INativeWnd *self, soui_uint32 message, soui_uintptr wParam, soui_intptr lParam);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_INativeWnd_PostMessage(soui_INativeWnd *self, soui_uint32 message, soui_uintptr wParam, soui_intptr lParam);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_INativeWnd_SendNotifyMessage(soui_INativeWnd *self, soui_uint32 message, soui_uintptr wParam, soui_intptr lParam);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_INativeWnd_SetWindowText(soui_INativeWnd *self, const char * lpszString);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_INativeWnd_GetWindowText(soui_INativeWnd *self, char * lpszStringBuf, soui_int32 nMaxCount);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_INativeWnd_IsIconic(soui_INativeWnd *self);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_INativeWnd_IsZoomed(soui_INativeWnd *self);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_INativeWnd_IsWindowVisible(soui_INativeWnd *self);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_INativeWnd_MoveWindow(soui_INativeWnd *self, soui_int32 x, soui_int32 y, soui_int32 nWidth, soui_int32 nHeight, soui_bool bRepaint);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_INativeWnd_MoveWindow2(soui_INativeWnd *self, const soui_rect * lpRect, soui_bool bRepaint);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_INativeWnd_ShowWindow(soui_INativeWnd *self, soui_int32 nCmdShow);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_INativeWnd_UpdateWindow(soui_INativeWnd *self);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_INativeWnd_SetWindowRgn(soui_INativeWnd *self, soui_hrgn hRgn, soui_bool bRedraw);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_INativeWnd_SetLayeredWindowAttributes(soui_INativeWnd *self, soui_uint32 crKey, soui_uint8 bAlpha, soui_uint32 dwFlags);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_INativeWnd_UpdateLayeredWindow(soui_INativeWnd *self, soui_hdc hdcDst, soui_point * pptDst, soui_size * psize, soui_hdc hdcSrc, soui_point * pptSrc, soui_uint32 crKey, void * pblend, soui_uint32 dwFlags);
+SOUI_CAPI void SOUI_CAPI_CALL soui_INativeWnd_SetMsgHandler(soui_INativeWnd *self, soui_fun_msg_handler fun, void * ctx);
+SOUI_CAPI void * SOUI_CAPI_CALL soui_INativeWnd_GetMsgHandler(soui_INativeWnd *self);
+
+#ifdef __cplusplus
+}
+#endif
+/* ===== END SOUI C ABI EXPORT DECLARATIONS ===== */
 #endif /**< __SNATIVEWND_CAPI_H__ */

@@ -1,6 +1,10 @@
 #ifndef __SADAPTER_CAPI_H__
 #define __SADAPTER_CAPI_H__
 
+
+#define SOUI_CAPI_BASE_ONLY
+#include "soui-capi.h"
+#undef SOUI_CAPI_BASE_ONLY
 #include "../SAdapter-i.h"
 
 #ifdef __cplusplus
@@ -206,4 +210,97 @@ extern "C" {
 }
 #endif
 
+/* ===== BEGIN SOUI C ABI EXPORT DECLARATIONS (generated) ===== */
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/* ===== ILvAdapter ===== */
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_ILvAdapter_AddRef(soui_ILvAdapter *self);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_ILvAdapter_Release(soui_ILvAdapter *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_ILvAdapter_OnFinalRelease(soui_ILvAdapter *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_ILvAdapter_registerDataSetObserver(soui_ILvAdapter *self, soui_ILvDataSetObserver * observer);
+SOUI_CAPI void SOUI_CAPI_CALL soui_ILvAdapter_unregisterDataSetObserver(soui_ILvAdapter *self, soui_ILvDataSetObserver * observer);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_ILvAdapter_getCount(soui_ILvAdapter *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_ILvAdapter_getView(soui_ILvAdapter *self, soui_int32 position, soui_IWindow * pItem, soui_IXmlNode * xmlTemplate);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_ILvAdapter_getItemViewType(soui_ILvAdapter *self, soui_int32 position, soui_uint32 dwState);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_ILvAdapter_getViewTypeCount(soui_ILvAdapter *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_ILvAdapter_getViewDesiredSize(soui_ILvAdapter *self, soui_size * ret, soui_int32 position, soui_IWindow * pItem, soui_int32 wid, soui_int32 hei);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_ILvAdapter_isEmpty(soui_ILvAdapter *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_ILvAdapter_getItemDesc(soui_ILvAdapter *self, soui_int32 positoin, soui_IStringW * pDesc);
+SOUI_CAPI void SOUI_CAPI_CALL soui_ILvAdapter_InitByTemplate(soui_ILvAdapter *self, soui_IXmlNode * xmlTemplate);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_ILvAdapter_QueryInterface(soui_ILvAdapter *self, const soui_guid * id, soui_IObjRef ** ppObj);
+
+/* ===== ILvDataSetObserver ===== */
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_ILvDataSetObserver_AddRef(soui_ILvDataSetObserver *self);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_ILvDataSetObserver_Release(soui_ILvDataSetObserver *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_ILvDataSetObserver_OnFinalRelease(soui_ILvDataSetObserver *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_ILvDataSetObserver_onChanged(soui_ILvDataSetObserver *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_ILvDataSetObserver_onInvalidated(soui_ILvDataSetObserver *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_ILvDataSetObserver_OnItemChanged(soui_ILvDataSetObserver *self, soui_int32 iItem);
+
+/* ===== IMcAdapter ===== */
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IMcAdapter_AddRef(soui_IMcAdapter *self);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IMcAdapter_Release(soui_IMcAdapter *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IMcAdapter_OnFinalRelease(soui_IMcAdapter *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IMcAdapter_registerDataSetObserver(soui_IMcAdapter *self, soui_ILvDataSetObserver * observer);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IMcAdapter_unregisterDataSetObserver(soui_IMcAdapter *self, soui_ILvDataSetObserver * observer);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IMcAdapter_getCount(soui_IMcAdapter *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IMcAdapter_getView(soui_IMcAdapter *self, soui_int32 position, soui_IWindow * pItem, soui_IXmlNode * xmlTemplate);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IMcAdapter_getItemViewType(soui_IMcAdapter *self, soui_int32 position, soui_uint32 dwState);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IMcAdapter_getViewTypeCount(soui_IMcAdapter *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IMcAdapter_getViewDesiredSize(soui_IMcAdapter *self, soui_size * ret, soui_int32 position, soui_IWindow * pItem, soui_int32 wid, soui_int32 hei);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IMcAdapter_isEmpty(soui_IMcAdapter *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IMcAdapter_getItemDesc(soui_IMcAdapter *self, soui_int32 positoin, soui_IStringW * pDesc);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IMcAdapter_InitByTemplate(soui_IMcAdapter *self, soui_IXmlNode * xmlTemplate);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IMcAdapter_QueryInterface(soui_IMcAdapter *self, const soui_guid * id, soui_IObjRef ** ppObj);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IMcAdapter_GetColumnName(soui_IMcAdapter *self, soui_int32 iCol, soui_IStringW * pName);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IMcAdapter_IsColumnVisible(soui_IMcAdapter *self, soui_int32 iCol);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IMcAdapter_OnSort(soui_IMcAdapter *self, soui_int32 iCol, soui_uint32 * pFmts, soui_int32 nCols);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IMcAdapter_SetColumnsWidth(soui_IMcAdapter *self, soui_int32 * pColWid, soui_int32 nCols);
+
+/* ===== ITvAdapter ===== */
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_ITvAdapter_AddRef(soui_ITvAdapter *self);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_ITvAdapter_Release(soui_ITvAdapter *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_ITvAdapter_OnFinalRelease(soui_ITvAdapter *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_ITvAdapter_registerDataSetObserver(soui_ITvAdapter *self, soui_ITvDataSetObserver * observer);
+SOUI_CAPI void SOUI_CAPI_CALL soui_ITvAdapter_unregisterDataSetObserver(soui_ITvAdapter *self, soui_ITvDataSetObserver * observer);
+SOUI_CAPI soui_uintptr SOUI_CAPI_CALL soui_ITvAdapter_GetItemDataByIndex(soui_ITvAdapter *self, soui_hstreeitem hItem, soui_DATA_INDEX idx);
+SOUI_CAPI void SOUI_CAPI_CALL soui_ITvAdapter_SetItemDataByIndex(soui_ITvAdapter *self, soui_hstreeitem hItem, soui_DATA_INDEX idx, soui_uintptr data);
+SOUI_CAPI soui_hstreeitem SOUI_CAPI_CALL soui_ITvAdapter_GetParentItem(soui_ITvAdapter *self, soui_hstreeitem hItem);
+SOUI_CAPI soui_hstreeitem SOUI_CAPI_CALL soui_ITvAdapter_GetFirstChildItem(soui_ITvAdapter *self, soui_hstreeitem hItem);
+SOUI_CAPI soui_hstreeitem SOUI_CAPI_CALL soui_ITvAdapter_GetLastChildItem(soui_ITvAdapter *self, soui_hstreeitem hItem);
+SOUI_CAPI soui_hstreeitem SOUI_CAPI_CALL soui_ITvAdapter_GetPrevSiblingItem(soui_ITvAdapter *self, soui_hstreeitem hItem);
+SOUI_CAPI soui_hstreeitem SOUI_CAPI_CALL soui_ITvAdapter_GetNextSiblingItem(soui_ITvAdapter *self, soui_hstreeitem hItem);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_ITvAdapter_HasChildren(soui_ITvAdapter *self, soui_hstreeitem hItem);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_ITvAdapter_IsItemVisible(soui_ITvAdapter *self, soui_hstreeitem hItem);
+SOUI_CAPI soui_hstreeitem SOUI_CAPI_CALL soui_ITvAdapter_GetFirstVisibleItem(soui_ITvAdapter *self);
+SOUI_CAPI soui_hstreeitem SOUI_CAPI_CALL soui_ITvAdapter_GetLastVisibleItem(soui_ITvAdapter *self);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_ITvAdapter_IsDecendentItem(soui_ITvAdapter *self, soui_hstreeitem hItem, soui_hstreeitem hChild);
+SOUI_CAPI soui_hstreeitem SOUI_CAPI_CALL soui_ITvAdapter_GetPrevVisibleItem(soui_ITvAdapter *self, soui_hstreeitem hItem);
+SOUI_CAPI soui_hstreeitem SOUI_CAPI_CALL soui_ITvAdapter_GetNextVisibleItem(soui_ITvAdapter *self, soui_hstreeitem hItem);
+SOUI_CAPI void SOUI_CAPI_CALL soui_ITvAdapter_ExpandItem(soui_ITvAdapter *self, soui_hstreeitem hItem, soui_uint32 code);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_ITvAdapter_IsItemExpanded(soui_ITvAdapter *self, soui_hstreeitem hItem);
+SOUI_CAPI void SOUI_CAPI_CALL soui_ITvAdapter_SetItemExpanded(soui_ITvAdapter *self, soui_hstreeitem hItem, soui_bool bExpanded);
+SOUI_CAPI void SOUI_CAPI_CALL soui_ITvAdapter_getView(soui_ITvAdapter *self, soui_hstreeitem hItem, soui_IWindow * pItem, soui_IXmlNode * pXmlTemplate);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_ITvAdapter_getViewType(soui_ITvAdapter *self, soui_hstreeitem hItem);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_ITvAdapter_getViewTypeCount(soui_ITvAdapter *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_ITvAdapter_getViewDesiredSize(soui_ITvAdapter *self, soui_size * ret, soui_hstreeitem hItem, soui_IWindow * pItem, soui_int32 wid, soui_int32 hei);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_ITvAdapter_isViewWidthMatchParent(soui_ITvAdapter *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_ITvAdapter_InitByTemplate(soui_ITvAdapter *self, soui_IXmlNode * pXmlTemplate);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_ITvAdapter_QueryInterface(soui_ITvAdapter *self, const soui_guid * id, soui_IObjRef ** ppObj);
+
+/* ===== ITvDataSetObserver ===== */
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_ITvDataSetObserver_AddRef(soui_ITvDataSetObserver *self);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_ITvDataSetObserver_Release(soui_ITvDataSetObserver *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_ITvDataSetObserver_OnFinalRelease(soui_ITvDataSetObserver *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_ITvDataSetObserver_onBranchChanged(soui_ITvDataSetObserver *self, soui_hstreeitem hBranch);
+SOUI_CAPI void SOUI_CAPI_CALL soui_ITvDataSetObserver_onBranchInvalidated(soui_ITvDataSetObserver *self, soui_hstreeitem hBranch, soui_bool bInvalidParents, soui_bool bInvalidChildren);
+SOUI_CAPI void SOUI_CAPI_CALL soui_ITvDataSetObserver_onBranchExpandedChanged(soui_ITvDataSetObserver *self, soui_hstreeitem hBranch, soui_bool bExpandedOld, soui_bool bExpandedNew);
+SOUI_CAPI void SOUI_CAPI_CALL soui_ITvDataSetObserver_notifyItemBeforeRemove(soui_ITvDataSetObserver *self, soui_hstreeitem hItem);
+
+#ifdef __cplusplus
+}
+#endif
+/* ===== END SOUI C ABI EXPORT DECLARATIONS ===== */
 #endif /**< __SADAPTER_CAPI_H__ */

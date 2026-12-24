@@ -1,6 +1,10 @@
 #ifndef __SATTRSTORAGE_CAPI_H__
 #define __SATTRSTORAGE_CAPI_H__
 
+
+#define SOUI_CAPI_BASE_ONLY
+#include "soui-capi.h"
+#undef SOUI_CAPI_BASE_ONLY
 #include "../SAttrStorage-i.h"
 
 #ifdef __cplusplus
@@ -45,4 +49,26 @@ extern "C" {
 }
 #endif
 
+/* ===== BEGIN SOUI C ABI EXPORT DECLARATIONS (generated) ===== */
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/* ===== IAttrStorage ===== */
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IAttrStorage_AddRef(soui_IAttrStorage *self);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IAttrStorage_Release(soui_IAttrStorage *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IAttrStorage_OnFinalRelease(soui_IAttrStorage *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IAttrStorage_OnSetAttribute(soui_IAttrStorage *self, const soui_IStringW * strName, const soui_IStringW * strValue, soui_bool bHandled);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IAttrStorage_OnGetAttribute(soui_IAttrStorage *self, const soui_IStringW * strName, soui_IStringW * strValue);
+
+/* ===== IAttrStorageFactory ===== */
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IAttrStorageFactory_AddRef(soui_IAttrStorageFactory *self);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IAttrStorageFactory_Release(soui_IAttrStorageFactory *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IAttrStorageFactory_OnFinalRelease(soui_IAttrStorageFactory *self);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IAttrStorageFactory_CreateAttrStorage(soui_IAttrStorageFactory *self, soui_IWindow * owner, soui_IAttrStorage ** ppAttrStorage);
+
+#ifdef __cplusplus
+}
+#endif
+/* ===== END SOUI C ABI EXPORT DECLARATIONS ===== */
 #endif /**< __SATTRSTORAGE_CAPI_H__ */

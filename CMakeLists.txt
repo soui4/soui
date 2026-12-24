@@ -88,6 +88,8 @@ option(SOUI_ENABLE_SPECTRE "Enable Spectre Mitigation" OFF)
 #
 #
 option(SOUI_BUILD_DEMOS "Build builtin demos" ON)
+option(SOUI_BUILD_C_API "Build the C ABI re-export library (soui4_c)" ON)
+option(SOUI_BUILD_C_API_STATIC "Build the C ABI re-export library as a static archive" OFF)
 
 option(SOUI_BUILD_GAMES "Build soui games" ON)
 
@@ -273,6 +275,9 @@ add_subdirectory(soui-sys-resource-dark)
 add_subdirectory(soui-sys-resource-light)
 
 add_subdirectory(controls.extend)
+if(SOUI_BUILD_C_API)
+        add_subdirectory(capi-export/tools)
+endif()
 if(SOUI_BUILD_TOOLS)
         add_subdirectory(tools)
 endif()

@@ -1,6 +1,10 @@
 #ifndef __STRANSFORM_CAPI_H__
 #define __STRANSFORM_CAPI_H__
 
+
+#define SOUI_CAPI_BASE_ONLY
+#include "soui-capi.h"
+#undef SOUI_CAPI_BASE_ONLY
 #include "../STransform-i.h"
 
 #ifdef __cplusplus
@@ -35,4 +39,21 @@ extern "C" {
 }
 #endif
 
+/* ===== BEGIN SOUI C ABI EXPORT DECLARATIONS (generated) ===== */
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/* ===== ITransformation ===== */
+SOUI_CAPI soui_IMatrix * SOUI_CAPI_CALL soui_ITransformation_GetMatrix(soui_ITransformation *self);
+SOUI_CAPI soui_uint8 SOUI_CAPI_CALL soui_ITransformation_GetAlpha(soui_ITransformation *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_ITransformation_SetAlpha(soui_ITransformation *self, soui_uint8 alpha);
+SOUI_CAPI void SOUI_CAPI_CALL soui_ITransformation_Clear(soui_ITransformation *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_ITransformation_SetTransformationType(soui_ITransformation *self, soui_int32 type);
+SOUI_CAPI void SOUI_CAPI_CALL soui_ITransformation_Compose(soui_ITransformation *self, const soui_ITransformation * t);
+
+#ifdef __cplusplus
+}
+#endif
+/* ===== END SOUI C ABI EXPORT DECLARATIONS ===== */
 #endif /**< __STRANSFORM_CAPI_H__ */

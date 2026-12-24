@@ -1,6 +1,10 @@
 #ifndef __SMSGLOOP_CAPI_H__
 #define __SMSGLOOP_CAPI_H__
 
+
+#define SOUI_CAPI_BASE_ONLY
+#include "soui-capi.h"
+#undef SOUI_CAPI_BASE_ONLY
 #include "../SMsgLoop-i.h"
 
 #ifdef __cplusplus
@@ -101,4 +105,48 @@ extern "C" {
 }
 #endif
 
+/* ===== BEGIN SOUI C ABI EXPORT DECLARATIONS (generated) ===== */
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/* ===== IIdleHandler ===== */
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IIdleHandler_OnIdle(soui_IIdleHandler *self, soui_int32 iRun);
+
+/* ===== IMessageLoop ===== */
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IMessageLoop_AddRef(soui_IMessageLoop *self);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IMessageLoop_Release(soui_IMessageLoop *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IMessageLoop_OnFinalRelease(soui_IMessageLoop *self);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IMessageLoop_AddMessageFilter(soui_IMessageLoop *self, soui_IMsgFilter * pMessageFilter);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IMessageLoop_RemoveMessageFilter(soui_IMessageLoop *self, soui_IMsgFilter * pMessageFilter);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IMessageLoop_AddIdleHandler(soui_IMessageLoop *self, soui_IIdleHandler * pIdleHandler);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IMessageLoop_RemoveIdleHandler(soui_IMessageLoop *self, soui_IIdleHandler * pIdleHandler);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IMessageLoop_PreTranslateMessage(soui_IMessageLoop *self, soui_msg * pMsg);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IMessageLoop_OnIdle(soui_IMessageLoop *self, soui_int32 nIdleCount);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IMessageLoop_Run(soui_IMessageLoop *self);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IMessageLoop_IsRunning(soui_IMessageLoop *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IMessageLoop_OnMsg(soui_IMessageLoop *self, soui_msg * pMsg);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IMessageLoop_Quit(soui_IMessageLoop *self, soui_int32 exitCode);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IMessageLoop_PostTask(soui_IMessageLoop *self, soui_IRunnable * runable);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IMessageLoop_RemoveTasksForObject(soui_IMessageLoop *self, void * pObj);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IMessageLoop_ExecutePendingTask(soui_IMessageLoop *self);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IMessageLoop_PeekMsg(soui_IMessageLoop *self, soui_msg * pMsg, soui_uint32 wMsgFilterMin, soui_uint32 wMsgFilterMax, soui_bool bRemove);
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IMessageLoop_WaitMsg(soui_IMessageLoop *self);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IMessageLoop_HandleMsg(soui_IMessageLoop *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IMessageLoop_OnStart(soui_IMessageLoop *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IMessageLoop_OnStop(soui_IMessageLoop *self);
+
+/* ===== IMsgFilter ===== */
+SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IMsgFilter_PreTranslateMessage(soui_IMsgFilter *self, soui_msg * pMsg);
+
+/* ===== IMsgLoopFactory ===== */
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IMsgLoopFactory_AddRef(soui_IMsgLoopFactory *self);
+SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IMsgLoopFactory_Release(soui_IMsgLoopFactory *self);
+SOUI_CAPI void SOUI_CAPI_CALL soui_IMsgLoopFactory_OnFinalRelease(soui_IMsgLoopFactory *self);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IMsgLoopFactory_CreateMsgLoop(soui_IMsgLoopFactory *self, soui_IMessageLoop ** ppMsgLoop, soui_IMessageLoop * pParentLoop);
+
+#ifdef __cplusplus
+}
+#endif
+/* ===== END SOUI C ABI EXPORT DECLARATIONS ===== */
 #endif /**< __SMSGLOOP_CAPI_H__ */
