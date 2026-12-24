@@ -23,7 +23,7 @@ static soui_bool SOUI_CAPI_CALL OnButtonClick(soui_IEvtArgs *pEvt, void *ctxPtr)
     if (!ctx)
         return 0;
     ctx->clicks++;
-    snprintf(buf, sizeof(buf), "C callback fired %d time(s).", ctx->clicks);
+    _snprintf(buf, sizeof(buf), "C callback fired %d time(s).", ctx->clicks);
     if (ctx->txtStatus)
         soui_IWindow_SetWindowText(ctx->txtStatus, buf);
     return 0;
