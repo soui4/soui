@@ -1,6 +1,7 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <UIDEF>
   <deffont value="face:Microsoft YaHei,size:14"/>
+  <skin src="values:skin"/>
   <style>
     <class name="demo_hint" font="size:12" colorText="#64748B"/>
   </style>

@@ -1,0 +1,5 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<skin>
+  <colorrect name="demo_btn_primary" normal="#0E7490" hover="#0C6379"
+             pushdown="#0A5265" cornerRadius="6"/>
+</skin>
