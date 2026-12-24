@@ -161,6 +161,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance,
         }
     }
 
+    soui_IHostWnd_CenterWindow(host, (soui_hwnd)NULL);
     soui_IHostWnd_ShowWindow(host, SW_SHOWNORMAL);
 
     if (smoke)

@@ -6,4 +6,7 @@
   <LAYOUT>
     <file name="XML_MAINWND" path="xml\dlg_main.xml"/>
   </LAYOUT>
+  <values>
+    <file name="skin" path="values\skin.xml"/>
+  </values>
 </resource>
