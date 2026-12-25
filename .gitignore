@@ -74,7 +74,6 @@ ios/
 /demos/ohos-demo/.clang-tidy
 /demos/ohos-demo/.clangd
 /.workbuddy/*
-!/.workbuddy/skills/
 /.trae
 *.deb
 /soui-ohos-lib/BuildProfile.ets
