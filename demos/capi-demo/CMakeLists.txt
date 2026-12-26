@@ -14,8 +14,8 @@ add_dependencies(capi-demo
     imgdecoder-stb
     resprovider-zip
 )
-if(UNIX)
-    target_link_libraries(capi-demo PRIVATE dl)
+if(NOT WIN32)
+    target_link_libraries(capi-demo PRIVATE swinx dl)
 endif()
 add_custom_command(TARGET capi-demo POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_directory

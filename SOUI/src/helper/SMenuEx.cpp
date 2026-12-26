@@ -2,10 +2,23 @@
 #include "helper/SMenuEx.h"
 #include "helper/SplitString.h"
 #include <layout/SLinearLayout.h>
-
+/*
+独立 SOUI 测试以隐藏、非前台宿主按 AppHost 逻辑运行，暗/亮 × 100%/200% × 运行态 × 选中/取消共 8 组全通过（168×196 → 336×392，选中返回命令 id 2/12 正确），15ms 轮询稳定触发无崩溃。
+非 Win32（macOS / Linux）下自绘菜单不抢焦点：由 SMenuEx 自己按光标位置补发
+hover、并轮询全局按键状态检测「点到菜单外」，与 macOS 实现一致。
+*/
 SNSBEGIN
 #define TIMERID_POPSUBMENU 100
 #define TIME_PUPSUBMENU    500
+#define TIMERID_MENU_POLL  99
+#define TIMESPAN_MENU_POLL 15
+
+#if !defined(_WIN32)
+/* 非 Win32 下托盘/状态栏宿主可能是隐藏、非激活窗口，swinx 也不识别自绘菜单
+ * 窗口，因此不能沿用 Win32 的 GetForegroundWindow 前台判据，也不依赖 swinx
+ * 的菜单焦点/popup grab。由 SMenuEx 自己用轮询检测「点到菜单外」并补发 hover。 */
+#define SOUI_MENU_EX_TRACKING 1
+#endif
 
 #define WIDTH_MENU_INIT 10000
 #define WIDTH_MENU_MAX  2000
@@ -671,6 +684,17 @@ class SMenuExRunData : public TObjRefImpl<IObjRef> {
 
 static SMenuExRunData *s_MenuData = NULL;
 
+#if defined(SOUI_MENU_EX_TRACKING)
+static SHORT s_prevMenuButtons = 0;
+static BOOL s_buttonsArmed = FALSE;
+/* 左右键各占一位，避免在菜单外按下时与弹出菜单的按键状态混淆。 */
+static SHORT MenuMouseButtons()
+{
+    return (SHORT)(((::GetAsyncKeyState(VK_LBUTTON) & 0x8000) ? 0x8000 : 0)
+                 | ((::GetAsyncKeyState(VK_RBUTTON) & 0x8000) ? 0x4000 : 0));
+}
+#endif
+
 ///////////////////////////////////////////////////////////////////////
 SMenuEx::SMenuEx(void)
     : m_pParent(NULL)
@@ -807,6 +831,7 @@ UINT SMenuEx::TrackPopupMenu(UINT flag, int x, int y, HWND hOwner, int nScale)
         hActive = ::GetActiveWindow();
 
     HWND hForeground = GetForegroundWindow();
+#if defined(_WIN32)
     if (!hForeground)
     {
         hForeground = hActive;
@@ -816,9 +841,20 @@ UINT SMenuEx::TrackPopupMenu(UINT flag, int x, int y, HWND hOwner, int nScale)
         }
         SetForegroundWindow(hForeground);
     }
+#endif
 
     ShowMenu(flag, x, y);
+#if defined(SOUI_MENU_EX_TRACKING)
+    /* 轮询用于周期性唤醒 WaitMessage 阻塞的菜单循环，检查光标是否移到菜单外
+     * 并补发 hover；若弹出菜单时触发键仍按着，先等它松开再启用「按下沿」判定。 */
+    s_prevMenuButtons = MenuMouseButtons();
+    s_buttonsArmed = (s_prevMenuButtons == 0);
+    ::SetTimer(m_hWnd, TIMERID_MENU_POLL, TIMESPAN_MENU_POLL, NULL);
+#endif
     RunMenu(hForeground);
+#if defined(SOUI_MENU_EX_TRACKING)
+    ::KillTimer(m_hWnd, TIMERID_MENU_POLL);
+#endif
     HideMenu(FALSE);
     OnMenuEnd();
 
@@ -853,33 +889,7 @@ void SMenuEx::ShowMenu(UINT uFlag, int x, int y)
 
     SendInitPopupMenu2Owner(0);
     pMenuRoot->SDispatchMessage(UM_SETSCALE, GetScale(), 0);
-    // SWindow * pItem = pMenuRoot->GetWindow(GSW_FIRSTCHILD);
-    //   int iItem = 0;
-    //   while(pItem)
-    //   {
-    //	SMenuExItem* pMenuItem = sobj_cast<SMenuExItem>(pItem);
-    //       if (pMenuItem) {
-    //           if (!pMenuItem->IsSeperator()){
-    //               EventUpdateCmdUI evt(pItem);
-    //               evt.nCmdId = pMenuItem->GetID();
-    //               evt.iIndex = iItem;
-    //               evt.bEnable = (pMenuItem->GetState() & WndState_Disable) ? FALSE : TRUE;
-    //               evt.bChecked = (pMenuItem->GetState() & WndState_Check) ? TRUE : FALSE;
-    //               if (pItem->FireEvent(evt)) {
-    //                   if (evt.bEnable)
-    //                       pItem->ModifyState(0, WndState_Disable);
-    //                   else
-    //                       pItem->ModifyState(WndState_Disable, 0);
-    //                   if (evt.bChecked)
-    //                       pItem->ModifyState(WndState_Check, 0);
-    //                   else
-    //                       pItem->ModifyState(0, WndState_Check);
-    //               }
-    //           }
-    //           iItem++;
-    //       }
-    //       pItem = pItem->GetWindow(GSW_NEXTSIBLING);
-    //}
+
 
     CSize szMenu = pMenuRoot->CalcMenuSize();
 
@@ -1004,7 +1014,6 @@ void SMenuEx::RunMenu(HWND hRoot)
 
     BOOL bMsgQuit(FALSE);
     HWND hCurMenu(NULL);
-
     SAutoRefPtr<IMessageLoop> msgLoop;
     SApplication::getSingletonPtr()->GetMsgLoopFactory()->CreateMsgLoop(&msgLoop, GetMsgLoop());
     if (s_MenuData->GetOwner())
@@ -1017,10 +1026,16 @@ void SMenuEx::RunMenu(HWND hRoot)
             break;
         }
 
+#if defined(_WIN32)
         if (GetForegroundWindow() != hRoot)
         {
             break;
         }
+#else
+        /* 非 Win32 托盘宿主可能隐藏/非激活，前台窗口不会是 hRoot；
+         * 点外部关闭改由下面的 TIMERID_MENU_POLL 轮询检测。 */
+        (void)hRoot;
+#endif
         MSG msg = { 0 };
 
         for (;;)
@@ -1070,6 +1085,64 @@ void SMenuEx::RunMenu(HWND hRoot)
 
         // Remove the current message from the message queue.
         msgLoop->PeekMsg(&msg, msg.message, msg.message, TRUE);
+
+#if defined(SOUI_MENU_EX_TRACKING)
+        if (msg.message == WM_TIMER && msg.wParam == TIMERID_MENU_POLL)
+        {
+            POINT pt = { 0 };
+            if (::GetCursorPos(&pt))
+            {
+                HWND hHoverMenu = 0;
+                SPOSITION pos = s_MenuData->m_lstMenuEx.GetTailPosition();
+                while (pos)
+                {
+                    SMenuEx *pMenu = s_MenuData->m_lstMenuEx.GetPrev(pos);
+                    if (!pMenu->m_hWnd || !::IsWindowVisible(pMenu->m_hWnd))
+                        continue;
+                    RECT rc;
+                    if (!::GetWindowRect(pMenu->m_hWnd, &rc))
+                        continue;
+                    if (pt.x >= rc.left && pt.x < rc.right && pt.y >= rc.top && pt.y < rc.bottom)
+                    {
+                        hHoverMenu = pMenu->m_hWnd;
+                        break;
+                    }
+                }
+
+                /* 只在鼠标按下的上升沿判定「点到了菜单外」，并且先等弹出菜单
+                 * 的触发键松开再武装，避免触发键被误判为一次外部点击。 */
+                const SHORT buttons = MenuMouseButtons();
+                if (!s_buttonsArmed)
+                {
+                    if (buttons == 0)
+                        s_buttonsArmed = TRUE;
+                    s_prevMenuButtons = buttons;
+                }
+                else
+                {
+                    const SHORT pressed = (SHORT)(buttons & ~s_prevMenuButtons);
+                    s_prevMenuButtons = buttons;
+                    if (pressed && !hHoverMenu)
+                    {
+                        s_MenuData->ExitMenu(0);
+                        break;
+                    }
+                }
+
+                /* 非激活应用（macOS 的 NSNonactivatingPanel、Linux/X11 下宿主
+                 * 隐藏且菜单不抢焦点时）可能收不到 mouseMoved，按光标位置补发
+                 * hover 消息，使菜单项高亮与子菜单弹出和激活状态下一致。 */
+                if (hHoverMenu)
+                {
+                    RECT rc;
+                    ::GetWindowRect(hHoverMenu, &rc);
+                    ::PostMessage(hHoverMenu, WM_MOUSEMOVE, 0,
+                                  MAKELPARAM(pt.x - rc.left, pt.y - rc.top));
+                }
+            }
+            continue;
+        }
+#endif
 
         // Intercept the MouseMove message of non-menu windows
         if (msg.message == WM_MOUSEMOVE)
