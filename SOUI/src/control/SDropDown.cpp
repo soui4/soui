@@ -103,8 +103,19 @@ void SDropDownWnd::OnLButtonDown(UINT nFlags, CPoint point)
     {
         ClientToScreen(&point);
         HWND hwndTarget = WindowFromPoint(point);
+        BOOL bOnOwner = FALSE;
+        SWindow *pOwnerWnd = m_pOwner ? m_pOwner->GetDropDownOwner() : NULL;
+        if (pOwnerWnd && pOwnerWnd->GetContainer() && hwndTarget == pOwnerWnd->GetContainer()->GetHostHwnd())
+        {
+            CRect rcOwner = pOwnerWnd->GetWindowRect();
+            pOwnerWnd->GetContainer()->FrameToHost(&rcOwner);
+            CPoint ptHost = rcOwner.TopLeft();
+            ::ClientToScreen(hwndTarget, &ptHost);
+            rcOwner.OffsetRect(ptHost.x - rcOwner.left, ptHost.y - rcOwner.top);
+            bOnOwner = rcOwner.PtInRect(point) != FALSE;
+        }
         EndDropDown();
-        if (hwndTarget)
+        if (hwndTarget && !bOnOwner)
         {
             CPoint ptTarget = point;
             ::ScreenToClient(hwndTarget, &ptTarget);

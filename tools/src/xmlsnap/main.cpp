@@ -385,7 +385,7 @@ static bool RenderLayout(const SStringT &strResDir,
     return bOk;
 }
 
-int _tmain(int argc, TCHAR *argv[])
+static int XmlSnapMain(int argc, TCHAR *argv[])
 {
     SStringT strResDir, strOutput, strInclude, strSysRes;
     int nForceW = -1, nForceH = -1;
@@ -556,9 +556,36 @@ int _tmain(int argc, TCHAR *argv[])
     return 0;
 }
 
-#if !defined(_WIN32) || defined(__MINGW32__)
-int main(int argc, TCHAR** argv)
+// ---------- 入口适配 ----------
+// MSVC：_tmain 由 tchar.h 映射为 wmain（Unicode）或 main（ANSI），CRT 直接调用。
+// MinGW：未加 -municode 链接选项时，CRT 入口固定是 ANSI main，宽字符 wmain 不会被调用。
+//        因此统一从 main 进入；Unicode 构建下用 UTF-16 命令行重新解析参数，
+//        不能把 ANSI argv 当 UTF-8 转宽字符，否则中文路径会乱码。
+// 非 Windows（swinx）：没有 _tmain 宏，同样由 main 转发。
+#if defined(_MSC_VER)
+int _tmain(int argc, TCHAR *argv[])
 {
-	return _tmain(argc, argv);
+    return XmlSnapMain(argc, argv);
 }
-#endif //_WIN32
+#elif defined(_WIN32) && defined(_UNICODE)
+int main(int argc, char **argv)
+{
+    (void)argc;
+    (void)argv;
+    int nWideArgc = 0;
+    LPWSTR *ppWideArgv = CommandLineToArgvW(GetCommandLineW(), &nWideArgc);
+    if (!ppWideArgv)
+    {
+        _tprintf(_T("error: parse command line failed\n"));
+        return -1;
+    }
+    int nRet = XmlSnapMain(nWideArgc, ppWideArgv);
+    LocalFree(ppWideArgv);
+    return nRet;
+}
+#else
+int main(int argc, char **argv)
+{
+    return XmlSnapMain(argc, argv);
+}
+#endif

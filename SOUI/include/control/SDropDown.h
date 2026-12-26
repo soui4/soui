@@ -189,6 +189,7 @@ class SOUI_EXP SDropDownWnd
 
     BEGIN_MSG_MAP_EX(SDropDownWnd)
         MSG_WM_LBUTTONDOWN(OnLButtonDown)
+        MSG_WM_LBUTTONDBLCLK(OnLButtonDown)
         MSG_WM_KEYDOWN(OnKeyDown)
         MSG_WM_KILLFOCUS(OnKillFocus)
         MSG_WM_DESTROY(OnDestroy)

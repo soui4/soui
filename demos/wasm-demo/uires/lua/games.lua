@@ -82,6 +82,9 @@ xxl = {
 	ani_sel = nil;   -- 选中标记动画(anim:xxl_scale_select)
 	fx_ani = {};     -- 特效动画缓存(key="anim:xxx",pop_fx 懒加载)
 	fx_seq = 0;      -- 特效窗口 id 序号(每次动态创建,+xxl_fx_base_id)
+	click_pos = {};  -- 按钮鼠标点击位置(key="restart"/"hint",宿主坐标系)
+	drag = nil;      -- 消消乐拖动起点 { id, x, y, cellW, cellH }
+	drag_consumed = nil; -- 已由拖动处理的格子 id, 用来吞掉随后的 on_command
 	root = nil; wndBoard = nil; aniframe = nil;
 };
 
@@ -753,10 +756,10 @@ end
 
 -- 提示:找一个可行交换,两枚棋子做选中脉冲动画(复用选中动画,点击即被替换)
 function xxl_on_hint(args)
-	-- 提示按钮上播放青色冰环特效(与重开按钮的金色星芒区分)
+	-- 提示按钮的鼠标落点播放小号青色冰环特效(与重开按钮的金色星芒区分)
 	local btn = xxl.root:FindChildByNameA("btn_xxl_hint",-1);
 	if btn then
-		xxl_pop_fx(btn:GetWindowRect2(), false, "skin_xxl_fx2", "anim:xxl_fx_ring");
+		xxl_pop_fx_on_click("hint", btn, 28, "skin_xxl_fx2", "anim:xxl_fx_ring");
 	end
 	if xxl.wndBoard == nil or xxl.coin <= 0 then return 0 end
 	if xxl.ani_count ~= 0 then return 0 end -- 动画进行中不给提示
@@ -962,6 +965,37 @@ function xxw_fx_stop(args)
 	if fx then fx:Destroy(); end
 end
 
+-- 按钮鼠标点击回调:记下点击点在宿主坐标系中的位置(EventMouseClick.pt 与
+-- GetWindowRect2 同一坐标系);on_command 在其后触发,用于把特效中心放到鼠标处。
+function xxl_mouse_click_save(which, args)
+	local evt = toStEventMouseClick(args);
+	if evt == nil or evt.pt == nil then return 0 end
+	xxl.click_pos[which] = { x = evt.pt.x, y = evt.pt.y };
+	return 0;
+end
+
+function xxl_on_restart_click(args)
+	return xxl_mouse_click_save("restart", args);
+end
+
+function xxl_on_hint_click(args)
+	return xxl_mouse_click_save("hint", args);
+end
+
+-- 以点击点为中心播放正方形小特效;无点击坐标(键盘触发等)时退回按钮中心
+function xxl_pop_fx_on_click(which, btn, size, szSkin, szAnim)
+	local pt = xxl.click_pos[which];
+	xxl.click_pos[which] = nil;
+	if pt == nil and btn then
+		local rc = btn:GetWindowRect2();
+		pt = { x = rc.left + math.floor(rc:Width() / 2), y = rc.top + math.floor(rc:Height() / 2) };
+	end
+	if pt == nil then return nil end
+	local half = math.floor(size / 2);
+	local rc = CRect(pt.x - half, pt.y - half, pt.x - half + size, pt.y - half + size);
+	return xxl_pop_fx(rc, false, szSkin, szAnim, 1.0);
+end
+
 -- 在 rc 中心播放一次特效;boost=true 时放大(大消除)。
 -- szSkin/szAnim 可指定不同外观与动画:重开按钮=金星芒(skin_xxl_fx/anim:xxl_fx_pop),
 -- 提示按钮=青色冰环(skin_xxl_fx2/anim:xxl_fx_ring);缺省即游戏内消除用的金星芒。
@@ -993,7 +1027,10 @@ function xxl_pop_fx(rc, boost, szSkin, szAnim, fScale, szStopFun)
 	local fid = xxl_fx_base_id + xxl.fx_seq;
 	-- fScale:显式缩放(可选);缺省 1.5,boost 再 +0.5
 	local scale = fScale or (1.5 + (boost and 0.5 or 0));
-	local w = math.floor(rc:Width()*scale); local h = math.floor(rc:Height()*scale);
+	-- 星芒/冰环都是正方形贴图;按钮 rect 是长条矩形,直接按按钮宽高取会
+	-- 把特效横向拉扁并盖住整张卡片。按短边取正方形,以 rc 中心为圆心。
+	local side = math.floor(math.min(rc:Width(), rc:Height()) * scale);
+	local w = side; local h = side;
 	local px = rc.left + math.floor(rc:Width()/2);
 	local py = rc.top + math.floor(rc:Height()/2);
 	local xml = '<img id="' .. fid .. '" skin="' .. skin .. '"'
@@ -1210,9 +1247,89 @@ function xxl_on_click(idFrom, eleSender)
 	return 1;
 end
 
+-- 拖动目标格:按拖动主方向取源格相邻的一格
+function xxl_drag_target_pos(idFrom, dx, dy)
+	local pos = xxl_id2pos(idFrom);
+	local tx, ty = pos.x, pos.y;
+	if math.abs(dx) >= math.abs(dy) then
+		tx = tx + (dx > 0 and 1 or -1);
+	else
+		ty = ty + (dy > 0 and 1 or -1);
+	end
+	if tx < 0 or tx >= xxl_col or ty < 0 or ty >= xxl_row then
+		return nil;
+	end
+	return { x = tx, y = ty };
+end
+
+-- 拖动交换:复用 xxl_on_click 的交换分支,把源格临时当成已选中格
+function xxl_drag_swap(idFrom, targetId, eleTarget)
+	if xxl.coin <= 0 then return 0 end
+	if xxl.ani_count ~= 0 then
+		xxl_slog("on_drag BUSY drop id=" .. idFrom .. " ani_count=" .. xxl.ani_count);
+		return 0;
+	end
+	local pos1 = xxl_id2pos(idFrom);
+	local pos2 = xxl_id2pos(targetId);
+	if not xxl_can_swap(pos1, pos2) then return 0 end
+	if xxl.click_id ~= -1 then
+		local eleOld = xxl.wndBoard:FindChildByID(xxl.click_id, -1);
+		if eleOld then eleOld:ClearAnimation() end
+		xxl.click_id = -1;
+	end
+	xxl.click_id = idFrom;
+	return xxl_on_click(targetId, eleTarget);
+end
+
+-- 格子鼠标事件:按下记起点,抬起时位移超过阈值按方向尝试与相邻格交换
+-- (松开在另一格时原格仍持有捕获,所以抬起事件仍回到原格)
+function xxl_on_cell_mouse(args)
+	local evt = toStEventMouseClick(args);
+	if evt == nil or evt.pt == nil then return 0 end
+	local idFrom = args:IdFrom();
+	if idFrom < xxl_base_id or idFrom >= xxl_base_id + xxl_row * xxl_col then
+		return 0;
+	end
+	if evt.clickId == 0 then -- MOUSE_LBTN_DOWN
+		xxl.drag_consumed = nil;
+		local ele = toSWindow(args:Sender());
+		local rc = ele and ele:GetWindowRect2() or nil;
+		xxl.drag = {
+			id = idFrom,
+			x = evt.pt.x,
+			y = evt.pt.y,
+			cellW = rc and rc:Width() or 38,
+			cellH = rc and rc:Height() or 38,
+		};
+	elseif evt.clickId == 1 then -- MOUSE_LBTN_UP
+		local d = xxl.drag;
+		xxl.drag = nil;
+		if d == nil or d.id ~= idFrom then return 0 end
+		local dx = evt.pt.x - d.x;
+		local dy = evt.pt.y - d.y;
+		local threshold = math.max(8, math.floor(math.min(d.cellW, d.cellH) * 0.25));
+		if math.abs(dx) < threshold and math.abs(dy) < threshold then
+			return 0; -- 未达到拖动阈值:按普通点击处理
+		end
+		xxl.drag_consumed = idFrom;
+		local targetPos = xxl_drag_target_pos(idFrom, dx, dy);
+		if targetPos == nil then return 0 end
+		local targetId = xxl_pos2id(targetPos);
+		local eleTarget = xxl.wndBoard:FindChildByID(targetId, -1);
+		if eleTarget == nil then return 0 end
+		xxl_drag_swap(idFrom, targetId, eleTarget);
+	end
+	return 0;
+end
+
 -- 格子点击入口(模板 on_command="xxl_on_cmd")
 function xxl_on_cmd(args)
-	return xxl_on_click(args:IdFrom(), toSWindow(args:Sender()));
+	local idFrom = args:IdFrom();
+	if xxl.drag_consumed == idFrom then
+		xxl.drag_consumed = nil;
+		return 0; -- 这次抬起是拖动,不再当点击选中
+	end
+	return xxl_on_click(idFrom, toSWindow(args:Sender()));
 end
 
 -- 重新开始(按钮与游戏结束弹窗共用)
@@ -1225,14 +1342,13 @@ function xxl_restart_internal()
 	xxl_init_board();
 end
 
--- 重新开始按钮:先复位棋盘,再在按钮上播放金色星芒爆发特效
--- (按钮 rect 与棋盘格子同处宿主坐标系,直接传给 pop_fx,无需换算)
+-- 重新开始按钮:先复位棋盘,再在鼠标点击处播放小号金色星芒特效
 function xxl_on_restart(args)
 	if xxl.wndBoard == nil then return 0 end
 	xxl_restart_internal();
 	local btn = xxl.root:FindChildByNameA("btn_xxl_restart",-1);
 	if btn then
-		xxl_pop_fx(btn:GetWindowRect2(), true);
+		xxl_pop_fx_on_click("restart", btn, 36, nil, nil);
 	end
 	return 1;
 end
@@ -1309,6 +1425,19 @@ function xxl_init(root)
 		xxl_slog("init: load animator:xxl_move failed");
 	end
 	xxl.ani_sel = GetApp():LoadAnimation("anim:xxl_scale_select");
+	-- 记录重开/提示按钮的鼠标点击点,特效才能出现在鼠标正在点击的位置
+	local restartBtn = root:FindChildByNameA("btn_xxl_restart",-1);
+	if restartBtn then
+		local slot = CreateEventSlot("xxl_on_restart_click");
+		restartBtn:SubscribeEvent(8109, slot);	-- 8109 == EVT_MOUSE_CLICK
+		slot:Release();
+	end
+	local hintBtn = root:FindChildByNameA("btn_xxl_hint",-1);
+	if hintBtn then
+		local slot = CreateEventSlot("xxl_on_hint_click");
+		hintBtn:SubscribeEvent(8109, slot);
+		slot:Release();
+	end
 	-- 特效动画由 xxl_pop_fx 按 key 懒加载(xxl.fx_ani 缓存)
 	-- 统一走 restart 复位:coin/score/combo/gameover 清零 + 受约束发牌建盘
 	-- (否则上一局 gameover=true 残留,重进页面金币 0 且不再弹结束框)

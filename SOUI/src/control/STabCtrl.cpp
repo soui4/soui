@@ -314,6 +314,7 @@ STabCtrl::STabCtrl()
     , m_pSkinFrame(NULL)
     , m_nTabInterSize(0, px)
     , m_nTabPos(0, px)
+    , m_nTabMargin(0, px)
     , m_nHoverTabItem(-1)
     , m_nTabAlign(AlignTop)
     , m_tabSlider(NULL)
@@ -1000,6 +1001,13 @@ CRect STabCtrl::GetTitleRect() const
     // GetClientRect 只扣了 margin，标题条必须落在 padding 以内，否则会压在 padding 上，
     // 并与 GetChildrenLayoutRect 算出的页面区重叠。
     rcTitle.DeflateRect(GetStyle().GetPadding());
+    if (m_nTabAlign == AlignTop || m_nTabAlign == AlignBottom || m_nTabAlign == AlignMiddle)
+    {
+        // tabMargin 只缩进标题条左右，不改页面矩形：标签与页面内容对齐时不挤压页面宽度。
+        int nTabMargin = m_nTabMargin.toPixelSize(GetScale());
+        if (nTabMargin > 0)
+            rcTitle.DeflateRect(nTabMargin, 0, nTabMargin, 0);
+    }
     int tabWid = rcTitle.Width();
     if (m_szTab[0].isSpecifiedSize())
         tabWid = m_szTab[0].toPixelSize(GetScale());

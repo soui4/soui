@@ -32,10 +32,14 @@ class SEditIP : public SEdit {
         delete this;
     }
     void OnChar(UINT nChar, UINT nRepCnt, UINT nFlags);
+    LRESULT OnImeChar(UINT uMsg, WPARAM wParam, LPARAM lParam);
+    void ClampFieldValue();
+    void MoveNextOnInput(BOOL bForce);
     void OnSetFocus(SWND wndOld);
     void OnKillFocus(SWND wndFocus);
     SOUI_MSG_MAP_BEGIN()
     MSG_WM_CHAR(OnChar)
+    MESSAGE_HANDLER_EX(WM_IME_CHAR, OnImeChar)
     MSG_WM_SETFOCUS_EX(OnSetFocus)
     MSG_WM_KILLFOCUS_EX(OnKillFocus)
     SOUI_MSG_MAP_END()
@@ -54,18 +58,61 @@ SEditIP::~SEditIP()
 
 void SEditIP::OnChar(UINT nChar, UINT nRepCnt, UINT nFlags)
 {
-    if (nChar == '.' || isdigit(nChar))
+    if (nChar == _T(' '))
     {
-        if (nChar != '.')
-            __baseCls::OnChar(nChar, nRepCnt, nFlags);
-
-        if (GetWindowTextLength() > 2 || nChar == '.')
+        MoveNextOnInput(TRUE);
+        return;
+    }
+    if (nChar == _T('.') || (nChar >= _T('0') && nChar <= _T('9')))
+    {
+        if (nChar != _T('.'))
         {
-            SWindow *pSwnd = GetWindow(GSW_NEXTSIBLING);
-            if (NULL != pSwnd && pSwnd->IsClass(SEditIP::GetClassName()))
-            {
-                pSwnd->SetFocus();
-            }
+            __baseCls::OnChar(nChar, nRepCnt, nFlags);
+            ClampFieldValue();
+        }
+        MoveNextOnInput(nChar == _T('.'));
+    }
+}
+
+LRESULT SEditIP::OnImeChar(UINT uMsg, WPARAM wParam, LPARAM lParam)
+{
+    // wasm 等平台没有系统 IME，输入法/代理提交的字符走 WM_IME_CHAR，
+    // 不走 WM_CHAR；这里复用同样的数字过滤与自动跳转逻辑。
+    TCHAR ch = (TCHAR)wParam;
+    if (ch == _T(' '))
+    {
+        MoveNextOnInput(TRUE);
+        return 0;
+    }
+    if (ch == _T('.') || (ch >= _T('0') && ch <= _T('9')))
+    {
+        if (ch != _T('.'))
+        {
+            __baseCls::OnImeChar(uMsg, wParam, lParam);
+            ClampFieldValue();
+        }
+        MoveNextOnInput(ch == _T('.'));
+    }
+    return 0;
+}
+
+void SEditIP::ClampFieldValue()
+{
+    UINT uiValue = _ttoi(GetWindowText());
+    if (uiValue > 255)
+    {
+        SetField(255);
+    }
+}
+
+void SEditIP::MoveNextOnInput(BOOL bForce)
+{
+    if (bForce || GetWindowTextLength() > 2)
+    {
+        SWindow *pSwnd = GetWindow(GSW_NEXTSIBLING);
+        if (NULL != pSwnd && pSwnd->IsClass(SEditIP::GetClassName()))
+        {
+            pSwnd->SetFocus();
         }
     }
 }
@@ -85,12 +132,7 @@ void SEditIP::OnKillFocus(SWND wndFocus)
     ImmAssociateContext(hHost, m_hImcCopy);
     m_hImcCopy = 0;
 
-    SStringT strValue = GetWindowText();
-    UINT uiValue = _ttoi(strValue);
-    if (uiValue > 255)
-    {
-        SetField(255);
-    }
+    ClampFieldValue();
 }
 
 //////////////////////////////////////////////////////////////////////////

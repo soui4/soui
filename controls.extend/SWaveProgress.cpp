@@ -41,12 +41,14 @@ void SWaveProgress::OnNextFrame()
     CRect rcClient;
     GetClientRect(&rcClient);
     int cx = rcClient.Width();
-    if (cx <= 0 || m_nWaveCount <= 0)
+    int cy = rcClient.Height();
+    int nSide = cx < cy ? cx : cy;
+    if (nSide <= 0 || m_nWaveCount <= 0)
         return;
 
     // 相位以波长为单位循环，水面平移量始终小于一个波长：路径向两侧各多画了
     // 两个波长，所以循环点时左右两侧都还有完整的波浪，看不出拼接缝。
-    float fPeriod = (float)cx / m_nWaveCount;
+    float fPeriod = (float)nSide / m_nWaveCount;
     float fStep = m_fWaveSpeed * fPeriod;
     if (fStep <= 0.0f)
         fStep = 0.5f;
@@ -102,10 +104,11 @@ void SWaveProgress::OnSize(UINT nType, CSize size)
     __baseCls::OnSize(nType, size);
     int cx = size.cx;
     int cy = size.cy;
-    if (cx <= 0 || cy <= 0)
+    int nSide = cx < cy ? cx : cy;
+    if (nSide <= 0)
         return;
 
-    float fPeriod = (float)cx / (m_nWaveCount > 0 ? m_nWaveCount : 1);
+    float fPeriod = (float)nSide / (m_nWaveCount > 0 ? m_nWaveCount : 1);
     m_fPhase -= fPeriod * (float)(int)(m_fPhase / fPeriod);
     if (m_fPhase < 0.0f)
         m_fPhase += fPeriod;
@@ -116,8 +119,8 @@ void SWaveProgress::OnSize(UINT nType, CSize size)
     GETRENDERFACTORY->CreatePath(&m_pathFront);
     GETRENDERFACTORY->CreatePath(&m_pathBack);
     // 前景波高、慢一档且反向漂移的后景波低一些，两层水面才有纵深。
-    BuildWavePath(m_pathFront, cx, cy, 1.0f);
-    BuildWavePath(m_pathBack, cx, cy, 0.65f);
+    BuildWavePath(m_pathFront, nSide, nSide, 1.0f);
+    BuildWavePath(m_pathBack, nSide, nSide, 0.65f);
 }
 
 void SWaveProgress::OnPaint(IRenderTarget *pRT)
@@ -127,16 +130,25 @@ void SWaveProgress::OnPaint(IRenderTarget *pRT)
     if (rcClient.Width() <= 0 || rcClient.Height() <= 0)
         return;
 
+    // 波形/裁切/边框统一放在居中的正方形区域里，保证始终画正圆；
+    // 控件被布局拉成非正方形时多余的宽度/高度留空，不把圆拉成椭圆。
+    CRect rcCircle = rcClient;
+    int nAdj = (rcCircle.Width() - rcCircle.Height()) / 2;
+    if (nAdj > 0)
+        rcCircle.DeflateRect(nAdj, 0);
+    else if (nAdj < 0)
+        rcCircle.DeflateRect(0, -nAdj);
+
     pRT->SaveClip(NULL);
     SAutoRefPtr<IRegionS> rgn;
     GETRENDERFACTORY->CreateRegion(&rgn);
-    CRect rcClip = rcClient;
+    CRect rcClip = rcCircle;
     rcClip.DeflateRect(1, 1);
     rgn->CombineEllipse(&rcClip, RGN_COPY);
     pRT->PushClipRegion(rgn, RGN_AND);
 
     // 绘制背景
-    pRT->FillSolidRect(rcClient, m_crBackground);
+    pRT->FillSolidRect(rcCircle, m_crBackground);
 
     int nValue = GetValue();
     int nMin, nMax;
@@ -148,7 +160,7 @@ void SWaveProgress::OnPaint(IRenderTarget *pRT)
     if (nValue > nMin && m_pathFront && m_pathBack)
     {
         // 水面高度：value 越大水面越高，y 偏移越小。
-        float fYOffset = rcClient.Height() * (1.0f - (nValue - nMin) / (float)nSpan);
+        float fYOffset = rcCircle.Height() * (1.0f - (nValue - nMin) / (float)nSpan);
 
         // 先画后景波，再让前景波盖在上面；后景波较矮且相位错开，露出的部分就是
         // 一层浅色水纹，比两层同形波叠在一起更耐看。
@@ -174,9 +186,9 @@ void SWaveProgress::OnPaint(IRenderTarget *pRT)
                 continue;
             SAutoRefPtr<IBrushS> oldBrush;
             pRT->SelectObject(pBrush, (IRenderObj **)&oldBrush);
-            layers[i].pPath->offset(rcClient.left + layers[i].fPhase, rcClient.top + fYOffset);
+            layers[i].pPath->offset(rcCircle.left + layers[i].fPhase, rcCircle.top + fYOffset);
             pRT->FillPath(layers[i].pPath);
-            layers[i].pPath->offset(-(rcClient.left + layers[i].fPhase), -(rcClient.top + fYOffset));
+            layers[i].pPath->offset(-(rcCircle.left + layers[i].fPhase), -(rcCircle.top + fYOffset));
             pRT->SelectObject(oldBrush);
         }
     }
@@ -185,7 +197,7 @@ void SWaveProgress::OnPaint(IRenderTarget *pRT)
     pRT->RestoreClip();
 
     // 绘制边框
-    CRect rcBorder = rcClient;
+    CRect rcBorder = rcCircle;
     rcBorder.DeflateRect(1, 1);
     SAutoRefPtr<IPenS> pen, oldPen;
     pRT->CreatePen(PS_SOLID, m_crBorder, 2, &pen);

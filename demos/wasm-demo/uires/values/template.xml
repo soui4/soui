@@ -17,7 +17,8 @@
        38 = 8x8 落在 319x412 里还能保持正方形。首页 img 和其他 6 页一样用 -2 填满，
        否则 wrap-content 又把格子顶回 64。 -->
   <g.xxl_ele>
-    <stack id="{{id}}" size="38,38" curSel="0" aniType="fade" cursor="hand" on_command="xxl_on_cmd">
+    <stack id="{{id}}" size="38,38" curSel="0" aniType="fade" cursor="hand" on_command="xxl_on_cmd"
+           on_mouse_click="xxl_on_cell_mouse">
       <img size="-2,-2" skin="svg_xxl_icons" iconIndex="0"/>
       <img size="-2,-2" skin="svg_xxl_icons" iconIndex="1"/>
       <img size="-2,-2" skin="svg_xxl_icons" iconIndex="2"/>

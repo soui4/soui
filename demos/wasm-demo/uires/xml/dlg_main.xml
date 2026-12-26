@@ -66,7 +66,7 @@
     <tabctrl name="tab_main" size="-2,0" weight="1"
              tabSkin="_skin.sys.tab.header" colorBkgnd="@color/page"
              colorText="#4B5563" colorTextHover="@color/accent"
-             font="size:13dp" tabHeight="28dp" curSel="0">
+             font="size:13dp" tabHeight="28dp" tabMargin="8dp" textPadding="6dp,4dp" curSel="0">
 
       <page title="概览" layout="vbox" padding="12dp,10dp,12dp,10dp" interval="10dp">
         <text class="h1" size="-2,-1">@string/ov_title</text>
@@ -114,7 +114,7 @@
           </window>
           <window size="-2,-1" layout="hbox" interval="18dp" gravity="center">
             <switch name="sw_demo" checked="1"/>
-            <toggle name="tgl_demo" toggled="1" skin="_skin.sys.tree.toggle"/>
+            <toggle name="tgl_demo" checked="1" skin="_skin.sys.tree.toggle"/>
             <check name="chk_demo" text="复选框" skin="_skin.sys.checkbox" class="body"/>
           </window>
           <window size="-2,-1" layout="hbox" interval="12dp" gravity="center">
@@ -126,7 +126,8 @@
           </window>
           <window size="-2,-1" layout="hbox" interval="12dp" gravity="center">
             <text class="hint" size="70dp,-1">sliderbar</text>
-            <sliderbar name="slider_demo" size="220dp,-1" value="40" min="0" max="100"/>
+            <sliderbar name="slider_demo" size="220dp,-1" value="40" min="0" max="100"
+                       thumbSkin="wasm_slider_thumb"/>
           </window>
           <!-- combobox 的下拉窗是 SDropDownWnd（SHostWnd 子类）建的第二个软件宿主
                窗口——这一页就是 swinx wasm 弹出窗支持的验收页：下拉窗、点外关闭、
@@ -138,12 +139,13 @@
           <window size="-2,-1" layout="hbox" interval="12dp" gravity="center">
             <text class="hint" size="70dp,-1">combobox</text>
             <combobox name="cbx_demo" size="0,30dp" weight="1" class="editbox" dropDown="1"
-                      dropHeight="120dp" btnSkin="_skin.sys.dropbtn" animateTime="0" curSel="1"
+                      dropHeight="120dp" btnSkin="wasm_dropbtn" animateTime="0" curSel="1"
+                      padding="8dp,0,6dp,0"
                       cueText="下拉选择一项" cueColor="@color/textsub">
               <dropdownStyle>
-                <root colorBkgnd="@color/surface"/>
+                <root skin="dropdown_bg" padding="3,3,7,13"/>
               </dropdownStyle>
-              <liststyle itemHeight="26dp" colorText="@color/text" colorBkgnd="@color/surface"/>
+              <liststyle itemHeight="26dp" text-x="8dp" colorText="@color/text" colorBkgnd="@color/surface"/>
               <editstyle inset="5dp,0,5dp,0" margin="0" align="left" valign="center"
                          colorText="@color/text" colorBkgnd="@color/surface"/>
               <items>
@@ -157,7 +159,7 @@
           </window>
           <text class="h2" size="-2,-1">listbox</text>
           <listbox name="lb_demo" size="-2,0" weight="1" hotTrack="1" itemHeight="26dp"
-                   colorBkgnd="@color/surface" colorText="@color/text"
+                   text-x="8dp" colorBkgnd="@color/surface" colorText="@color/text"
                    colorItemHotBkgnd="#EFF3FB" colorItemSelBkgnd="@color/accentsoft"
                    colorSelText="#1E3A8A">
             <items>
@@ -176,7 +178,7 @@
         <calendar name="cal_demo" size="250dp,-2"
                   colorBkgnd="@color/surface" colorText="@color/text"
                   colorOtherText="@color/textsub" colorHoverText="@color/accent"
-                  colorSelText="@color/text"/>
+                  colorSelText="#FFFFFF"/>
       </page>
 
       <!-- 更多控件页：hotkey / ipctrl 来自 SOUI 核心，ratingbar / lightbutton /
@@ -201,7 +203,7 @@
                第 1 帧=暗星（svg:star 的左半边/右半边）。 -->
           <text class="h2">ratingbar</text>
           <window size="-2,-1" layout="hbox" interval="12dp" gravity="center">
-            <ratingbar name="rating_demo" size="180dp,30dp" starSkin="svg_star"
+            <ratingbar name="rating_demo" size="150dp,30dp" starSkin="svg_star"
                        starNum="5" value="3.5"/>
             <text class="hint">3.5 / 5</text>
           </window>
@@ -210,6 +212,7 @@
           <!-- 自绘验证码格子：每格一位，输入时数字逐格回显，格子里的背景字符
                是控件自己随机画的干扰码。 -->
           <verificationCodeEdit name="vcode_demo" size="-1,40dp" maxBuffer="6"
+                                padding="8dp,0,8dp,0"
                                 colorText="@color/text" colorBkgnd="@color/surface"/>
         </window>
         <window size="0,-2" weight="1" layout="vbox" interval="10dp">
@@ -226,7 +229,7 @@
               <button name="title" size="-2,32dp" padding="10dp,5dp,10dp,5dp" layout="hbox"
                       gravity="center" colorText="@color/text" colorBkgnd="#F3F4F6">
                 <text name="txt_label" weight="1" font="size:13dp,bold:1"/>
-                <toggle skin="_skin.sys.tree.toggle" name="tgl_switch" toggled="1"
+                <toggle skin="_skin.sys.tree.toggle" name="tgl_switch" checked="1"
                         msgTransparent="1"/>
               </button>
               <aniwindow name="container" layout="vbox" size="-2,-1" Interpolator="Accelerate"
@@ -266,14 +269,14 @@
         <text class="h1" size="-2,-1">MVC：500 行数据，四种视图，任意行模板</text>
         <text class="hint" size="-2,-1" multiLines="1" wordBreak="1">SAdapterBase / SMcAdapterBase 把数据行绑定到模板窗口：下面的列表有 500 行，控件只为可视区里的十余行建窗口，滚动时回收复用。行模板不是一行文本——头像块、两行标题、说明、热度条、下载量都是模板里的普通控件，适配器按名字逐个填。四个视图用子页签切换，treeview 由 STreeAdapterBase 驱动。</text>
         <window size="-2,-1" layout="hbox" interval="8dp">
-          <button name="btn_mvc_shuffle" text="打乱数据" skin="_skin.sys.btn.normal" class="body"/>
-          <button name="btn_mvc_add" text="追加一行" skin="_skin.sys.btn.normal" class="body"/>
+          <button name="btn_mvc_shuffle" text="打乱数据" skin="_skin.sys.btn.normal" padding="10dp,5dp" class="body"/>
+          <button name="btn_mvc_add" text="追加一行" skin="_skin.sys.btn.normal" padding="10dp,5dp" class="body"/>
           <text name="mvc_status" class="stat" size="0,-1" weight="1"/>
         </window>
         <tabctrl name="tab_mvc" size="-2,0" weight="1"
                  tabSkin="_skin.sys.tab.header" colorBkgnd="@color/surface"
                  colorText="#4B5563" colorTextHover="@color/accent"
-                 font="size:12dp" tabHeight="24dp" curSel="0">
+                 font="size:12dp" tabHeight="24dp" tabMargin="8dp" textPadding="8dp,4dp" curSel="0">
           <!-- listview/tileview 的模板节点整体交给 SItemPanel::InitFromXml，
                所以两个视图用同一套子控件名，适配器一份 getView 就能同时填两边。
                行模板不是"一行文本"：头像块、两行名称/来源、说明、热度进度条、
@@ -290,11 +293,11 @@
                 </window>
                 <text name="item_name" pos="50,5" size="180dp,20dp" class="body"/>
                 <text name="item_kind" pos="50,26" size="180dp,16dp" class="hint"/>
-                <text name="item_note" pos="240,14" size="300dp,18dp" class="hint"/>
-                <progress name="item_score" pos="550,19" size="90dp,10dp" value="50"
+                <text name="item_note" pos="230,14" size="280dp,18dp" class="hint"/>
+                <progress name="item_score" pos="520,19" size="90dp,10dp" value="50"
                           min="0" max="100" bkgndSkin="mvc_prog_track"
                           posSkin="mvc_prog_fill" showText="0"/>
-                <text name="item_stat" pos="650,14" size="80dp,18dp" class="hint" align="right"/>
+                <text name="item_stat" pos="620,14" size="90dp,18dp" class="hint" align="right"/>
               </template>
             </listview>
           </page>
@@ -324,7 +327,7 @@
                名字不能叫 tree_demo：列表与树页的 treectrl 占用了这个名字，
                FindChildByName2 按名字 + 类型找控件，重名会让命中顺序变得说不清。 -->
           <page title="treeview" layout="vbox" padding="8dp,6dp,8dp,6dp" interval="6dp">
-            <text class="hint" size="-2,-1">STreeView：三层节点，点缩进区的箭头展开/收起；树节点同样由适配器按模板填。</text>
+            <text class="hint" size="-2,-1">STreeView：三层节点，点缩进区的箭头或双击节点展开/收起；树节点同样由适配器按模板填。</text>
             <treeview name="mvc_tree" size="-2,0" weight="1" hasLines="1" indent="14dp"
                       colorBkgnd="@color/surface">
               <template height="24dp" layout="hbox" gravity="center" padding="4dp,0,4dp,0"
@@ -485,10 +488,11 @@
             <text class="h2">pos 绝对定位</text>
             <text class="hint">|0 居中 / %25 百分比 / 四元组负值拉伸</text>
             <window name="lay_pos_box" size="-2,0" weight="1" colorBkgnd="#FDF2F8">
-              <text name="lay_pos_center" pos="|0,2" offset="-0.5,0" size="132dp,16dp"
-                    align="center" class="hint">|0 + offset -0.5</text>
-              <text name="lay_pos_pct" pos="%25,24" size="96dp,16dp" class="hint">%25</text>
-              <text name="lay_pos_neg" pos="2,46,-6,-6" align="center" class="hint">2,46,-6,-6 随父窗口拉伸</text>
+              <window name="lay_pos_center" pos="|0,10" offset="-0.5,0" size="76dp,14dp"
+                      colorBkgnd="#DB2777"/>
+              <window name="lay_pos_pct" pos="%25,30" size="40dp,14dp"
+                      colorBkgnd="#EC4899"/>
+              <window name="lay_pos_neg" pos="2,50,-6,-6" colorBkgnd="#F472B6"/>
             </window>
           </window>
           <window size="245dp,-1" rowWeight="1" colorBkgnd="#EDE9FE" layout="vbox"
@@ -519,7 +523,7 @@
           <!-- 水波靠 SOUI 的 timeline 心跳推进（SWaveProgress::OnNextFrame）：相位
                以波长为单位连续累加，两层波按不同速度、反方向漂移，后景波更矮，
                叠在一起才有一层层的水面感。静止的截图里看不出，浏览器里能看到波纹在动。 -->
-          <waveProgress name="wave_demo" size="110dp,130dp" value="62" min="0" max="100"
+          <waveProgress name="wave_demo" size="110dp,110dp" value="62" min="0" max="100"
                         colorBack="#F1F5F9" colorFore="@color/accent"
                         colorBorder="@color/divider" colorWave="#93C5FD"/>
           <qrctrl name="qr_demo" size="110dp,110dp" text="https://github.com/soui4/soui"
@@ -535,8 +539,8 @@
         <text class="h1" size="-2,-1">表格控件：gridctrl 与 propgrid</text>
         <text class="hint" size="-2,-1" multiLines="1" wordBreak="1">SGridCtrl 带固定行列、单元格类型和就地编辑；SPropertyGrid 把属性按分组树排布，双击分组行折叠/展开，双击值列直接改。</text>
         <window size="-2,-1" layout="hbox" interval="8dp">
-          <button name="btn_tbl_addrow" text="加一行" skin="_skin.sys.btn.normal" class="body"/>
-          <button name="btn_tbl_check" text="切换复选列" skin="_skin.sys.btn.normal" class="body"/>
+          <button name="btn_tbl_addrow" text="加一行" skin="_skin.sys.btn.normal" padding="10dp,5dp" class="body"/>
+          <button name="btn_tbl_check" text="切换复选列" skin="_skin.sys.btn.normal" padding="10dp,5dp" class="body"/>
           <text name="tbl_status" class="stat" size="0,-1" weight="1"/>
         </window>
         <window size="-2,0" weight="1" layout="hbox" interval="12dp">
@@ -544,8 +548,9 @@
                不会出现"表头画得下、单元格被推到可视区外"。
                单元格类型只用 TEXT/NUMERIC/CHECKBOX：URL 要 ShellExecute、COLOR 和
                DATETIMEPICKER 要真弹出窗口（都依赖 HWND），wasm 上没有对应实现。 -->
-          <gridctrl name="tbl_grid" size="0,-2" weight="12" rowCount="7" colCount="5"
-                    fixedRows="1" fixedCols="1" defRowHeight="26" defColWidth="86"
+          <gridctrl name="tbl_grid" size="0,-2" weight="12"
+                    defRowHeight="32" defColWidth="100"
+                    rowCount="7" colCount="5" fixedRows="1" fixedCols="1"
                     gridLineColor="@color/divider" gridBkColor="@color/surface"
                     colorText="@color/text" editable="1"/>
           <propgrid name="tbl_prop" size="0,-2" weight="8" titleWidth="110" itemHeight="26"
@@ -583,8 +588,8 @@
         <text class="h1" size="-2,-1">HelloChart：折线 / 柱状 / 饼图</text>
         <text class="hint" size="-2,-1" multiLines="1" wordBreak="1">controls.extend/hellocharts 用 SLineChartData、SColumnChartData、SPieChartData 建模，由宿主在运行时交给视图；数据对象的所有权随之交给控件，控件析构时释放。</text>
         <window size="-2,-1" layout="hbox" interval="8dp">
-          <button name="btn_chart_random" text="换一批数据" skin="_skin.sys.btn.normal" class="body"/>
-          <button name="btn_chart_anim" text="重放动画" skin="_skin.sys.btn.normal" class="body"/>
+          <button name="btn_chart_random" text="换一批数据" skin="_skin.sys.btn.normal" padding="10dp,5dp" class="body"/>
+          <button name="btn_chart_anim" text="重放动画" skin="_skin.sys.btn.normal" padding="10dp,5dp" class="body"/>
           <text name="chart_status" class="stat" size="0,-1" weight="1"/>
         </window>
         <window size="-2,0" weight="1" layout="hbox" interval="12dp">
@@ -665,10 +670,12 @@
         <text class="h1" size="-2,-1">@string/anim_h1</text>
         <text class="hint" size="-2,-1" multiLines="1" wordBreak="1">@string/anim_body</text>
         <window size="-2,-1" layout="hbox" interval="8dp">
-          <button name="btn_anim_tween" text="SAnimation 补间" skin="_skin.sys.btn.normal" class="body"/>
-          <button name="btn_anim_value" text="SValueAnimator 值动画" skin="_skin.sys.btn.normal" class="body"/>
-          <button name="btn_anim_prop" text="SPropAnimator 属性动画" skin="_skin.sys.btn.normal" class="body"/>
-          <text name="anim_status" class="stat" size="0,-1" weight="1"/>
+          <button name="btn_anim_tween" text="SAnimation 补间" skin="_skin.sys.btn.normal" padding="10dp,5dp" class="body"/>
+          <button name="btn_anim_value" text="SValueAnimator 值动画" skin="_skin.sys.btn.normal" padding="10dp,5dp" class="body"/>
+          <button name="btn_anim_prop" text="SPropAnimator 属性动画" skin="_skin.sys.btn.normal" padding="10dp,5dp" class="body"/>
+        </window>
+        <window size="-2,-1" colorBkgnd="@color/surface" padding="8dp,5dp,8dp,5dp">
+          <text name="anim_status" class="stat" size="-2,-1" multiLines="1" wordBreak="1">点击上方按钮播放对应动画</text>
         </window>
         <window size="-2,0" weight="1" layout="hbox" interval="10dp">
           <window size="0,-2" weight="1" colorBkgnd="@color/surface" layout="vbox"
@@ -730,6 +737,7 @@
              lua_hint 这个名字是给宿主用的：SOUI_BUILD_SCRIPT_LUA=OFF 时脚本工厂没编
              进来，noteDisabledFeatures() 把原因写在这行里，而不是让人对着空白猜。 -->
         <text name="lua_hint" class="hint" size="-2,-1" multiLines="1" wordBreak="1">@string/lua_body</text>
+        <text name="game_sound_hint" size="-2,-1" colorText="#DC2626" font="size:12dp,bold:1">提示：俄罗斯方块和坦克游戏有声音</text>
         <include src="layout:XML_PAGE_GAME"/>
       </page>
 
@@ -743,7 +751,7 @@
         <text class="h1" size="-2,-1">@string/modal_h1</text>
         <text class="hint" size="-2,-1" multiLines="1" wordBreak="1">@string/modal_body</text>
         <window size="-2,-1" layout="hbox" interval="8dp" gravity="center">
-          <button name="btn_modal_open" text="打开表单" skin="_skin.sys.btn.normal" class="body"/>
+          <button name="btn_modal_open" text="打开表单" skin="_skin.sys.btn.normal" padding="10dp,5dp" class="body"/>
           <text name="modal_status" class="stat" size="0,-1" weight="1">尚未打开模态表单</text>
         </window>
         <window size="-2,0" weight="1" colorBkgnd="@color/surface" layout="vbox"

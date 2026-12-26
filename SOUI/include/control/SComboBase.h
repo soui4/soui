@@ -315,6 +315,12 @@ class SOUI_EXP SComboBase
     void OnPaint(IRenderTarget *pRT);
 
     /**
+     * @brief Draw the focus rectangle around the text area inside the client edge
+     * @param pRT Rendering target handle
+     */
+    virtual void DrawFocus(IRenderTarget *pRT) OVERRIDE;
+
+    /**
      * @brief Handle left mouse button down event
      * @param nFlags Flags
      * @param pt Mouse coordinates
@@ -407,6 +413,7 @@ class SOUI_EXP SComboBase
     SOUI_MSG_MAP_BEGIN()
         MSG_WM_PAINT_EX(OnPaint)
         MSG_WM_LBUTTONDOWN(OnLButtonDown)
+        MSG_WM_LBUTTONDBLCLK(OnLButtonDown)
         MSG_WM_MOUSEMOVE(OnMouseMove)
         MSG_WM_MOUSELEAVE(OnMouseLeave)
         MSG_WM_MOUSEWHEEL(OnMouseWheel)

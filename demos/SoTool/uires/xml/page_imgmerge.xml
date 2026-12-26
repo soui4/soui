@@ -1,4 +1,4 @@
-﻿<window size="-2,-2" layout="vbox">
+﻿<window size="-2,-2" layout="vbox" padding="10">
   <imgcanvas size="-2,0" weight="1" name="wnd_canvas" skin="skin_transbkgnd" clipClient="1" colorText="#0000cc">
     拖动图片到本窗口,支持多个图片
   </imgcanvas>

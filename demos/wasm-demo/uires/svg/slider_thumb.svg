@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  slider_thumb.svg - 基础控件页 sliderbar 的四态滑块雪碧图
+  每帧 20x20，横向排布，总尺寸 80x20。
+  帧 0=normal / 1=hover / 2=pressed / 3=disabled。
+  hover 帧保留与 normal 相同的外轮廓，内部画蓝圈 + 外圈白色留边，
+  叠在蓝色已填充轨道上时整圈都能分辨。
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="80" height="20" viewBox="0 0 80 20">
+  <!-- frame 0: normal -->
+  <g>
+    <circle cx="10" cy="10" r="9.2" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.4"/>
+    <circle cx="10" cy="10" r="5.6" fill="#FFFFFF"/>
+  </g>
+  <!-- frame 1: hover -->
+  <g>
+    <circle cx="30" cy="10" r="9.2" fill="#FFFFFF"/>
+    <circle cx="30" cy="10" r="7.2" fill="#FFFFFF" stroke="#1890FF" stroke-width="2.2"/>
+  </g>
+  <!-- frame 2: pressed -->
+  <g>
+    <circle cx="50" cy="10" r="9.2" fill="#FFFFFF"/>
+    <circle cx="50" cy="10" r="7.2" fill="#DBEAFE" stroke="#2563EB" stroke-width="2.2"/>
+  </g>
+  <!-- frame 3: disabled -->
+  <g>
+    <circle cx="70" cy="10" r="9.2" fill="#F1F5F9" stroke="#E2E8F0" stroke-width="1.4"/>
+    <circle cx="70" cy="10" r="5.6" fill="#F8FAFC"/>
+  </g>
+</svg>

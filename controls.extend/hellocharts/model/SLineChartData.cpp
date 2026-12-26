@@ -16,12 +16,14 @@ const int SLine::DEFAULT_AREA_TRANSPARENCY = 64;
 SLineChartData::SLineChartData()
     : SChartData()
     , m_baseValue(DEFAULT_BASE_VALUE)
+    , m_fAnimProgress(1.0f)
 {
 }
 
 SLineChartData::SLineChartData(const std::vector<SLine*>& lines)
     : SChartData()
     , m_baseValue(DEFAULT_BASE_VALUE)
+    , m_fAnimProgress(1.0f)
 {
     SetLines(lines);
 }
@@ -29,6 +31,7 @@ SLineChartData::SLineChartData(const std::vector<SLine*>& lines)
 SLineChartData::SLineChartData(const SLineChartData& other)
     : SChartData(other)
     , m_baseValue(other.m_baseValue)
+    , m_fAnimProgress(other.m_fAnimProgress)
 {
     // Deep copy lines
     for (size_t i = 0; i < other.m_lines.size(); ++i)
@@ -88,35 +91,23 @@ SLine* SLineChartData::GetLine(size_t index) const
 
 void SLineChartData::InitializeAnimation()
 {
-    for (size_t i = 0; i < m_lines.size(); ++i)
-    {
-        if (m_lines[i])
-        {
-            m_lines[i]->InitializeAnimation();
-        }
-    }
+    // Line chart animation reveals the curve from left to right; point coordinates stay unchanged.
+    m_fAnimProgress = 0.0f;
 }
 
 void SLineChartData::Update(float scale)
 {
-    for (size_t i = 0; i < m_lines.size(); ++i)
-    {
-        if (m_lines[i])
-        {
-            m_lines[i]->Update(scale);
-        }
-    }
+    if (scale < 0.0f)
+        scale = 0.0f;
+    else if (scale > 1.0f)
+        scale = 1.0f;
+    // Uniform sweep keeps points appearing at an even pace, one after another.
+    m_fAnimProgress = scale;
 }
 
 void SLineChartData::Finish()
 {
-    for (size_t i = 0; i < m_lines.size(); ++i)
-    {
-        if (m_lines[i])
-        {
-            m_lines[i]->Finish();
-        }
-    }
+    m_fAnimProgress = 1.0f;
 }
 
 SLineChartData* SLineChartData::GenerateDummyData()

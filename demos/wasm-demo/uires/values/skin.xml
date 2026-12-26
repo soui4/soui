@@ -45,6 +45,17 @@
        第 1 帧=暗星（未评分），所以左半边画金星、右半边画灰星。 -->
   <imglist name="svg_star" src="svg:star" states="2"/>
 
+  <!-- 基础控件页 sliderbar 的滑块：浅色底上蓝色悬停圈容易和已填充的蓝色轨道
+       混在一起，这里用 SVG 四态（normal / hover / pressed / disabled）并在
+       hover 蓝圈外留一圈白色描边，左右两半都能看清。 -->
+  <imglist name="wasm_slider_thumb" src="svg:slider_thumb" states="4"/>
+
+  <!-- combobox 下拉按钮：本地 SVG 三态图，修正系统 sys_dropbtn.png hover 比 normal 左 1px -->
+  <imgcenter name="wasm_dropbtn" src="svg:dropbtn" states="3"/>
+
+  <!-- 下拉弹层背景：白卡片 + 右下柔和投影，margin=16；透明阴影配合窗口 alpha 合成 -->
+  <imgframe name="dropdown_bg" src="svg:dropdown_bg" margin="16,16,16,16"/>
+
   <!-- MVC 行内进度条：系统 progress 皮肤的九宫格边距是 8/5，而 listview 的
        行内进度条只有 10dp、tileview 只有 8dp——目标高度小于上下边距之和时，
        九宫格只会画出固定的上下两段，胶囊两端被压扁。这里把边距收到 4，

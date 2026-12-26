@@ -291,7 +291,8 @@ void SPropertyGrid::DrawItem(IRenderTarget *pRT, CRect &rc, int iItem)
     }
 
     CRect rcText = rcTitle;
-    rcText.left = rcSwitch.right;
+    rcText.left = rcSwitch.right + 6;
+    rcText.right -= 4;
 
     SStringT strTitle = pItem->GetTitle();
     COLORREF crText = (bSel && m_crTitleTextSel != CR_INVALID) ? m_crTitleTextSel : m_crTitleText;
@@ -303,7 +304,11 @@ void SPropertyGrid::DrawItem(IRenderTarget *pRT, CRect &rc, int iItem)
     pRT->FillSolidRect(rcItem, m_crItem);
     if (pItem->HasButton())
         rcItem.right -= rcItem.Height();
-    pItem->DrawItem(pRT, rcItem); //绘制Item
+    // 值区域统一留出左右内边距，各类型属性项不再各自偏移
+    rcItem.left += 6;
+    rcItem.right -= 6;
+    if (rcItem.right > rcItem.left)
+        pItem->DrawItem(pRT, rcItem);
 
     SAutoRefPtr<IPenS> pen, oldPen;
     BOOL bAntiAlias = pRT->SetAntiAlias(FALSE);

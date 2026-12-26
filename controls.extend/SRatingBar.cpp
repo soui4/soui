@@ -17,16 +17,28 @@ SRatingBar::~SRatingBar(void)
 void SRatingBar::OnPaint(IRenderTarget *pRT)
 {
     CRect rcClient = GetClientRect();
-    int nWid = (int)(rcClient.Width() * m_fValue / m_nStars);
-    CRect rcFore = rcClient;
+    if (!m_pStar || m_nStars <= 0)
+        return;
+
+    // Draw square star cells centered in the client rect so a non-square
+    // control size does not stretch the stars.
+    int nCell = smin(rcClient.Width() / m_nStars, rcClient.Height());
+    if (nCell <= 0)
+        return;
+    int nStarsWid = nCell * m_nStars;
+    int nLeft = rcClient.left + (rcClient.Width() - nStarsWid) / 2;
+    int nTop = rcClient.top + (rcClient.Height() - nCell) / 2;
+    CRect rcStars(nLeft, nTop, nLeft + nStarsWid, nTop + nCell);
+    int nWid = (int)(rcStars.Width() * m_fValue / m_nStars);
+    CRect rcFore = rcStars;
     rcFore.right = rcFore.left + nWid;
     pRT->PushClipRect(rcFore, RGN_AND);
-    DrawStars(pRT, rcClient, TRUE);
+    DrawStars(pRT, rcStars, TRUE);
     pRT->PopClip();
-    CRect rcBack = rcClient;
+    CRect rcBack = rcStars;
     rcBack.left = rcFore.right;
     pRT->PushClipRect(rcBack, RGN_AND);
-    DrawStars(pRT, rcClient, FALSE);
+    DrawStars(pRT, rcStars, FALSE);
     pRT->PopClip();
 }
 

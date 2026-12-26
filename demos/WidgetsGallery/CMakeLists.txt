@@ -45,11 +45,8 @@ add_dependencies(${current_project} soui4 ${COM_LIBS})
 
 if(CMAKE_SYSTEM_NAME MATCHES Windows)
     add_dependencies(${current_project} soui-sys-resource)
-    soui_embed_dpi_manifest(${current_project})
-    if(NOT MSVC)
-        # MinGW 没有链接器清单开关，由 .rc 以 RT_MANIFEST 嵌入同一份清单。
-        set_source_files_properties("${CMAKE_CURRENT_SOURCE_DIR}/WidgetsGallery.rc"
-            PROPERTIES COMPILE_DEFINITIONS "SOUI_EMBED_MANIFEST")
+    if(MSVC)
+	    soui_embed_dpi_manifest(${current_project})
     endif()
 endif()
 

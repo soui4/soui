@@ -15,6 +15,7 @@
 
 #include <windows.h>
 
+#include <string.h>
 #include <string>
 #include <vector>
 
@@ -229,7 +230,18 @@ public:
 		ScintillaHeadlessListener *listener_ = NULL)
 		:m_hHost(hMain),
 		ctrlID(ctrlID_),
-		listener(listener_) {}
+		listener(listener_) {
+		// Both scroll states must start zeroed: GetScrollInfo() returns true as
+		// soon as cbSize is set, while Scintilla's SetScrollInfo(SIF_RANGE|SIF_PAGE)
+		// deliberately preserves nPos. Uninitialised nPos made the first paint put
+		// the thumb at a garbage/max position instead of the top-left default.
+		memset(&m_siVer, 0, sizeof(m_siVer));
+		memset(&m_siHoz, 0, sizeof(m_siHoz));
+		m_siVer.cbSize = sizeof(SCROLLINFO);
+		m_siHoz.cbSize = sizeof(SCROLLINFO);
+		m_siVer.nTrackPos = -1;
+		m_siHoz.nTrackPos = -1;
+	}
 
 	/// Install the listener that receives engine notifications and provides the
 	/// geometry the host queries on demand. May be (re)set any time; pass NULL to

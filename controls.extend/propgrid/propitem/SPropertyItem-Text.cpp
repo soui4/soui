@@ -61,7 +61,6 @@ class SPropEdit: public SInplaceEdit
     void SPropertyItemText::DrawItem( IRenderTarget *pRT,CRect rc )
     {
         SStringT strValue = GetValue();
-		rc.left += 5;
         pRT->DrawText(strValue,strValue.GetLength(),rc,DT_SINGLELINE|DT_VCENTER);
     }
     BOOL SPropertyItemText::IsAutoComplete() const{

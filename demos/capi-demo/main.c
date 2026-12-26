@@ -49,8 +49,8 @@ static DWORD WINAPI SmokeCloseProc(LPVOID param)
     return 0;
 }
 
-int WINAPI _tWinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance,
-                   LPTSTR lpCmdLine, int nCmdShow)
+int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance,
+                   LPSTR lpCmdLine, int nCmdShow)
 {
     soui_ISouiFactory *factory = NULL;
     soui_IObjRef *renderObj = NULL;
@@ -200,6 +200,6 @@ int main(int argc, char **argv)
     HINSTANCE hInst = GetModuleHandle(NULL);
     (void)argc;
     (void)argv;
-    return _tWinMain(hInst, 0, NULL, SW_SHOWNORMAL);
+    return WinMain(hInst, 0, NULL, SW_SHOWNORMAL);
 }
 #endif

@@ -152,8 +152,21 @@ void SComboBase::GetTextRect(LPRECT pRect)
     rc.DeflateRect(GetStyle().GetPadding());
     CRect rcBtn;
     GetDropBtnRect(&rcBtn);
-    rc.right -= rcBtn.Width();
+    rc.right = rcBtn.left - 6;
     *pRect = rc;
+}
+
+void SComboBase::DrawFocus(IRenderTarget *pRT)
+{
+    if (!IsFocusable() || !m_bDrawFocusRect)
+        return;
+    // 焦点虚线从客户区外沿缩进后绘制，文本由 padding 再缩进一次，
+    // 这样虚线框与文字之间保留内边距，且不和上下左右边框贴在一起。
+    CRect rcFocus = GetClientRect();
+    CRect rcBtn;
+    GetDropBtnRect(&rcBtn);
+    rcFocus.right = rcBtn.left;
+    DrawDefFocusRect(pRT, rcFocus);
 }
 
 void SComboBase::OnPaint(IRenderTarget *pRT)

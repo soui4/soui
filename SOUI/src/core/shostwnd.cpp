@@ -2622,8 +2622,7 @@ ModalViewSessionID SHostWnd::BeginModalViewSession(SModalRoot *pModalRoot, SWind
     // makes the API safe for callers that Release() what they created.
     pModalRoot->AddRef();
     pRoot->InsertChild(pModalRoot);
-    CRect rcLayout;
-    pRoot->GetChildrenLayoutRect(&rcLayout);
+    CRect rcLayout = pRoot->GetClientRect();
     pModalRoot->Move(&rcLayout);
     // Push the modal root onto the stack (AddRef is handled by SAutoRefPtr).
     SModalRootPtr ptr(pModalRoot);

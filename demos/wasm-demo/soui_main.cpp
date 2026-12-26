@@ -702,6 +702,13 @@ void CWasmHostWnd::fillGridDemo()
 
     int nRow = pGrid->GetRowCount();
     int nCol = pGrid->GetColumnCount();
+    pGrid->SetDefCellHeight(32);
+    pGrid->SetDefCellWidth(100);
+    for (int r = 0; r < nRow; ++r)
+        pGrid->SetRowHeight(r, 32);
+    static const int kColWidths[] = {100, 154, 86, 230, 92};
+    for (int c = 0; c < nCol && c < (int)(sizeof(kColWidths) / sizeof(kColWidths[0])); ++c)
+        pGrid->SetColumnWidth(c, kColWidths[c]);
     for (int c = 0; c < nCol && c < (int)(sizeof(kCol) / sizeof(kCol[0])); ++c)
         pGrid->SetItemText(0, c, kCol[c]);
     for (int r = 1; r < nRow && r - 1 < (int)(sizeof(kRow) / sizeof(kRow[0])); ++r)
@@ -813,6 +820,7 @@ static SLineChartData *makeLineData(int seq)
         pFill->AddValue(new SPointValue((float)i, (float)(45 - (i * (seq + 2) * 5) % 30)));
     pFill->SetColor(RGBA(147, 197, 253, 160));
     pFill->SetStrokeWidth(1);
+    pFill->SetCubic(TRUE);
     pFill->SetFilled(TRUE);
     pData->AddLine(pFill);
 
@@ -928,13 +936,13 @@ void CWasmHostWnd::OnChartAnim()
 {
     SLineChartView *pLine = FindChildByName2<SLineChartView>(_T("chart_line"));
     if (pLine)
-        pLine->StartDataAnimation(400);
+        pLine->StartDataAnimation(800);
     SColumnChartView *pCol = FindChildByName2<SColumnChartView>(_T("chart_column"));
     if (pCol)
-        pCol->StartDataAnimation(400);
+        pCol->StartDataAnimation(800);
     SPieChartView *pPie = FindChildByName2<SPieChartView>(_T("chart_pie"));
     if (pPie)
-        pPie->StartDataAnimation(400);
+        pPie->StartDataAnimation(800);
 }
 
 void CWasmHostWnd::fillHexDemo()
@@ -1444,10 +1452,21 @@ extern "C"
         /* SHostWnd::OnMouseWheel 不读滚轮消息自带的坐标，而是用最近一条
          * WM_MOUSEMOVE 缓存的坐标做命中测试，先补一条同坐标的移动消息。
          * 页面给的是屏幕坐标，和 SwinxInjectMouse 一致，这里按宿主窗口换算成 client。 */
+        /* 滚轮事件要发给当前捕获窗口（下拉弹层打开时 SDropDownWnd 持有
+         * 原生 capture）或鼠标下的顶层窗口，而不是主宿主：之前固定发给
+         * g_hWnd 会把弹层下方的列表也带进 hover/滚动。 */
+        HWND hTarget = ::GetCapture();
+        if (!hTarget)
+        {
+            POINT sc = { x, y };
+            hTarget = ::WindowFromPoint(sc);
+        }
+        if (!hTarget)
+            hTarget = g_hWnd;
         POINT pt = { x, y };
-        ScreenToClient(g_hWnd, &pt);
-        SendMessageA(g_hWnd, WM_MOUSEMOVE, (WPARAM)fwKeys, MAKELPARAM(pt.x, pt.y));
-        LRESULT lr = SendMessageA(g_hWnd, WM_MOUSEWHEEL,
+        ScreenToClient(hTarget, &pt);
+        SendMessageA(hTarget, WM_MOUSEMOVE, (WPARAM)fwKeys, MAKELPARAM(pt.x, pt.y));
+        LRESULT lr = SendMessageA(hTarget, WM_MOUSEWHEEL,
                                   MAKEWPARAM((WORD)fwKeys, (WORD)zDelta), MAKELPARAM(pt.x, pt.y));
         return (int)lr;
     }

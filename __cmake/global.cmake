@@ -103,10 +103,12 @@ function(soui_embed_dpi_manifest target)
     if(NOT EXISTS "${_dpi_manifest}")
         message(FATAL_ERROR "soui_embed_dpi_manifest(${target}): missing ${_dpi_manifest}")
     endif()
-    if(MSVC AND MSVC_VERSION GREATER_EQUAL 1900)
-        set_target_properties(${target} PROPERTIES
-            LINK_FLAGS "/MANIFEST:EMBED /MANIFESTINPUT:${_dpi_manifest}")
-    elseif(MSVC)
+    if(MSVC)
+        # CMake's MSVC link wrapper owns manifest merging and embedding. Pass
+        # the manifest as a target source (not /MANIFEST:EMBED + /MANIFESTINPUT)
+        # so vs_link_exe feeds it to mt.exe; direct linker flags make link.exe
+        # embed inline and leave CMake's mt.exe step without any input
+        # (c10100a7 on CMake 4.x).
         target_sources(${target} PRIVATE "${_dpi_manifest}")
     endif()
 endfunction()

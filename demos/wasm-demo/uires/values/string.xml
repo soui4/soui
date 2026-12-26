@@ -21,7 +21,7 @@
   <more_h1 value="更多控件"/>
   <more_body value="左边是核心的热键与 IP 输入框，以及扩展库的评分条、指示灯按钮与验证码输入；右边是扩展库的折叠分组列表。折叠、勾选都在同一棵软件窗口树里完成。"/>
   <list_h1 value="列表与树"/>
-  <list_body value="左侧是带多级展开与滚动条的树，右侧是带表头、选中带与就地编辑的多列列表。"/>
+  <list_body value="左侧是带多级展开与滚动条的树（双击节点可展开/收起），右侧是带表头、选中带与就地编辑的多列列表。"/>
   <layout_h1 value="布局"/>
   <layout_body value="六张卡分别是 weight 权重分配、interval 统一间距、子块 layout_gravity、容器 gravity（在 hbox 里管的是垂直轴）、pos 的居中/百分比/右锚拉伸、hbox 套 vbox 的嵌套。每张卡里放的是真的按该属性排布的色块，不是写着属性名的标签。"/>
   <chart_h1 value="图形化控件"/>

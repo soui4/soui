@@ -30,8 +30,10 @@
      （games.lua 的 tetris_cell / tank_cell），卡片间距也压紧到 interval=6。改这些
      数字前先看 smoke.js 的"按钮和棋盘都落在 tab_game 页区内"。
 -->
-<tabctrl name="tab_game" size="-2,0" weight="1" tabWidth="90" tabHeight="24dp" tabAlign="left" curSel="0"
-         colorBkgnd="@color/clr_page_bg" colorText="@color/clr_title">
+<tabctrl name="tab_game" size="-2,0" weight="1" tabSkin="_skin.sys.tab.header"
+         tabWidth="100" tabHeight="30dp" tabAlign="left" curSel="0"
+         colorBkgnd="@color/clr_page_bg" colorText="#4B5563" colorTextHover="@color/accent"
+         font="size:14dp">
   <page title="消消乐">
     <window pos="0,0,-0,-0" layout="hbox" padding="15,12,15,15" interval="12">
       <!-- 左侧信息卡片:标题 / SVG 功能按钮 / LED 计分区 / 玩法说明
@@ -57,14 +59,18 @@
           <window size="0,0" weight="1"/>
         </button>
         <window size="-2,-1" layout="hbox" interval="6">
-          <button name="btn_xxl_hint" size="-1,36" weight="1" skin="xxl_btn_secondary" gravity="center" layout="hbox" cursor="hand" on_command="xxl_on_hint" tip="提示一步可行走法">
+          <button name="btn_xxl_hint" size="0,36" weight="1" skin="xxl_btn_secondary" gravity="center" layout="hbox" cursor="hand" on_command="xxl_on_hint" tip="提示一步可行走法">
+            <window size="0,0" weight="1"/>
             <imgbtn size="16,16" skin="svg_xxl_btn_hint" msgTransparent="2"/>
             <text text="提 示" extend_left="4" font="size:13,bold:1" colorText="@color/clr_primary"/>
+            <window size="0,0" weight="1"/>
           </button>
           <!-- 洗牌:花 5 金币把全盘棋子受约束重排(随时可用);金币不足不能洗 -->
-          <button name="btn_xxl_shuffle" size="-1,36" weight="1" skin="xxl_btn_secondary" gravity="center" layout="hbox" cursor="hand" on_command="xxl_on_shuffle" tip="花 5 金币重排全部棋子">
+          <button name="btn_xxl_shuffle" size="0,36" weight="1" skin="xxl_btn_secondary" gravity="center" layout="hbox" cursor="hand" on_command="xxl_on_shuffle" tip="花 5 金币重排全部棋子">
+            <window size="0,0" weight="1"/>
             <imgbtn size="16,16" skin="svg_xxl_btn_shuffle" msgTransparent="2"/>
             <text text="洗牌(5)" extend_left="4" font="size:13,bold:1" colorText="@color/clr_primary"/>
+            <window size="0,0" weight="1"/>
           </button>
         </window>
         <hr size="-2,1" mode="horizontal" colorLine="@color/clr_divider"/>
@@ -147,13 +153,13 @@
         <!-- 结束窗口:布局内静态遮罩+得分卡片(动画全走 anim 模板 + SetAnimation,
              lua 只刷新文本与挂载动画,不拼 XML);默认隐藏(visible=0),
              展示/隐藏由 test.lua 的 tetris_over_show/hide 驱动 -->
-        <window name="wnd_gameover" size="-2,-2" layout="vbox" colorBkgnd="#990F172A" visible="0" msgTransparent="1" on_animation_stop="tetris_on_over_stop">
+        <window name="wnd_gameover" size="-2,-2" layout="vbox" colorBkgnd="rgba(15,23,42,0.6)" visible="0" msgTransparent="1" on_animation_stop="tetris_on_over_stop">
           <window size="0,0" weight="1"/>
-          <window name="wnd_gameover_card" size="240,-1" layout_gravity="center" layout="vbox" interval="10" padding="24,22,24,20" colorBkgnd="@color/clr_card_bg">
-            <text text="游戏结束" font="size:22,bold:1" colorText="@color/clr_title" align="center"/>
+          <window name="wnd_gameover_card" size="157,-1" layout_gravity="center" layout="vbox" interval="8" padding="8,16,8,16" colorBkgnd="@color/clr_card_bg">
+            <text size="-2,-1" text="游戏结束" font="size:22,bold:1" colorText="@color/clr_title" align="center"/>
             <hr size="-2,1" mode="horizontal" colorLine="@color/clr_divider"/>
-            <text name="txt_score" text="本局得分 0" font="size:16,bold:1" colorText="@color/clr_primary" align="center"/>
-            <text text="点击「重新开始」再来一局" font="size:12" colorText="@color/clr_text_sub" align="center"/>
+            <text name="txt_score" size="-2,-1" text="本局得分 0" font="size:16,bold:1" colorText="@color/clr_primary" align="center"/>
+            <text size="-2,-1" text="点击「重新开始」再来一局" font="size:11" colorText="@color/clr_text_sub" align="center"/>
           </window>
           <window size="0,0" weight="1"/>
         </window>
@@ -250,20 +256,20 @@
         <!-- 关卡完成提示条:默认隐藏,tank_banner_show/hide 控制 -->
         <window name="wnd_tank_banner" size="-2,-2" layout="vbox" visible="0" msgTransparent="1">
           <window size="0,0" weight="1"/>
-          <window size="-2,-1" layout_gravity="center" colorBkgnd="#CC0F172A" padding="20,12,20,12">
+          <window size="-2,-1" layout_gravity="center" colorBkgnd="rgba(15,23,42,0.8)" padding="20,12,20,12">
             <text name="txt_tank_banner" text="" font="size:18,bold:1" colorText="#FFFFFF" align="center"/>
           </window>
           <window size="0,0" weight="1"/>
         </window>
         <!-- 结束窗口:深色遮罩 + 结果卡片;展示/隐藏由 tank_over_show/hide 驱动 -->
-        <window name="wnd_tank_gameover" size="-2,-2" layout="vbox" colorBkgnd="#990F172A" visible="0" msgTransparent="1" on_animation_stop="tank_on_over_stop">
+        <window name="wnd_tank_gameover" size="-2,-2" layout="vbox" colorBkgnd="rgba(15,23,42,0.6)" visible="0" msgTransparent="1" on_animation_stop="tank_on_over_stop">
           <window size="0,0" weight="1"/>
-          <window name="wnd_tank_gameover_card" size="250,-1" layout_gravity="center" layout="vbox" interval="10" padding="24,22,24,20" colorBkgnd="@color/clr_card_bg">
-            <text text="战斗结束" font="size:22,bold:1" colorText="@color/clr_title" align="center"/>
+          <window name="wnd_tank_gameover_card" size="230,-1" layout_gravity="center" layout="vbox" interval="8" padding="16,18,16,18" colorBkgnd="@color/clr_card_bg">
+            <text size="-2,-1" text="战斗结束" font="size:22,bold:1" colorText="@color/clr_title" align="center"/>
             <hr size="-2,1" mode="horizontal" colorLine="@color/clr_divider"/>
-            <text name="txt_tank_gameover_score" text="本局得分 0" font="size:16,bold:1" colorText="@color/clr_primary" align="center"/>
-            <text name="txt_tank_gameover_reason" text="基地被摧毁" font="size:12" colorText="@color/clr_text_sub" align="center"/>
-            <text text="点击「重新开始」再战一局" font="size:12" colorText="@color/clr_text_sub" align="center"/>
+            <text name="txt_tank_gameover_score" size="-2,-1" text="本局得分 0" font="size:16,bold:1" colorText="@color/clr_primary" align="center"/>
+            <text name="txt_tank_gameover_reason" size="-2,-1" text="基地被摧毁" font="size:12" colorText="@color/clr_text_sub" align="center"/>
+            <text size="-2,-1" text="点击「重新开始」再战一局" font="size:12" colorText="@color/clr_text_sub" align="center"/>
           </window>
           <window size="0,0" weight="1"/>
         </window>

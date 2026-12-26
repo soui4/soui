@@ -132,6 +132,7 @@ class SOUI_EXP STabCtrl
     SLayoutSize m_nTabInterSize;           /**< Spacing between tab pages. */
     SLayoutSize m_szTab[2];                /**< Size of the tab pages. */
     SLayoutSize m_nTabPos;                 /**< Position of the tabs. */
+    SLayoutSize m_nTabMargin;              /**< Horizontal margin on both sides of the tab header strip. */
     SAutoRefPtr<ISkinObj> m_pSkinTab;      /**< Skin object for the tabs. */
     SAutoRefPtr<ISkinObj> m_pSkinIcon;     /**< Skin object for the icons. */
     SAutoRefPtr<ISkinObj> m_pSkinTabInter; /**< Skin object for the tab spacing. */
@@ -566,6 +567,7 @@ class SOUI_EXP STabCtrl
         ATTR_LAYOUTSIZE(L"tabWidth", m_szTab[0], FALSE)          /**< Width of the tab pages: -1/wrapContent fits title text, -2/matchParent evenly divides the strip. */
         ATTR_LAYOUTSIZE(L"tabHeight", m_szTab[1], FALSE)         /**< Height of the tab pages: -1/wrapContent fits title text, -2/matchParent evenly divides the strip. */
         ATTR_LAYOUTSIZE(L"tabPos", m_nTabPos, FALSE)             /**< Position of the tabs. */
+        ATTR_LAYOUTSIZE(L"tabMargin", m_nTabMargin, FALSE)       /**< Horizontal margin on both sides of the tab header strip. */
         ATTR_LAYOUTSIZE(L"tabInterSize", m_nTabInterSize, FALSE) /**< Spacing between tab pages. */
         ATTR_SKIN(L"tabInterSkin", m_pSkinTabInter, FALSE)       /**< Skin object for the tab spacing. */
         ATTR_SKIN(L"tabSkin", m_pSkinTab, FALSE)                 /**< Skin object for the tabs. */

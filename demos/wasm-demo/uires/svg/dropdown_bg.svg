@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  dropdown_bg.svg - combobox 下拉弹窗背景（九宫格 margin=16）
+  64x64：白卡片 + 右下柔和投影。投影用多层半透明深色圆角矩形叠加，
+  边缘透明；配合 wasm 窗口后备画布 alpha，能真正透出下层界面（不再用
+  不透明浅灰块假装阴影）。卡片区 x=3..57,y=3..51 对应 XML root padding
+  3,3,7,13，右侧 7 / 下侧 13 留给阴影。
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- soft shadow: 半透明叠层，偏移右下 -->
+  <rect x="1.5" y="2" width="62" height="61" rx="16" fill="#0F172A" fill-opacity="0.025"/>
+  <rect x="2" y="2.5" width="60.5" height="60" rx="15" fill="#0F172A" fill-opacity="0.03"/>
+  <rect x="2" y="3" width="59" height="58" rx="14" fill="#0F172A" fill-opacity="0.035"/>
+  <rect x="2" y="3.5" width="58" height="56" rx="13.5" fill="#0F172A" fill-opacity="0.04"/>
+  <rect x="2" y="4" width="57" height="54" rx="13" fill="#0F172A" fill-opacity="0.045"/>
+  <rect x="2" y="4.5" width="56" height="52" rx="12.5" fill="#0F172A" fill-opacity="0.05"/>
+  <rect x="2" y="5" width="55" height="50" rx="12" fill="#0F172A" fill-opacity="0.055"/>
+  <!-- card -->
+  <rect x="3" y="3" width="54" height="48" rx="10" fill="#FFFFFF"/>
+  <rect x="3.5" y="3.5" width="53" height="47" rx="9.5" fill="none" stroke="#E2E8F0" stroke-width="1"/>
+</svg>

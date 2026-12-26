@@ -103,6 +103,11 @@ class SSwitch
     void OnLButtonUp(UINT nFlags, CPoint point);
 
     /**
+     * @brief Handles the timer used to defer a queued toggle to the next frame.
+     */
+    void OnTimer(char cTimerID);
+
+    /**
      * @brief Handles the key down event.
      * @param nChar The virtual-key code of the key.
      * @param nRepCnt The repeat count for the key.
@@ -114,6 +119,7 @@ class SSwitch
     SOUI_MSG_MAP_BEGIN()
         MSG_WM_PAINT_EX(OnPaint)      /**< Window paint message. */
         MSG_WM_LBUTTONUP(OnLButtonUp) /**< Left mouse button up message. */
+        MSG_WM_TIMER_EX(OnTimer)      /**< Deferred queued toggle timer. */
         MSG_WM_KEYDOWN(OnKeyDown)     /**< Key down message. */
     SOUI_MSG_MAP_END()
 
@@ -145,7 +151,14 @@ class SSwitch
     SOUI_ATTRS_END()
 
   private:
+    /**
+     * @brief Starts a toggle animation; while one is running, queues at most one
+     *        extra toggle to run right after it (mouse and keyboard share this).
+     */
+    void DoToggle();
+
     SAutoRefPtr<IValueAnimator> m_animator; /**< Animator for the switch. */
+    BOOL m_bPendingToggle;                  /**< 动画期间最多积压一次 toggle 事件。 */
 };
 
 SNSEND

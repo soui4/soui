@@ -2902,10 +2902,13 @@ void SWindow::DrawText(IRenderTarget *pRT, LPCTSTR pszBuf, int cchText, LPRECT p
 
 void SWindow::DrawFocus(IRenderTarget *pRT)
 {
-    CRect rcFocus;
-    GetTextRect(&rcFocus);
-    if (IsFocusable() && m_bDrawFocusRect)
-        DrawDefFocusRect(pRT, rcFocus);
+    if (!IsFocusable() || !m_bDrawFocusRect)
+        return;
+    // 焦点虚线贴在窗口客户区内沿，与文本/子控件之间的间距由 padding 提供；
+    // 不能按 GetTextRect 绘制，否则 padding 较大的控件（如分组标题按钮）
+    // 虚线与内容贴在一起甚至压住文字。
+    CRect rcFocus = GetClientRect();
+    DrawDefFocusRect(pRT, rcFocus);
 }
 
 void SWindow::DrawDefFocusRect(IRenderTarget *pRT, CRect rcFocus)

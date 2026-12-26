@@ -69,6 +69,19 @@ public:
     void SetBaseValue(float baseValue) { m_baseValue = baseValue; }
 
     /**
+     * @brief Get line chart reveal animation progress (0..1)
+     */
+    float GetAnimationProgress() const { return m_fAnimProgress; }
+
+    /**
+     * @brief Set line chart reveal animation progress
+     */
+    void SetAnimationProgress(float progress)
+    {
+        m_fAnimProgress = progress < 0.0f ? 0.0f : (progress > 1.0f ? 1.0f : progress);
+    }
+
+    /**
      * @brief Initialize animation data
      */
     virtual void InitializeAnimation() override;
@@ -93,6 +106,7 @@ public:
 private:
     std::vector<SLine*> m_lines;
     float m_baseValue;
+    float m_fAnimProgress;
     
     static const float DEFAULT_BASE_VALUE;
 };

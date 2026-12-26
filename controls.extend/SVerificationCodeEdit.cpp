@@ -106,6 +106,8 @@ void SVerificationCodeEdit::DrawCharBoxes(IRenderTarget *pRT)
     // 获取编辑框的矩形区域
     CRect rcClient;
     GetClientRect(&rcClient);
+    // padding 留给格子两边的呼吸空间，格子画在扣除 padding 后的内容区
+    rcClient.DeflateRect(GetStyle().GetPadding());
     
     // 获取文本内容
     SStringT strText=GetWindowText();

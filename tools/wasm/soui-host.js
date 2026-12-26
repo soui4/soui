@@ -80,7 +80,7 @@
      * 完全隐藏的元素拿不到 IME 上下文，候选窗也不会弹。 */
     'textarea.soui-ime{position:fixed;z-index:5;width:26px;height:22px;margin:0;padding:0;',
     'border:none;outline:none;background:transparent;color:transparent;caret-color:transparent;',
-    'font:14px/1.2 sans-serif;resize:none;overflow:hidden;opacity:.02;}',
+    'font:14px/1.2 sans-serif;resize:none;overflow:hidden;opacity:.02;pointer-events:none;}',
     '.soui-log{margin-top:10px;color:#ffb08a;min-height:1.4em;}'
   ].join('');
 
@@ -698,7 +698,8 @@
     }
 
     /* ---------------- Win32 常量（与 swinx/include 一致，JS 侧只能硬编码） --- */
-    var WM_MOUSEMOVE = 0x0200, WM_LBUTTONDOWN = 0x0201, WM_LBUTTONUP = 0x0202;
+    var WM_MOUSEMOVE = 0x0200, WM_LBUTTONDOWN = 0x0201, WM_LBUTTONUP = 0x0202,
+      WM_LBUTTONDBLCLK = 0x0203;
     var WM_RBUTTONDOWN = 0x0204, WM_RBUTTONUP = 0x0205;
     var WM_MBUTTONDOWN = 0x0207, WM_MBUTTONUP = 0x0208;
     var WM_MOUSEWHEEL = 0x020A, WHEEL_DELTA = 120;
@@ -883,6 +884,7 @@
 
       var downMsg = { 0: WM_LBUTTONDOWN, 1: WM_MBUTTONDOWN, 2: WM_RBUTTONDOWN };
       var upMsg = { 0: WM_LBUTTONUP, 1: WM_MBUTTONUP, 2: WM_RBUTTONUP };
+      var lastMouseDown = { time: -1, x: 0, y: 0 };
 
       /* ---------------- 触摸：单指滑动按滚轮语义 ----------------
        * 触摸没有滚轮，如果把 pointer 事件原样翻成鼠标拖拽，页面就完全滚不动
@@ -976,8 +978,31 @@
         }
         /* 桌面端保持原样：IME 组合输入需要代理框持焦点。 */
         focusProxy();
+        /* 每次按下只发普通 WM_*BUTTONDOWN。双击不在 JS 合成：DOM 层看不到
+         * swinx 的 capture / 目标窗口，弹层打开或关闭时第二下会落到另一个
+         * 窗口，按页面坐标合成会把"关闭弹层后的第二下"误判成双击。双击统一
+         * 由 swinx 在解析 capture / 目标窗口之后按 CS_DBLCLKS、双击时间与
+         * 4px 间距合成（见 swinx/src/platform/wasm/input.cpp）。 */
         var p = canvasPoint(e);
-        callFn(api.mouse, downMsg[e.button] || WM_LBUTTONDOWN, p[0], p[1], buttonMessages(e));
+        var msg = downMsg[e.button] || WM_LBUTTONDOWN;
+        if (msg === WM_LBUTTONDOWN) {
+          var now = (typeof performance !== 'undefined' && performance.now)
+            ? performance.now() : Date.now();
+          if (lastMouseDown.time >= 0 &&
+              now - lastMouseDown.time <= 400 &&
+              Math.abs(e.clientX - lastMouseDown.x) <= 4 &&
+              Math.abs(e.clientY - lastMouseDown.y) <= 4) {
+            msg = WM_LBUTTONDBLCLK;
+            lastMouseDown.time = -1;
+          } else {
+            lastMouseDown.time = now;
+          }
+          lastMouseDown.x = e.clientX;
+          lastMouseDown.y = e.clientY;
+        } else {
+          lastMouseDown.time = -1;
+        }
+        callFn(api.mouse, msg, p[0], p[1], buttonMessages(e));
       });
 
       /* pointerup 挂 window 不挂 canvas：鼠标移出画布后释放时 pointerup 落在光标

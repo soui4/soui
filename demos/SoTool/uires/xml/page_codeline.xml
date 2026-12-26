@@ -3,7 +3,7 @@
     <page title="扫描目录" name="page_dir">
       <include src="layout:page_folder"/>
     </page>
-    <page title="统计结果" name="page_result" layout="hbox">
+    <page title="统计结果" name="page_result" layout="hbox" padding="10">
       <listctrl size="0,-2" weight="1" name="lst_linecounter_report" itemHeight="25" class="cls_border">
         <headerstyle align="left" itemSwapEnable="1" fixWidth="0" sortHeader="1">
           <items>

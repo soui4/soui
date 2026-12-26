@@ -432,7 +432,20 @@ void SHexEdit::OnPaint(IRenderTarget *pRT)
     BeforePaint(pRT, painter);
 
     if (m_bRecalc)
-        CalculatePaintingDetails(pRT);
+    {
+        BOOL bV = HasScrollBar(TRUE);
+        BOOL bH = HasScrollBar(FALSE);
+        for (int i = 0; i < 3; ++i)
+        {
+            CalculatePaintingDetails(pRT);
+            BOOL bV2 = HasScrollBar(TRUE);
+            BOOL bH2 = HasScrollBar(FALSE);
+            if (bV2 == bV && bH2 == bH)
+                break;
+            bV = bV2;
+            bH = bH2;
+        }
+    }
 
     pRT->FillSolidRect(m_tPaintDetails.cPaintingRect, m_tAdrBkgCol);
 
@@ -512,10 +525,6 @@ void SHexEdit::CalculatePaintingDetails(IRenderTarget *pRT)
     // 滚动条浮在客户区右/下边缘上：可见时内容区必须让出其宽度/高度，
     // 否则文字会画到滚动条底下 —— 轨道皮肤位图本身是全透明的（sys_scrollbar
     // 的 SB_PAGEUP 部分无像素），文字就会从滚动条里透出来。
-    if (HasScrollBar(TRUE))
-        m_tPaintDetails.cPaintingRect.right -= GetSbWidth();
-    if (HasScrollBar(FALSE))
-        m_tPaintDetails.cPaintingRect.bottom -= GetSbWidth();
     // 15px 常量随缩放同步放大，与 MeasureText 返回的物理字宽同口径
     m_tPaintDetails.nAdrSpace = MulDiv(ADR_DATA_SPACE, GetScale(), 100);
     m_tPaintDetails.nAsciiSpace = MulDiv(DATA_ASCII_SPACE, GetScale(), 100);
@@ -836,9 +845,16 @@ void SHexEdit::PaintHexData(IRenderTarget *pRT)
         {
             pSelectionBufPtrEnd = pBufPtr;
         }
-        // first draw all normal
+        // first draw all normal, one glyph per fixed cell to match the header grid
         pRT->SetTextColor(m_tHexTxtCol);
-        pRT->DrawText(pBuf, -1, (LPRECT)cHexRect, DT_LEFT | DT_TOP | DT_SINGLELINE | DT_NOPREFIX);
+        for (int i = 0; pBuf[i] != _T('\0'); ++i)
+        {
+            if (pBuf[i] == _T(' '))
+                continue;
+            CRect rcChar(cHexRect);
+            rcChar.left = cHexRect.left + i * (int)m_tPaintDetails.nCharacterWidth;
+            pRT->DrawText(&pBuf[i], 1, (LPRECT)rcChar, DT_LEFT | DT_TOP | DT_SINGLELINE | DT_NOPREFIX);
+        }
 
         // selection
         if (pSelectionBufPtrBegin != NULL)
@@ -850,11 +866,18 @@ void SHexEdit::PaintHexData(IRenderTarget *pRT)
             cRect.right -= (pBuf - 1 + m_tPaintDetails.nBytesPerRow * 3 - pSelectionBufPtrEnd) * m_tPaintDetails.nCharacterWidth;
             CRect cSelectionRect(cRect);
             cSelectionRect.InflateRect(0, -1, +1, +1);
-            *pSelectionBufPtrEnd = '\0'; // set "end-mark"
             pRT->FillSolidRect(cSelectionRect, !m_bCaretAscii ? m_tSelectedFousBkgCol : m_tSelectedNoFocusBkgCol);
             pRT->SetTextColor(!m_bCaretAscii ? m_tSelectedFousTxtCol : m_tSelectedNoFocusTxtCol);
-            pRT->DrawText(pSelectionBufPtrBegin, -1, (LPRECT)cRect, DT_LEFT | DT_TOP | DT_SINGLELINE | DT_NOPREFIX);
-            *pSelectionBufPtrEnd = ' '; // restore the buffer
+            int nBeginChar = (int)(pSelectionBufPtrBegin - pBuf);
+            int nEndChar = (int)(pSelectionBufPtrEnd - pBuf);
+            for (int i = nBeginChar; i < nEndChar; ++i)
+            {
+                if (pBuf[i] == _T(' '))
+                    continue;
+                CRect rcChar(cHexRect);
+                rcChar.left = cHexRect.left + i * (int)m_tPaintDetails.nCharacterWidth;
+                pRT->DrawText(&pBuf[i], 1, (LPRECT)rcChar, DT_LEFT | DT_TOP | DT_SINGLELINE | DT_NOPREFIX);
+            }
         }
         cHexRect.OffsetRect(0, m_tPaintDetails.nLineHeight);
     }
@@ -962,8 +985,14 @@ void SHexEdit::PaintAsciiData(IRenderTarget *pRT)
         }
 
         pRT->SetTextColor(m_tAsciiTxtCol);
-        SStringT outText = S_CA2T(pBuf);
-        pRT->DrawText(outText, -1, (LPRECT)cAsciiRect, DT_LEFT | DT_TOP | DT_SINGLELINE | DT_NOPREFIX);
+        int nChars = (int)(pBufPtr - pBuf);
+        for (int i = 0; i < nChars; ++i)
+        {
+            TCHAR ch = (TCHAR)(unsigned char)pBuf[i];
+            CRect rcChar(cAsciiRect);
+            rcChar.left = cAsciiRect.left + i * (int)m_tPaintDetails.nCharacterWidth;
+            pRT->DrawText(&ch, 1, (LPRECT)rcChar, DT_LEFT | DT_TOP | DT_SINGLELINE | DT_NOPREFIX);
+        }
 
         // highlighted section now
 
@@ -977,12 +1006,17 @@ void SHexEdit::PaintAsciiData(IRenderTarget *pRT)
             cRect.right -= (pBuf + m_tPaintDetails.nBytesPerRow - pSelectionBufPtrEnd) * m_tPaintDetails.nCharacterWidth;
             CRect cSelectionRect(cRect);
             cSelectionRect.InflateRect(0, -1, +1, +1);
-            *pSelectionBufPtrEnd = '\0'; // set "end-mark"
             pRT->FillSolidRect(cSelectionRect, m_bCaretAscii ? m_tSelectedFousBkgCol : m_tSelectedNoFocusBkgCol);
             pRT->SetTextColor(m_bCaretAscii ? m_tSelectedFousTxtCol : m_tSelectedNoFocusTxtCol);
-            SStringT outText = S_CA2T(pSelectionBufPtrBegin);
-            pRT->DrawText(outText, -1, (LPRECT)cRect, DT_LEFT | DT_TOP | DT_SINGLELINE | DT_NOPREFIX);
-            *pSelectionBufPtrEnd = ' '; // restore the buffer
+            int nBeginChar = (int)(pSelectionBufPtrBegin - pBuf);
+            int nEndChar = (int)(pSelectionBufPtrEnd - pBuf);
+            for (int i = nBeginChar; i < nEndChar; ++i)
+            {
+                TCHAR ch = (TCHAR)(unsigned char)pBuf[i];
+                CRect rcChar(cAsciiRect);
+                rcChar.left = cAsciiRect.left + i * (int)m_tPaintDetails.nCharacterWidth;
+                pRT->DrawText(&ch, 1, (LPRECT)rcChar, DT_LEFT | DT_TOP | DT_SINGLELINE | DT_NOPREFIX);
+            }
         }
 
         cAsciiRect.OffsetRect(0, m_tPaintDetails.nLineHeight);
@@ -1334,9 +1368,8 @@ void SHexEdit::GetAddressFromPoint(const CPoint &cPt, UINT &nAddress, bool &bHig
     bool bAscii = false;
     CPoint cPoint(cPt);
     cPoint.x += m_nScrollPostionX;
-    cPoint.x += (m_tPaintDetails.nCharacterWidth >> 1);
     cPoint.y -= m_tPaintDetails.cPaintingRect.top + (m_bShowColNumber ? m_tPaintDetails.nLineHeight : 0);
-    cPoint.x -= m_tPaintDetails.cPaintingRect.left + CONTROL_BORDER_SPACEH + 3; // 3 determined experimentally :-(
+    cPoint.x -= m_tPaintDetails.cPaintingRect.left;
 
     if (cPoint.y < 0)
     {
@@ -1372,15 +1405,45 @@ void SHexEdit::GetAddressFromPoint(const CPoint &cPt, UINT &nAddress, bool &bHig
     }
 
     UINT nRow = cPoint.y / m_tPaintDetails.nLineHeight;
-    UINT nCharColumn = cPoint.x / m_tPaintDetails.nCharacterWidth;
     UINT nColumn;
 
     if (bAscii)
+    {
+        UINT nCharColumn = cPoint.x / m_tPaintDetails.nCharacterWidth;
         nColumn = nCharColumn;
+        bHighBits = (nCharColumn % 3 == 0);
+    }
     else
-        nColumn = nCharColumn / 3;
-
-    bHighBits = nCharColumn % 3 == 0;
+    {
+        int nCharW = (int)m_tPaintDetails.nCharacterWidth;
+        if (nCharW <= 0)
+            nCharW = 1;
+        int nByteCell = nCharW * 3;
+        UINT nByte = (UINT)(cPoint.x / nByteCell);
+        int nOff = (int)(cPoint.x % nByteCell);
+        if (nOff < nCharW)
+        {
+            nColumn = nByte;
+            bHighBits = true;
+        }
+        else if (nOff < nCharW * 7 / 4)
+        {
+            nColumn = nByte;
+            bHighBits = false;
+        }
+        else if (nByte + 1 < m_tPaintDetails.nBytesPerRow)
+        {
+            // The whole gap between two byte cells (including the blank tail of
+            // the low-nibble cell) jumps to the next byte's high nibble.
+            nColumn = nByte + 1;
+            bHighBits = true;
+        }
+        else
+        {
+            nColumn = nByte;
+            bHighBits = false;
+        }
+    }
     nAddress = nColumn + (nRow + m_nScrollPostionY) * m_tPaintDetails.nBytesPerRow;
 
     if (nAddress >= GetDataSize())
@@ -1881,6 +1944,15 @@ bool SHexEdit::OnEditInput(WORD nInput)
     }
     else
         return false;
+
+    if (m_bCaretAtLineEnd)
+    {
+        // Caret sits after the current byte; typing here edits the next byte
+        // address (and at the end of data appends a new byte).
+        m_nCurrentAddress++;
+        m_bCaretAtLineEnd = false;
+        m_bHighBits = true;
+    }
 
     UINT replaceLen = 0;
     if (m_nCurrentAddress >= GetDataSize() || (!m_overwriteMode && (m_bCaretAscii || m_bHighBits)))

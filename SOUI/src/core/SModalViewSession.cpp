@@ -45,14 +45,16 @@ SModalRoot::~SModalRoot()
 
 BOOL SModalRoot::OnEventCmd(IEvtArgs *e)
 {
-    if (m_bQuitOnClick)
+    // 只处理点在遮罩本身上的命令；子控件（提交/取消等）的命令冒泡到这里时
+    // Sender 仍是子控件，不能把整层模态框当成背景点击关掉。
+    if (m_bQuitOnClick && e && e->Sender() == (IObject *)this)
     {
-        // If the modal view is clicked, quit the modal session.
         SRootWindow *pRoot = sobj_cast<SRootWindow>(GetRoot());
         if (pRoot && pRoot->GetHostWnd())
             pRoot->GetHostWnd()->EndModalViewSession(m_sessionID, IDCANCEL);
+        return TRUE;
     }
-    return TRUE;
+    return FALSE;
 }
 void SModalRoot::OnFinish()
 {

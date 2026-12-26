@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  dropbtn.svg - combobox 下拉按钮（本地纠偏版，替代系统 sys_dropbtn.png）
+  3 帧横排，每帧 16x17（总尺寸 48x17），三态图标在各自帧内严格居中对齐，
+  修正系统图 hover 帧比 normal 偏左 1px 的问题。
+  帧序：0=normal  1=hover  2=pressed
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="17" viewBox="0 0 48 17">
+  <!-- frame 0: normal -->
+  <g transform="translate(0,0)">
+    <rect x="1.5" y="1.5" width="13" height="14" rx="2.5" fill="#FFFFFF" stroke="#999999" stroke-width="1.4"/>
+    <path d="M4.5 6.4 L8 10.4 L11.5 6.4" fill="none" stroke="#0A5FA6" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <!-- frame 1: hover -->
+  <g transform="translate(16,0)">
+    <rect x="1.5" y="1.5" width="13" height="14" rx="2.5" fill="#F5FAFF" stroke="#1890FF" stroke-width="1.4"/>
+    <path d="M4.5 6.4 L8 10.4 L11.5 6.4" fill="none" stroke="#1890FF" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <!-- frame 2: pressed -->
+  <g transform="translate(32,0)">
+    <rect x="1.5" y="1.5" width="13" height="14" rx="2.5" fill="#EAF4FF" stroke="#1677D9" stroke-width="1.4"/>
+    <path d="M4.5 6.4 L8 10.4 L11.5 6.4" fill="none" stroke="#1677D9" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

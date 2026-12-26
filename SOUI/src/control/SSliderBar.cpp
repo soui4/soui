@@ -17,7 +17,7 @@ SSliderBar::SSliderBar()
     , m_bDrawValue(TRUE)
     , m_bDragTip(FALSE)
     , m_crSep(RGBA(0, 0, 0, 255))
-    , m_byThumbAlphaAni(0xFF)
+    , m_byThumbAlphaAni(0)
     , m_bEnableAnimate(TRUE)
 {
     m_evtSet.addEvent(EVENTID(EventSliderPos));
@@ -134,9 +134,28 @@ CRect SSliderBar::GetPartRect(const CRect &rcClient, UINT uSBCode) const
 
 void SSliderBar::DrawRail(IRenderTarget *pRT, const CRect &rcClient)
 {
-    if (!m_bDrawRail)
+    if (!m_bDrawRail || !m_pSkinBg)
         return;
-    __baseCls::DrawRail(pRT, rcClient);
+    // 轨道背景铺满整个控件长度（而不是只画在滑块中心可移动的区间）：
+    // 否则滑块拖到最大值时，圆形滑块会有一半突出在轨道端点之外。
+    CRect rcRail = rcClient;
+    SIZE szRail = m_pSkinBg->GetSkinSize();
+    SIZE szThumb = { 0, 0 };
+    if (m_pSkinThumb)
+        szThumb = m_pSkinThumb->GetSkinSize();
+    if (IsVertical())
+    {
+        int nSliderSize = smax(szThumb.cx, szRail.cx);
+        rcRail.DeflateRect((rcClient.Width() - nSliderSize) / 2, 0);
+        rcRail.DeflateRect((nSliderSize - szRail.cx) / 2, 0);
+    }
+    else
+    {
+        int nSliderSize = smax(szThumb.cy, szRail.cy);
+        rcRail.DeflateRect(0, (rcClient.Height() - nSliderSize) / 2);
+        rcRail.DeflateRect(0, (nSliderSize - szRail.cy) / 2);
+    }
+    m_pSkinBg->DrawByState(pRT, rcRail, WndState_Normal);
 }
 
 void SSliderBar::DrawPos(IRenderTarget *pRT, const CRect &rcClient)
@@ -184,25 +203,24 @@ void SSliderBar::DrawOthers(IRenderTarget *pRT, const CRect &rcClient)
     else if ((dwState & WndState_PushDown) && m_uHtPrev != SC_THUMB)
         dwState &= ~WndState_PushDown;
 
-    if (m_byThumbAlphaAni == 0xFF)
-    { // Not in animation
+    if ((dwState & WndState_Disable) || (dwState & WndState_PushDown))
+    {
         m_pSkinThumb->DrawByState(pRT, rcThumb, dwState);
     }
+    else if (m_byThumbAlphaAni >= 255)
+    {
+        m_pSkinThumb->DrawByState(pRT, rcThumb, WndState_Hover);
+    }
+    else if (m_byThumbAlphaAni == 0)
+    {
+        m_pSkinThumb->DrawByState(pRT, rcThumb, WndState_Normal);
+    }
     else
-    { // In animation
-        BYTE byAlpha = m_byThumbAlphaAni;
-        if (GetState() & WndState_Hover)
-        {
-            // enter hover
-            m_pSkinThumb->DrawByIndex2(pRT, rcThumb, 0, 255 - byAlpha);
-            m_pSkinThumb->DrawByIndex2(pRT, rcThumb, 1, byAlpha);
-        }
-        else
-        {
-            // leave hover
-            m_pSkinThumb->DrawByIndex2(pRT, rcThumb, 1, 255 - byAlpha);
-            m_pSkinThumb->DrawByIndex2(pRT, rcThumb, 0, byAlpha);
-        }
+    {
+        // hover 过渡：normal 帧作底，hover 帧按当前 alpha 叠上去；
+        // 进入/离开双向都从当前 alpha 接着补间，快速切入切出不会跳回。
+        m_pSkinThumb->DrawByIndex(pRT, rcThumb, 0);
+        m_pSkinThumb->DrawByIndex2(pRT, rcThumb, 1, m_byThumbAlphaAni);
     }
 }
 
@@ -316,15 +334,10 @@ void SSliderBar::OnMouseHover(UINT uHitTest, CPoint point)
     if (m_bDrag)
         return;
     m_uHtPrev = HitTest(point);
-    // Hover state changed, start animation
-    if (m_byThumbAlphaAni == 255)
-    {
-        m_thumbAni->setRange(50, 255);
-    }
-    else
-    {
-        m_thumbAni->setRange(m_byThumbAlphaAni, 255);
-    }
+    if (m_byThumbAlphaAni >= 255)
+        return;
+    // 从当前 hover alpha 接着补间到完全不透明，快速切回时不会闪断
+    m_thumbAni->setRange(m_byThumbAlphaAni, 255);
     m_thumbAni->start(GetContainer());
 }
 
@@ -333,16 +346,11 @@ void SSliderBar::OnMouseLeave()
     __baseCls::OnMouseLeave();
     if (m_bDrag)
         return;
-    // Hover state changed, start animation
     m_uHtPrev = SC_NULL;
-    if (m_byThumbAlphaAni == 255)
-    {
-        m_thumbAni->setRange(50, 255);
-    }
-    else
-    {
-        m_thumbAni->setRange(m_byThumbAlphaAni, 255);
-    }
+    if (m_byThumbAlphaAni == 0)
+        return;
+    // 从当前 alpha 补间回 0（normal 帧），而不是重置回固定值跳变
+    m_thumbAni->setRange(m_byThumbAlphaAni, 0);
     m_thumbAni->start(GetContainer());
 }
 

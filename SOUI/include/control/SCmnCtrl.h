@@ -1520,6 +1520,10 @@ class SOUI_EXP SToggle : public SCheckBox {
      */
     void OnPaint(IRenderTarget *pRT);
 
+    SOUI_ATTRS_BEGIN()
+        ATTR_CUSTOM(L"toggled", OnAttrCheck) /**< Alias of checked, kept for XML that uses toggled. */
+    SOUI_ATTRS_END()
+
     SOUI_MSG_MAP_BEGIN()
         MSG_WM_PAINT_EX(OnPaint)
     SOUI_MSG_MAP_END()

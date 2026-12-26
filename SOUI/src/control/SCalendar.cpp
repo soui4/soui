@@ -632,11 +632,6 @@ void SCalendar::DrawDay(IRenderTarget *pRT, CRect &rcDay, int nItem)
     {
         pRT->SetTextColor(m_crOtherDayText);
     }
-    else if (m_Today.wDay == dayInfo.iDay && m_Today.wYear == m_iYear && m_Today.wMonth == m_iMonth)
-    {
-        // The today box uses textcolor
-        pRT->DrawRoundRect(rcDay, ptRound);
-    }
     DWORD dwState = 0;
     if (m_nSelItem == nItem)
     {

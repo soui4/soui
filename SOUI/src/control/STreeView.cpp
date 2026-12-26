@@ -1148,6 +1148,7 @@ void STreeView::UpdateVisibleItems2(BOOL bFastReuse)
                 ii.pItem = SItemPanel::Create(this, SXmlNode(), this);
                 ii.pItem->GetEventSet()->subscribeEvent(EventItemPanelClick::EventID, Subscriber(&STreeView::OnItemClick, this));
                 ii.pItem->GetEventSet()->subscribeEvent(EventItemPanelClickUp::EventID, Subscriber(&STreeView::OnItemClickUp, this));
+                ii.pItem->GetEventSet()->subscribeEvent(EventItemPanelDbclick::EventID, Subscriber(&STreeView::OnItemDblClick, this));
             }
             else
             {

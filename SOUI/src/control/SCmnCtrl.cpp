@@ -1157,7 +1157,28 @@ void SProgress::DrawOthers(IRenderTarget *pRT, const CRect &rcClient)
     {
         SStringT strPercent;
         strPercent.Format(_T("%d%%"), (int)((m_nValue - m_nMinValue) * 100 / (m_nMaxValue - m_nMinValue)));
-        pRT->DrawText(strPercent, strPercent.GetLength(), GetWindowRect(), DT_SINGLELINE | DT_CENTER | DT_VCENTER);
+        CRect rcText = GetWindowRect();
+        CRect rcValue = GetPartRect(rcClient, PC_SELECT);
+        if (rcValue.right > rcValue.left)
+        {
+            // The part of the percent text over the filled area is drawn in
+            // white so it stays readable on the accent-colored bar; the rest
+            // keeps the control's normal text color.
+            COLORREF crText = pRT->GetTextColor();
+            pRT->PushClipRect(&rcValue, RGN_AND);
+            pRT->SetTextColor(RGBA(0xFF, 0xFF, 0xFF, 0xFF));
+            pRT->DrawText(strPercent, strPercent.GetLength(), rcText, DT_SINGLELINE | DT_CENTER | DT_VCENTER);
+            pRT->PopClip();
+            pRT->PushClipRect(&rcValue, RGN_DIFF);
+            pRT->SetTextColor(crText);
+            pRT->DrawText(strPercent, strPercent.GetLength(), rcText, DT_SINGLELINE | DT_CENTER | DT_VCENTER);
+            pRT->PopClip();
+            pRT->SetTextColor(crText);
+        }
+        else
+        {
+            pRT->DrawText(strPercent, strPercent.GetLength(), rcText, DT_SINGLELINE | DT_CENTER | DT_VCENTER);
+        }
     }
 }
 

@@ -307,7 +307,7 @@ BOOL  SGridCell::Draw(IRenderTarget* pRT, int nRow, int nCol, RECT rect, BOOL bE
         }
 
         CRect rcText = rcContent;
-        rcText.DeflateRect(2, 1); // Extra padding for border
+        rcText.DeflateRect(6, 2); // 单元格内边距，避免文字紧贴网格线
 
         COLORREF crOldText = pRT->SetTextColor(crText);
         pRT->DrawText(strText, strText.GetLength(), &rcText, GetFormat());
@@ -674,9 +674,9 @@ BOOL  SGridCheckBoxCell::Draw(IRenderTarget* pRT, int nRow, int nCol, RECT rect,
         pRT->FillSolidRect(&rect, crBk);
     }
 
-    // Calculate checkbox position (centered)
+    // Calculate checkbox position (centered vertically with cell padding)
     CRect rcCheck;
-    rcCheck.left = rect.left + 4;
+    rcCheck.left = rect.left + 6;
     rcCheck.top = rect.top + (rect.bottom - rect.top - m_nCheckBoxSize) / 2;
     rcCheck.right = rcCheck.left + m_nCheckBoxSize;
     rcCheck.bottom = rcCheck.top + m_nCheckBoxSize;
@@ -716,6 +716,7 @@ BOOL  SGridCheckBoxCell::Draw(IRenderTarget* pRT, int nRow, int nCol, RECT rect,
     {
         CRect rcText = rect;
         rcText.left = rcCheck.right + 4;
+        rcText.right -= 6;
 
         if (rcText.left < rcText.right)
         {
@@ -768,7 +769,8 @@ BOOL  SGridOptionCell::Draw(IRenderTarget* pRT, int nRow, int nCol, RECT rect, B
     if (!strText.IsEmpty())
     {
         CRect rcText = rect;
-        rcText.left = rect.left + 4;
+        rcText.left = rect.left + 6;
+        rcText.right = rect.right - 20;
 
         if (rcText.left < rcText.right)
         {

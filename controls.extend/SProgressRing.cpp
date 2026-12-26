@@ -24,7 +24,7 @@ void SProgressRing::OnPaint(IRenderTarget *pRT)
     if (nAdj > 0)
         rcClient.DeflateRect(nAdj, 0);
     else
-        rcClient.DeflateRect(0, nAdj);
+        rcClient.DeflateRect(0, -nAdj);
     int radius = rcClient.Width() / 2;
 
     SASSERT(m_fArcRate > 0.f && m_fArcRate < 1.0f);
