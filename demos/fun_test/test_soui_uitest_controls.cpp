@@ -328,3 +328,62 @@ TEST_F(SouiTestFixture, progress_value_clamped_to_range)
     EXPECT_EQ(nMax, 40);
     EXPECT_EQ(pg->GetValue(), 20);
 }
+
+// edit lite：输入法经 WM_IME_REQUEST / IMR_QUERYCHARPOSITION 向焦点窗口查询光标
+// 位置以实现候选窗跟随。验证成功填充 IMECHARPOSITION、位置随插入符与 dwCharPos
+// 变化、以及 dwSize 不足时不写调用方缓冲区。
+TEST_F(SouiTestFixture, edit_lite_ime_query_char_position)
+{
+#if !defined(SOUI_EDIT_LITE) || !defined(IMR_QUERYCHARPOSITION)
+    SUCCEED() << "edit lite IME char position query is not enabled in this build";
+#else
+    SWindow *root = loadUi(
+        L"<window layout='vbox' width='200' height='120'>"
+        L"<edit name='ed' multiLines='1' width='150' height='80'/>"
+        L"</window>");
+    SEdit *ed = SouiTest::findByName<SEdit>(root, L"ed");
+    ASSERT_TRUE(ed != NULL);
+
+    ed->SetWindowText(_T("abc\ndef"));
+    ed->SetFocus();
+    ed->SetSel(7, 7, TRUE); // 第二行末尾
+
+    IMECHARPOSITION pos;
+    memset(&pos, 0, sizeof(pos));
+    pos.dwSize = sizeof(pos);
+    LRESULT lr = ed->SSendMessage(WM_IME_REQUEST, IMR_QUERYCHARPOSITION, (LPARAM)&pos);
+    EXPECT_TRUE(lr != 0);
+    EXPECT_TRUE(pos.cLineHeight > 0);
+    EXPECT_EQ(pos.rcDocument.left, 0);
+    EXPECT_EQ(pos.rcDocument.top, 0);
+    EXPECT_EQ(pos.rcDocument.right, 0);
+    EXPECT_EQ(pos.rcDocument.bottom, 0);
+
+    // 光标移到第一行起点：y 应高于第二行末尾。
+    ed->SetSel(0, 0, TRUE);
+    IMECHARPOSITION posHead;
+    memset(&posHead, 0, sizeof(posHead));
+    posHead.dwSize = sizeof(posHead);
+    EXPECT_TRUE(ed->SSendMessage(WM_IME_REQUEST, IMR_QUERYCHARPOSITION, (LPARAM)&posHead) != 0);
+    EXPECT_TRUE(posHead.pt.y < pos.pt.y);
+    EXPECT_EQ(posHead.cLineHeight, pos.cLineHeight);
+
+    // dwCharPos 从当前插入符向后偏移两个字符：同一行内 x 前进、y 不变。
+    IMECHARPOSITION posOffset;
+    memset(&posOffset, 0, sizeof(posOffset));
+    posOffset.dwSize = sizeof(posOffset);
+    posOffset.dwCharPos = 2;
+    EXPECT_TRUE(ed->SSendMessage(WM_IME_REQUEST, IMR_QUERYCHARPOSITION, (LPARAM)&posOffset) != 0);
+    EXPECT_TRUE(posOffset.pt.x > posHead.pt.x);
+    EXPECT_EQ(posOffset.pt.y, posHead.pt.y);
+
+    // dwSize 太小时拒绝查询，不触碰调用方结构。
+    IMECHARPOSITION posSmall;
+    memset(&posSmall, 0, sizeof(posSmall));
+    posSmall.dwSize = sizeof(posSmall.dwSize);
+    EXPECT_TRUE(ed->SSendMessage(WM_IME_REQUEST, IMR_QUERYCHARPOSITION, (LPARAM)&posSmall) == 0);
+    EXPECT_EQ(posSmall.pt.x, 0);
+    EXPECT_EQ(posSmall.pt.y, 0);
+    EXPECT_EQ(posSmall.cLineHeight, 0U);
+#endif
+}

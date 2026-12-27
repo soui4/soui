@@ -6,6 +6,8 @@
 
 #if defined(SOUI_EDIT_LITE)
 
+#include <imm.h>
+
 SNSBEGIN
 
 // In-process clipboard buffer (no OS clipboard on bare-metal targets).
@@ -1183,14 +1185,21 @@ void SEdit::UpdateScrollBar()
     m_nScrollX = m_siHoz.nPos;
 }
 
-void SEdit::UpdateCaretPos()
+BOOL SEdit::GetCaretPoint(int nChar, POINT *pPt, RECT *pRect, int *pLineHeight)
 {
-    if (!IsFocused() || m_fDisableCaret)
-        return;
+    if (!pPt)
+        return FALSE;
+    EnsureLayout();
     if (m_arrLineStart.GetCount() == 0)
-        return;
+        return FALSE;
 
-    int nLine = LineFromChar(m_nCaret);
+    int nLen = m_strEditText.GetLength();
+    if (nChar < 0)
+        nChar = 0;
+    if (nChar > nLen)
+        nChar = nLen;
+
+    int nLine = LineFromChar(nChar);
 
     CRect rcClient;
     GetClientRect(&rcClient);
@@ -1198,7 +1207,7 @@ void SEdit::UpdateCaretPos()
     CRect rcInner = rcClient;
     rcInner.DeflateRect(rcPad.left, rcPad.top, rcPad.right, rcPad.bottom);
 
-    int nOffset = m_nCaret - m_arrLineStart[nLine];
+    int nOffset = nChar - m_arrLineStart[nLine];
     int nInnerW = rcInner.Width();
     if (nInnerW < 1)
         nInnerW = 1;
@@ -1213,13 +1222,79 @@ void SEdit::UpdateCaretPos()
         ReleaseRenderTarget(pRT);
     }
 
-    int x = rcInner.left + nCx;
-    int y;
+    pPt->x = rcInner.left + nCx;
     if (!m_fMultiLine && m_fSingleLineVCenter)
-        y = rcInner.top + (rcInner.Height() - m_nLineHeight) / 2;
+        pPt->y = rcInner.top + (rcInner.Height() - m_nLineHeight) / 2;
     else
-        y = rcInner.top + nLine * m_nLineHeight - m_nScrollY;
-    SetCaretPos(x, y);
+        pPt->y = rcInner.top + nLine * m_nLineHeight - m_nScrollY;
+    if (pRect)
+    {
+        pRect->left = rcInner.left;
+        pRect->top = rcInner.top;
+        pRect->right = rcInner.right;
+        pRect->bottom = rcInner.bottom;
+    }
+    if (pLineHeight)
+        *pLineHeight = m_nLineHeight;
+    return TRUE;
+}
+
+void SEdit::UpdateImeWindowPos()
+{
+#if defined(_WIN32)
+    if (!IsFocused() || m_fDisableCaret || m_fReadOnly || m_fPassword || m_fNumber)
+        return;
+    if (!GetContainer())
+        return;
+    HWND hHost = GetContainer()->GetHostHwnd();
+    if (!hHost)
+        return;
+
+    POINT pt = { 0, 0 };
+    RECT rcArea = { 0, 0, 0, 0 };
+    int nLineHeight = 0;
+    if (!GetCaretPoint(m_nCaret, &pt, &rcArea, &nLineHeight))
+        return;
+
+    HIMC hIMC = ImmGetContext(hHost);
+    if (!hIMC)
+        return;
+
+    // IME places the candidate/composition window below the caret line, so
+    // report the bottom edge of the caret in host client coordinates (the same
+    // convention used by RichEdit's Level-3 IME glue and swinx's XIM spot).
+    pt.y += (nLineHeight > 0) ? nLineHeight : 16;
+
+    COMPOSITIONFORM cf;
+    memset(&cf, 0, sizeof(cf));
+    cf.dwStyle = CFS_RECT;
+    cf.ptCurrentPos = pt;
+    cf.rcArea = rcArea;
+    ImmSetCompositionWindow(hIMC, &cf);
+
+    CANDIDATEFORM cand;
+    memset(&cand, 0, sizeof(cand));
+    cand.dwIndex = 0;
+    cand.dwStyle = CFS_CANDIDATEPOS;
+    cand.ptCurrentPos = pt;
+    cand.rcArea = rcArea;
+    ImmSetCandidateWindow(hIMC, &cand);
+
+    ImmReleaseContext(hHost, hIMC);
+#endif // _WIN32
+}
+
+void SEdit::UpdateCaretPos()
+{
+    if (!IsFocused() || m_fDisableCaret)
+        return;
+
+    POINT pt = { 0, 0 };
+    if (!GetCaretPoint(m_nCaret, &pt, NULL, NULL))
+        return;
+
+    SetCaretPos(pt.x, pt.y);
+    UpdateImeWindowPos();
 }
 
 static int CharWidth(IRenderTarget *pRT, LPCTSTR psz, int cch)
@@ -2308,6 +2383,54 @@ LRESULT SEdit::OnImeChar(UINT uMsg, WPARAM wParam, LPARAM lParam)
     if (m_fReadOnly)
         return 0;
     InsertChar((TCHAR)wParam);
+    return 0;
+}
+
+LRESULT SEdit::OnImeRequest(UINT uMsg, WPARAM wParam, LPARAM lParam)
+{
+#ifdef IMR_QUERYCHARPOSITION
+    if (wParam == IMR_QUERYCHARPOSITION && lParam && IsFocused())
+    {
+        IMECHARPOSITION *pImePos = (IMECHARPOSITION *)lParam;
+        if (pImePos->dwSize >= sizeof(IMECHARPOSITION))
+        {
+            int nLen = m_strEditText.GetLength();
+            int nChar = m_nCaret;
+            DWORD dwOffset = pImePos->dwCharPos;
+            if (dwOffset <= (DWORD)(nLen - nChar))
+                nChar += (int)dwOffset;
+            else
+                nChar = nLen;
+
+            POINT pt = { 0, 0 };
+            int nLineHeight = 0;
+            if (GetCaretPoint(nChar, &pt, NULL, &nLineHeight))
+            {
+                HWND hHost = GetContainer() ? GetContainer()->GetHostHwnd() : NULL;
+                if (hHost)
+                    ::ClientToScreen(hHost, &pt);
+                pImePos->pt = pt;
+                pImePos->cLineHeight = (UINT)((nLineHeight > 0) ? nLineHeight : 16);
+                // Do not clip the candidate window to this edit's bounds.
+                pImePos->rcDocument.left = 0;
+                pImePos->rcDocument.top = 0;
+                pImePos->rcDocument.right = 0;
+                pImePos->rcDocument.bottom = 0;
+                return TRUE;
+            }
+        }
+    }
+#endif // IMR_QUERYCHARPOSITION
+    SetMsgHandled(FALSE);
+    return 0;
+}
+
+LRESULT SEdit::OnImeStartComposition(UINT uMsg, WPARAM wParam, LPARAM lParam)
+{
+    // Report the caret position before the default IME handler creates the
+    // composition window, then let DefWindowProc run its normal IME flow.
+    UpdateImeWindowPos();
+    SetMsgHandled(FALSE);
     return 0;
 }
 

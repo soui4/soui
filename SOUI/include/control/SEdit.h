@@ -156,6 +156,8 @@ class SOUI_EXP SEdit
     void OnKeyDown(UINT nChar, UINT nRepCnt, UINT nFlags);
     void OnChar(UINT nChar, UINT nRepCnt, UINT nFlags);
     LRESULT OnImeChar(UINT uMsg, WPARAM wParam, LPARAM lParam);
+    LRESULT OnImeRequest(UINT uMsg, WPARAM wParam, LPARAM lParam);
+    LRESULT OnImeStartComposition(UINT uMsg, WPARAM wParam, LPARAM lParam);
     LRESULT OnGetSel(UINT uMsg, WPARAM wParam, LPARAM lParam);
     LRESULT OnSetSel(UINT uMsg, WPARAM wParam, LPARAM lParam);
     LRESULT OnReplaceSel(UINT uMsg, WPARAM wParam, LPARAM lParam);
@@ -269,6 +271,8 @@ class SOUI_EXP SEdit
         MSG_WM_KEYDOWN(OnKeyDown)
         MSG_WM_CHAR(OnChar)
         MESSAGE_HANDLER_EX(WM_IME_CHAR, OnImeChar)
+        MESSAGE_HANDLER_EX(WM_IME_REQUEST, OnImeRequest)
+        MESSAGE_HANDLER_EX(WM_IME_STARTCOMPOSITION, OnImeStartComposition)
         MESSAGE_HANDLER_EX(EM_GETSEL, OnGetSel)
         MESSAGE_HANDLER_EX(EM_SETSEL, OnSetSel)
         MESSAGE_HANDLER_EX(EM_REPLACESEL, OnReplaceSel)
@@ -391,6 +395,17 @@ class SOUI_EXP SEdit
     void UpdateScrollBar();
     void OnEditAttrChanged();
     void UpdateCaretPos();
+    /**
+     * @brief Compute the position of a character boundary in host client coordinates.
+     * @param nChar Character index in m_strEditText (clamped to the text range).
+     * @param[out] pPt Position of the caret at nChar, in host client coordinates.
+     * @param[out] pRect Inner client rectangle in host client coordinates (optional).
+     * @param[out] pLineHeight Line height in pixels (optional).
+     * @return TRUE if the layout is available and the position was computed.
+     */
+    BOOL GetCaretPoint(int nChar, POINT *pPt, RECT *pRect, int *pLineHeight);
+    /** @brief Publish the caret position to the IME composition/candidate window. */
+    void UpdateImeWindowPos();
     int LineFromChar(int nChar) const;
     void InsertChar(TCHAR ch);
     void EnsureLayout();
