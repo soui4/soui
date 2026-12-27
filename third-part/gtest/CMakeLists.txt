@@ -31,6 +31,10 @@ include_directories(
   
 ########################################################################
 add_library(gtest STATIC src/gtest-all.cc src/gtest_main.cc)
+if(MSVC)
+    # 新版 MSVC 已移除 std::tr1；改用 gtest 自带的 tuple 实现，兼容 VS2008+。
+    target_compile_definitions(gtest PUBLIC GTEST_USE_OWN_TR1_TUPLE=1)
+endif()
 set_target_properties (gtest PROPERTIES
     FOLDER third-part
 )
