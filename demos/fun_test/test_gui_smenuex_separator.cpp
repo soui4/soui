@@ -41,7 +41,7 @@ class TestMenuEx : public SMenuEx {
 // SMenuExRoot is genuinely NOT an SMenuExItem and must not be static_cast.
 TEST(SMenuExMenuSelectTest, SubmenuWithNestedRootDoesNotCrashOnMenuSelect)
 {
-    SComMgr2 comMgr("render-gdi");
+    SComMgr2 comMgr;
     CAutoRefPtr<IRenderFactory> renderFactory;
     ASSERT_TRUE(comMgr.CreateRender_GDI((IObjRef **)&renderFactory));
     ASSERT_TRUE(renderFactory);
@@ -52,14 +52,14 @@ TEST(SMenuExMenuSelectTest, SubmenuWithNestedRootDoesNotCrashOnMenuSelect)
 
     TestMenuEx menu;
     ASSERT_TRUE(menu.InitEmptyMenu());
-    ASSERT_TRUE(menu.AppendMenu(0, 1001, "Parent"));
-    ASSERT_TRUE(menu.AppendMenu(MF_POPUP, 0, "Sub"));
+    ASSERT_TRUE(menu.AppendMenu(0, 1001, _T("Parent")));
+    ASSERT_TRUE(menu.AppendMenu(MF_POPUP, 0, _T("Sub")));
 
     SMenuEx *pSub = menu.GetSubMenu(1, FALSE);
     ASSERT_TRUE(pSub != NULL);
-    ASSERT_TRUE(pSub->AppendMenu(0, 2001, "Open All Recent Files"));
+    ASSERT_TRUE(pSub->AppendMenu(0, 2001, _T("Open All Recent Files")));
     ASSERT_TRUE(pSub->AppendMenu(MF_SEPARATOR, 0, NULL));
-    ASSERT_TRUE(pSub->AppendMenu(0, 2002, "Empty Recent Files List"));
+    ASSERT_TRUE(pSub->AppendMenu(0, 2002, _T("Empty Recent Files List")));
 
     // The nested SMenuExRoot child is not an SMenuExItem; sobj_cast must return
     // NULL for it, while separators (SMenuExSep) are valid SMenuExItem objects.
@@ -88,7 +88,7 @@ TEST(SMenuExMenuSelectTest, SubmenuWithNestedRootDoesNotCrashOnMenuSelect)
 // nested submenus (hang / stack overflow when rebuilding dynamic menus).
 TEST(SMenuPositionTest, DeleteMenuByPositionWithPopupSubMenu)
 {
-    SComMgr2 comMgr("render-gdi");
+    SComMgr2 comMgr;
     CAutoRefPtr<IRenderFactory> renderFactory;
     ASSERT_TRUE(comMgr.CreateRender_GDI((IObjRef **)&renderFactory));
     ASSERT_TRUE(renderFactory);
@@ -130,7 +130,7 @@ TEST(SMenuPositionTest, DeleteMenuByPositionWithPopupSubMenu)
 // rapid menu switches: it must not be cast to SMenuEx* and dereferenced.
 TEST(SMenuPositionTest, OnInitMenuPopupIgnoresNullMenu)
 {
-    SComMgr2 comMgr("render-gdi");
+    SComMgr2 comMgr;
     CAutoRefPtr<IRenderFactory> renderFactory;
     ASSERT_TRUE(comMgr.CreateRender_GDI((IObjRef **)&renderFactory));
     ASSERT_TRUE(renderFactory);
