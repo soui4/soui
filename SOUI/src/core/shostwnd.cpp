@@ -2398,6 +2398,8 @@ void SHostWnd::InitMenuPopup(HMENU menuPopup, UINT nIndex, BOOL bSysMenu)
 
 void SHostWnd::InitMenuExPopup(SMenuEx *menuPopup, UINT nIndex)
 {
+    if (!menuPopup)
+        return;
     int nCount = menuPopup->GetMenuItemCount();
     for (int i = 0; i < nCount; i++)
     {
@@ -2423,8 +2425,9 @@ LRESULT SHostWnd::OnInitMenuPopup(UINT uMsg, WPARAM wp, LPARAM lp)
     {
         InitMenuPopup((HMENU)wp, (UINT)LOWORD(lp), (BOOL)HIWORD(lp));
     }
-    else
+    else if (wp)
     {
+        // wp is an SMenuEx* sent by SMenuEx::SendInitPopupMenu2Owner.
         InitMenuExPopup((SMenuEx *)wp, (UINT)lp);
     }
     SetMsgHandled(FALSE);
@@ -2488,10 +2491,12 @@ LRESULT SHostWnd::OnMenuSelect(UINT uMsg, WPARAM wp, LPARAM lp)
             }
             else
             {
+                evt.iIndex = -1;
                 int nCount = pMenu->GetMenuItemCount();
                 for (int i = 0; i < nCount; i++)
                 {
-                    if (pMenu->GetMenuItem(i, FALSE)->GetID() == uItem)
+                    SMenuExItem *pMenuItem = pMenu->GetMenuItem(i, FALSE);
+                    if (pMenuItem && pMenuItem->GetID() == uItem)
                     {
                         evt.iIndex = i;
                         break;

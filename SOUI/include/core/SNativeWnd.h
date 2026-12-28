@@ -81,11 +81,7 @@ class SOUI_EXP SNativeWndHelper {
      *
      * @return SNativeWndHelper* Pointer to the singleton instance.
      */
-    static SNativeWndHelper *instance()
-    {
-        static SNativeWndHelper _this;
-        return &_this;
-    }
+    static SNativeWndHelper *instance();
 
   private:
     SNativeWndHelper();

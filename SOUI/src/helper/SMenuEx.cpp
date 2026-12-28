@@ -1306,7 +1306,10 @@ void SMenuEx::OnTimer(UINT_PTR timeID)
 {
     if (timeID == TIMERID_POPSUBMENU)
     {
-        PopupSubMenu(m_pHoverItem, FALSE);
+        // Timer callback may arrive after mouse leave / menu rebuild cleared
+        // m_pHoverItem; PopupSubMenu must not dereference NULL.
+        if (m_pHoverItem)
+            PopupSubMenu(m_pHoverItem, FALSE);
     }
     else
     {
@@ -1328,6 +1331,8 @@ void SMenuEx::PopupSubMenu(SMenuExItem *pItem, BOOL bCheckFirstItem)
 {
     SNativeWnd::KillTimer(TIMERID_POPSUBMENU);
 
+    if (!pItem || !pItem->GetSubMenu())
+        return;
     SMenuEx *pSubMenu = pItem->GetSubMenu();
     SASSERT(pSubMenu);
     if (!pSubMenu->m_bMenuInitialized)
@@ -1457,6 +1462,11 @@ SWindow *SMenuEx::FindItem(UINT uPos, UINT uFlag)
 {
     SMenuExRoot *pMenuRoot = sobj_cast<SMenuExRoot>(GetRoot());
     SASSERT(pMenuRoot);
+    // AppendMenu passes uPos=-1 to InsertMenu; no real item has id -1, so
+    // bail out before treating it as MF_BYCOMMAND (which logs a spurious
+    // FindChildByID2 failure for every appended item).
+    if (uPos == (UINT)-1)
+        return NULL;
     SWindow *pItemRef = NULL;
 
     if (uFlag & MF_BYPOSITION)

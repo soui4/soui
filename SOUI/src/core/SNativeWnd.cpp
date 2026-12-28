@@ -153,6 +153,12 @@ struct tagThunk /**< this should come out to 16 bytes */
 #endif
 #endif /**< ENABLE_THUNK */
 
+SNativeWndHelper *SNativeWndHelper::instance()
+{
+    static SNativeWndHelper _this;
+    return &_this;
+}
+
 SNativeWndHelper::SNativeWndHelper()
     : m_hInst(0)
     , m_atom(0)

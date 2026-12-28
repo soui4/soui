@@ -2694,7 +2694,7 @@ int run_window() {
     int ret = 0;
     SNativeWndHelper::instance()->Init(0, _T("soui_host"), FALSE);
     SGdiTestWnd wnd;
-    SOUI::SStringT iconPath = getSourceDir() + _T("/fun_test/uires/image/soui.ico");
+    SOUI::SStringT iconPath = getSourceDir() + kPath_Icon;
     HICON hIcon = (HICON)LoadImage(0, iconPath.c_str(), IMAGE_ICON, 128, 128, LR_LOADFROMFILE | LR_CREATEDIBSECTION);
     HWND hWnd = wnd.CreateNative(_T("GDI API Test - swinx/cairo"),
         WS_POPUP | WS_CAPTION | WS_SYSMENU | WS_THICKFRAME, WS_EX_APPWINDOW, 0, 0, 0, 0, 0);
