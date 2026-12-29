@@ -165,7 +165,7 @@ CSize SToolBar::GetItemSize(const CRect &rcWnd, IRenderTarget *pRT, int iItem) c
                 else if (m_nItemSize.isMatchParent())
                     szRet.cx = rcWnd.Height();
                 else
-                    szRet.cx = m_nItemSize.toPixelSize(rcWnd.Width());
+                    szRet.cx = m_nItemSize.toPixelSize(GetScale());
                 if ((item.dwStyle & BTNS_SHOWTEXT))
                 {
                     CSize szTxt;
@@ -1300,6 +1300,8 @@ void SToolBar::OnScaleChanged(int nScale)
             GetScaleSkin(m_skinIcons[i], nScale);
         }
     }
+    GetScaleSkin(m_skinSep, nScale);
+    GetScaleSkin(m_skinDropArrow, nScale);
     for (size_t i = 0; i < m_arrItems.GetCount(); i++)
     {
         ToolBarItem &item = m_arrItems[i];
@@ -1308,6 +1310,9 @@ void SToolBar::OnScaleChanged(int nScale)
             item.icon->Scale(&item.icon, nScale, kHigh_FilterLevel);
         }
     }
+    // Cached skins feed GetItemSize/MeasureContent; ask the parent layout to
+    // re-measure this wrap-content toolbar at the new scale.
+    RequestRelayout();
 }
 
 BOOL SToolBar::OnIdle(int iRun)

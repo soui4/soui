@@ -109,6 +109,10 @@ class SScintillaView : public SPanel, public ISDropDownOwner {
     BOOL OnMouseWheel(UINT nFlags, short zDelta, CPoint pt);
     void OnKeyDown(UINT nChar, UINT nRepCnt, UINT nFlags);
     void OnChar(UINT nChar, UINT nRepCnt, UINT nFlags);
+    /// Built-in clipboard shortcuts (Ctrl+C/X/V and the Ins/Del equivalents)
+    /// so the view behaves like a standard Win32 EDIT control even when the
+    /// host clears Scintilla's key map via SCI_CLEARALLCMDKEYS.
+    bool HandleClipboardShortcut(UINT nChar);
     /// IME-composed text is delivered to the focused window as WM_IME_CHAR;
     /// forward the composed character to the engine.
     LRESULT OnImeChar(UINT msg,WPARAM wp,LPARAM lp);

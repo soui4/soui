@@ -40,6 +40,7 @@ declare namespace soui4ohos {
   function allocStringSlot(): number;
   function freeStringSlot(slotId: number): void;
   function sendImeString(hwnd: number, str: string): void;
+  function notifyClipboardChanged(): void;
 }
 
 export default soui4ohos;

@@ -659,6 +659,12 @@ void SScintillaView::OnKeyDown(UINT nChar, UINT nRepCnt, UINT nFlags)
     // Home/End/Enter/Tab/Escape) is owned by the engine's shared AutoComplete
     // state machine; we only forward the key so it behaves identically to the
     // native HWND popup.
+    // Clipboard commands are handled by the control itself (see
+    // HandleClipboardShortcut): hosts that replace Scintilla's key map with
+    // SCI_CLEARALLCMDKEYS routinely omit SCI_COPY/SCI_CUT/SCI_PASTE since they
+    // are menu commands upstream, which would otherwise leave Ctrl+C/X/V dead.
+    if (HandleClipboardShortcut(nChar))
+        return;
     if (m_sci)
     {
         SendEditor(WM_KEYDOWN, (WPARAM)nChar, (LPARAM)MAKELONG(nRepCnt, nFlags));
@@ -666,8 +672,52 @@ void SScintillaView::OnKeyDown(UINT nChar, UINT nRepCnt, UINT nFlags)
     SyncScrollBars();
 }
 
+bool SScintillaView::HandleClipboardShortcut(UINT nChar)
+{
+    if (!m_sci)
+        return false;
+    const bool ctrl = (::GetKeyState(VK_CONTROL) & 0x8000) != 0 ||
+        (!m_host->IsNative() &&
+         ((::GetKeyState(VK_LWIN) & 0x8000) != 0 ||
+          (::GetKeyState(VK_RWIN) & 0x8000) != 0));
+    const bool shift = (::GetKeyState(VK_SHIFT) & 0x8000) != 0;
+    const bool alt = (::GetKeyState(VK_MENU) & 0x8000) != 0;
+
+    unsigned int cmd = 0;
+    if (ctrl && !shift && !alt)
+    {
+        switch (nChar)
+        {
+        case 'C': cmd = SCI_COPY; break;
+        case 'X': cmd = SCI_CUT; break;
+        case 'V': cmd = SCI_PASTE; break;
+        case VK_INSERT: cmd = SCI_COPY; break;
+        default: break;
+        }
+    }
+    else if (shift && !ctrl && !alt)
+    {
+        if (nChar == VK_INSERT)
+            cmd = SCI_PASTE;
+        else if (nChar == VK_DELETE)
+            cmd = SCI_CUT;
+    }
+    if (cmd == 0)
+        return false;
+    SendEditor(cmd, 0, 0);
+    SyncScrollBars();
+    return true;
+}
+
 void SScintillaView::OnChar(UINT nChar, UINT nRepCnt, UINT nFlags)
 {
+    // Win32 TranslateMessage translates Ctrl+C/X/V into WM_CHAR 0x03/0x18/0x16.
+    // Those were already consumed by HandleClipboardShortcut (WM_KEYDOWN was
+    // never forwarded, so the engine's lastKeyDownConsumed is still false);
+    // forwarding them would insert literal control bytes into the document.
+    if ((nChar == 0x03 || nChar == 0x16 || nChar == 0x18) &&
+        (::GetKeyState(VK_CONTROL) & 0x8000))
+        return;
     if (m_sci)
     {
         SendEditor(WM_CHAR, (WPARAM)nChar, (LPARAM)MAKELONG(nRepCnt, nFlags));

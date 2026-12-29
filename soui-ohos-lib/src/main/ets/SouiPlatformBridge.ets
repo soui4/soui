@@ -160,6 +160,13 @@ export class SouiPlatformBridge {
   // 轮询兜底定时器句柄（on('keyboardHeightChange') 不可用时启用） 
   private mPollTimerId: number = -1;
 
+  // ===== 系统剪贴板变化监听（外部程序修改剪贴板 → SwinxNotifyClipboardChanged）=====
+  private mClipboardUpdateCallback: (() => void) | null = null;
+  /** 本地写入后的短时抑制窗口，用于过滤 setData 自触发的 update 回调。 */
+  private mHasLocalClipWrite: boolean = false;
+  private mLocalClipWriteTime: number = 0;
+  private mLocalClipText: string = '';
+
   private constructor() {}
 
   // ============================= 像素单位换算（物理 px ↔ 逻辑 vp） ============================= 
@@ -198,10 +205,12 @@ export class SouiPlatformBridge {
     this.mContext = ctx;
     console.log('SouiPlatformBridge.init: native API registered');
     soui4ohos.registerPlatformAPI(this, ctx);
+    this.registerClipboardChangeListener();
   }
 
   // 在 UIAbility.onDestroy 调用 
   public uninit(): void {
+    this.unregisterClipboardChangeListener();
     soui4ohos.unregisterPlatformAPI();
     // 停止键盘高度轮询（兜底方案）
     if (this.mPollTimerId !== -1) {
@@ -911,6 +920,61 @@ export class SouiPlatformBridge {
   }
 
   // ============================= 剪贴板（Clipboard API 接入）============================= 
+
+  /**
+   * 注册系统剪贴板 update 监听，使 AddClipboardFormatListener / WM_CLIPBOARDUPDATE
+   * 在 OHOS 上能感知外部程序的复制操作。init 之后调用，uninit 时反注册。
+   */
+  private registerClipboardChangeListener(): void {
+    if (this.mClipboardUpdateCallback !== null) return;
+    try {
+      const cb = (): void => { this.onClipboardUpdate(); };
+      pasteboard.getSystemPasteboard().on('update', cb);
+      this.mClipboardUpdateCallback = cb;
+    } catch (e) {
+      console.error('registerClipboardChangeListener failed:', e);
+    }
+  }
+
+  private unregisterClipboardChangeListener(): void {
+    const cb = this.mClipboardUpdateCallback;
+    this.mClipboardUpdateCallback = null;
+    this.mHasLocalClipWrite = false;
+    this.mLocalClipText = '';
+    if (cb !== null) {
+      try {
+        pasteboard.getSystemPasteboard().off('update', cb);
+      } catch (e) {
+        console.error('unregisterClipboardChangeListener failed:', e);
+      }
+    }
+  }
+
+  /**
+   * SystemPasteboard 的 update 回调对本地 setData 和外部写入一视同仁。本地写入已由
+   * swinx SConnection::EmptyClipboard / SetClipboardData 调用
+   * swinx_notify_clipboard_changed() 通知过，这里在写入后的短时窗口内抑制自触发回调，
+   * 避免同一次写入产生两条 WM_CLIPBOARDUPDATE。未申请 READ_PASTEBOARD 权限时
+   * getDataSync 返回空串，因此不能只依赖文本比对。
+   */
+  private onClipboardUpdate(): void {
+    if (this.mHasLocalClipWrite) {
+      const elapsed = Date.now() - this.mLocalClipWriteTime;
+      const current = this.getClipboardSysText();
+      if (elapsed < 500 && (current === '' || current === this.mLocalClipText)) 
+          return;
+      this.mHasLocalClipWrite = false;
+      this.mLocalClipText = '';
+    }
+    soui4ohos.notifyClipboardChanged();
+  }
+
+  private markLocalClipWrite(text: string): void {
+    this.mHasLocalClipWrite = true;
+    this.mLocalClipWriteTime = Date.now();
+    this.mLocalClipText = text;
+  }
+
   public getClipboardSysText(): string {
     try {
       const sysBoard = pasteboard.getSystemPasteboard();
@@ -922,6 +986,7 @@ export class SouiPlatformBridge {
   public setClipboardSysText(text: string): void {
     try {
       const sysBoard = pasteboard.getSystemPasteboard();
+      this.markLocalClipWrite(text);
       sysBoard.setData(pasteboard.createData(pasteboard.MIMETYPE_TEXT_PLAIN, text));
     } catch (e) { console.error('setClipboardSysText err:', e); }
   }

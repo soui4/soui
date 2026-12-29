@@ -29,6 +29,11 @@ int Scintilla_LinkLexers(void);
 typedef void *(*ScintillaExternalLexerFactory)(const char *languageName);
 int Scintilla_RegisterExternalLexer(const char *languageName, int language,
                                     ScintillaExternalLexerFactory create);
+/* Release heap-allocated external lexer modules created by
+ * Scintilla_RegisterExternalLexer at process shutdown. Built-in static
+ * LexerModule instances are left untouched. Must be called only after all
+ * editors have been destroyed. */
+void Scintilla_UnregisterExternalLexers(void);
 
 #ifdef __cplusplus
 }

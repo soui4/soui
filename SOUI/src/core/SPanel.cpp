@@ -72,8 +72,7 @@ int SPanel::GetScrollBarArrowSize(BOOL bVert) const
 {
     if (m_nSbArrowSize.isValid())
         return m_nSbArrowSize.toPixelSize(GetScale());
-    SASSERT(m_pSkinSb);
-    if (!m_pSkinSb->HasArrow())
+    if (!m_pSkinSb || !m_pSkinSb->HasArrow())
         return 0;
     return m_pSkinSb->GetIdealSize();
 }
@@ -340,14 +339,6 @@ void SPanel::NotifyScrollBarActivity(BOOL bVertical)
         m_sbHorz.OnMouseWheel();
 }
 
-int SPanel::OnCreate(LPVOID)
-{
-    int nRet = __baseCls::OnCreate(NULL);
-    if (nRet != 0)
-        return nRet;
-    return m_pSkinSb ? 0 : -1;
-}
-
 void SPanel::OnDestroy()
 {
     ClearDragState();
@@ -359,6 +350,8 @@ void SPanel::OnDestroy()
 void SPanel::OnNcPaint(IRenderTarget *pRT)
 {
     __baseCls::OnNcPaint(pRT);
+    if(!m_pSkinSb)
+        return;
     CRect rcDest;
     // Draw the scroll bar
     if (HasScrollBar(TRUE))
@@ -782,8 +775,7 @@ int SPanel::GetSbWidth() const
 {
     if (m_nSbWid.isValid())
         return m_nSbWid.toPixelSize(GetScale());
-    SASSERT(m_pSkinSb);
-    return m_pSkinSb->GetIdealSize();
+    return m_pSkinSb ? m_pSkinSb->GetIdealSize() : 0;
 }
 
 void SPanel::OnContainerChanged(ISwndContainer *pOldContainer, ISwndContainer *pNewContainer)

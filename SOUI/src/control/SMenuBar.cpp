@@ -178,7 +178,7 @@ UINT SMenuBarItem::PopMenu()
         m_pHostMenu->m_iNowMenu = -1;
         return iRet;
     }
-    SSLOGI() << "###quit menu and kill timer for " << m_pHostMenu->m_iNowMenu;
+    //SSLOGI() << "###quit menu and kill timer for " << m_pHostMenu->m_iNowMenu;
     m_pHostMenu->m_pNowMenu->KillTimer(TIMER_POP);
     m_pHostMenu->m_iNowMenu = -1;
     m_pHostMenu->m_pNowMenu = NULL;

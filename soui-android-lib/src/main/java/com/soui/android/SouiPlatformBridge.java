@@ -377,12 +377,14 @@ public class SouiPlatformBridge {
     public void init(Context context,AssetManager am, String appFilesDir) {
         mContext = context.getApplicationContext();
         nativeRegisterPlatformAPI(mContext);
+        registerClipboardChangeListener();
         nativeInitSouiApp(am,appFilesDir);
     }
 
     /** 销毁平台桥。应在应用退出时调用。 */
     public void destroy() {
         nativeUninitSouiApp();
+        unregisterClipboardChangeListener();
         nativeUnregisterPlatformAPI();
         synchronized (mBridgeTimerMap) {
             for (HashMap<Long, TimerRunnable> perHwnd : mBridgeTimerMap.values()) {
@@ -1156,6 +1158,9 @@ public class SouiPlatformBridge {
     /** Java 焦点变化同步到 C++，投递 WM_SETFOCUS/WM_KILLFOCUS。 */
     private static native void nativeNotifyFocusGained(long hwnd);
 
+    /** 系统剪贴板变化时通知 C++，推进序列号并投递 WM_CLIPBOARDUPDATE。 */
+    private static native void nativeNotifyClipboardChanged();
+
     /** 包内可见：SouiBaseSurface/NativeEditView 获焦时调用，同步到 C++。 */
     static void notifyFocusGained(long hwnd) {
         if (hwnd == 0L) return;
@@ -1187,6 +1192,12 @@ public class SouiPlatformBridge {
     private static final int CF_UNICODETEXT = 13;
 
     private long mClipOwner = 0;
+    /** 系统剪贴板变化监听：外部程序修改剪贴板时回调 nativeNotifyClipboardChanged。 */
+    private ClipboardManager.OnPrimaryClipChangedListener mClipboardChangeListener;
+    /** 本地写入后的短时抑制窗口，用于过滤 setPrimaryClip 自触发回调。 */
+    private volatile boolean mHasLocalClipWrite = false;
+    private volatile String mLocalClipText = null;
+    private volatile long mLocalClipWriteTime = 0;
     /** Clipboard methods for C++ layer */
     @SuppressWarnings("unused")
     public boolean clipboardOpen(long hWndNewOwner) {
@@ -1200,31 +1211,81 @@ public class SouiPlatformBridge {
         return true;
     }
 
+    /**
+     * 注册系统剪贴板变化监听，使 AddClipboardFormatListener / WM_CLIPBOARDUPDATE
+     * 在 Android 上能感知外部程序的复制操作。init 之后调用，destroy 时反注册。
+     */
+    private void registerClipboardChangeListener() {
+        if (mContext == null || mClipboardChangeListener != null) return;
+        ClipboardManager cm = (ClipboardManager) mContext.getSystemService(Context.CLIPBOARD_SERVICE);
+        if (cm == null) return;
+        mClipboardChangeListener = () -> onPrimaryClipChanged();
+        cm.addPrimaryClipChangedListener(mClipboardChangeListener);
+    }
+
+    private void unregisterClipboardChangeListener() {
+        if (mContext != null && mClipboardChangeListener != null) {
+            ClipboardManager cm = (ClipboardManager) mContext.getSystemService(Context.CLIPBOARD_SERVICE);
+            if (cm != null) {
+                cm.removePrimaryClipChangedListener(mClipboardChangeListener);
+            }
+        }
+        mClipboardChangeListener = null;
+        mHasLocalClipWrite = false;
+        mLocalClipText = null;
+    }
+
+    /**
+     * ClipboardManager 回调对本地 setPrimaryClip 和外部写入一视同仁。本地写入已由
+     * swinx SConnection::EmptyClipboard / SetClipboardData 调用
+     * swinx_notify_clipboard_changed() 通知过，这里在写入后的短时窗口内按文本基线
+     * 过滤自触发回调，避免同一次写入产生两条 WM_CLIPBOARDUPDATE。
+     */
+    private void onPrimaryClipChanged() {
+        if (mHasLocalClipWrite) {
+            String current = readPrimaryClipText();
+            long elapsed = System.currentTimeMillis() - mLocalClipWriteTime;
+            // 应用退到后台时 getPrimaryClip 可能返回 null；部分 Android 版本一次写入会连续
+            // 派发多次回调，因此在整个短时窗口内持续抑制与本地文本一致的自触发回调。
+            if (elapsed < 500 && (current == null || current.isEmpty() || current.equals(mLocalClipText)))
+                return;
+            mHasLocalClipWrite = false;
+            mLocalClipText = null;
+        }
+        nativeNotifyClipboardChanged();
+    }
+
+    private void markLocalClipWrite(String text) {
+        mHasLocalClipWrite = true;
+        mLocalClipText = text;
+        mLocalClipWriteTime = System.currentTimeMillis();
+    }
+
+    private String readPrimaryClipText() {
+        if (mContext == null) return null;
+        ClipboardManager cm = (ClipboardManager) mContext.getSystemService(Context.CLIPBOARD_SERVICE);
+        if (cm == null || !cm.hasPrimaryClip()) return null;
+        ClipData clipData = cm.getPrimaryClip();
+        if (clipData == null || clipData.getItemCount() == 0) return null;
+        ClipData.Item item = clipData.getItemAt(0);
+        if (item == null) return null;
+        CharSequence text = item.getText();
+        return text == null ? null : text.toString();
+    }
+
     @SuppressWarnings("unused")
     public boolean clipboardEmpty() {
         if (mContext == null) return false;
         ClipboardManager cm = (ClipboardManager) mContext.getSystemService(Context.CLIPBOARD_SERVICE);
         if (cm == null) return false;
+        markLocalClipWrite("");
         cm.setPrimaryClip(ClipData.newPlainText("", ""));
         return true;
     }
 
     @SuppressWarnings("unused")
     public String clipboardGetData(int format) {
-        if (mContext == null) return null;
-        ClipboardManager cm = (ClipboardManager) mContext.getSystemService(Context.CLIPBOARD_SERVICE);
-        if (cm == null || !cm.hasPrimaryClip()) return null;
-
-        ClipData clipData = cm.getPrimaryClip();
-        if (clipData == null || clipData.getItemCount() == 0) return null;
-
-        ClipData.Item item = clipData.getItemAt(0);
-        if (item == null) return null;
-
-        CharSequence text = item.getText();
-        if (text == null) return null;
-
-        return text.toString();
+        return readPrimaryClipText();
     }
 
     @SuppressWarnings("unused")
@@ -1235,6 +1296,7 @@ public class SouiPlatformBridge {
 
         if (text == null || text.isEmpty()) return false;
 
+        markLocalClipWrite(text);
         cm.setPrimaryClip(ClipData.newPlainText("", text));
         return true;
     }

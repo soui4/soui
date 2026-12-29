@@ -690,6 +690,10 @@ ScintillaWin::ScintillaWin(ScintillaHeadlessHost *host) : host_(host), ownsHost_
 }
 
 ScintillaWin::~ScintillaWin() {
+	if (sysCaretBitmap) {
+		::DeleteObject(sysCaretBitmap);
+		sysCaretBitmap = 0;
+	}
 	if (ownsHost_)
 		delete host_;
 }

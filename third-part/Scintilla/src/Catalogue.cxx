@@ -27,6 +27,10 @@ using namespace Scintilla;
 #endif
 
 static std::vector<LexerModule *> lexerCatalogue;
+// External lexers are heap-allocated by Scintilla_RegisterExternalLexer and
+// tracked separately so they can be released at shutdown without touching the
+// built-in static LexerModule instances in lexerCatalogue.
+static std::vector<LexerModule *> externalLexerCatalogue;
 static int nextLanguage = SCLEX_AUTOMATIC+1;
 
 const LexerModule *Catalogue::Find(int language) {
@@ -71,7 +75,32 @@ extern "C" int Scintilla_RegisterExternalLexer(const char *languageName, int lan
 		reinterpret_cast<LexerFactoryNameFunction>(create);
 	LexerModule *plm = new LexerModule(language, factoryName, languageName);
 	Catalogue::AddLexerModule(plm);
+	externalLexerCatalogue.push_back(plm);
 	return 1;
+}
+
+extern "C" void Scintilla_UnregisterExternalLexers(void) {
+	if (externalLexerCatalogue.empty())
+		return;
+	for (std::vector<LexerModule *>::iterator it = lexerCatalogue.begin();
+		it != lexerCatalogue.end(); ) {
+		bool external = false;
+		for (std::vector<LexerModule *>::iterator e = externalLexerCatalogue.begin();
+			e != externalLexerCatalogue.end(); ++e) {
+			if (*it == *e) {
+				external = true;
+				break;
+			}
+		}
+		if (external)
+			it = lexerCatalogue.erase(it);
+		else
+			++it;
+	}
+	for (std::vector<LexerModule *>::iterator e = externalLexerCatalogue.begin();
+		e != externalLexerCatalogue.end(); ++e)
+		delete *e;
+	externalLexerCatalogue.clear();
 }
 
 // To add or remove a lexer, add or remove its file and run LexGen.py.

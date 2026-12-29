@@ -570,12 +570,6 @@ class SOUI_EXP SPanel
     SOUI_ATTRS_END()
 
   protected:
-    /**
-     * @brief Handles the WM_CREATE message.
-     * @param lp Create structure.
-     * @return Result of the message handling.
-     */
-    int OnCreate(LPVOID);
 
     /**
      * @brief Handles the WM_DESTROY message.
@@ -699,7 +693,6 @@ class SOUI_EXP SPanel
     virtual BOOL IsEnableDragMode() const;
 
     SOUI_MSG_MAP_BEGIN()
-        MSG_WM_CREATE(OnCreate)
         MSG_WM_DESTROY(OnDestroy)
         MSG_WM_NCPAINT_EX(OnNcPaint)
         MSG_WM_NCCALCSIZE(OnNcCalcSize)

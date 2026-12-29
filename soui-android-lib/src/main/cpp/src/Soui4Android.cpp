@@ -6,6 +6,7 @@
 #include <helper/slog.h>
 #include "SouiSurfaceProxy.h"
 #include "AndroidPlatformAPI.h"
+#include "platform_api.h"
 #define kLogTag "soui4android"
 
 extern "C" void RegisterAndroidPlatformAPI();
@@ -209,6 +210,14 @@ Java_com_soui_android_SouiPlatformBridge_nativeNotifyFocusGained(JNIEnv *env, jc
     // 此时 Java 端 old==new（我们就是从 Java View.focus=true 来的），
     // bridge.setFocus 快速返回，不会死循环。
     ::SetFocus((HWND)(UINT_PTR)hwnd);
+}
+
+JNIEXPORT void JNICALL
+Java_com_soui_android_SouiPlatformBridge_nativeNotifyClipboardChanged(JNIEnv *env, jclass clazz) {
+    (void)env; (void)clazz;
+    // 由 ClipboardManager.OnPrimaryClipChangedListener 触发，推进
+    // GetClipboardSequenceNumber() 并向监听窗口投递 WM_CLIPBOARDUPDATE。
+    SwinxNotifyClipboardChanged();
 }
 
 JNIEXPORT void JNICALL

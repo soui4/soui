@@ -16,6 +16,7 @@
 
 #include "OhosPlatformAPI.h"
 #include "SouiSurfaceProxy.h"
+#include "platform_api.h"
 #include <helper/slog.h>
 #include <cstring>
 
@@ -369,6 +370,13 @@ static napi_value freeStringSlot(napi_env env, napi_callback_info ci) {
     return NapiUndef(env);
 }
 
+// 系统剪贴板变化通知（ArkTS pasteboard 'update' → SwinxNotifyClipboardChanged）
+static napi_value notifyClipboardChanged(napi_env env, napi_callback_info ci) {
+    (void)env; (void)ci;
+    SwinxNotifyClipboardChanged();
+    return NapiUndef(env);
+}
+
 static napi_value sendImeString(napi_env env, napi_callback_info ci) {
     napi_value a[2]; NapiArgs(env, ci, 2, a);
     HWND hWnd = reinterpret_cast<HWND>(static_cast<UINT_PTR>(NapiI64(env, a[0])));
@@ -422,6 +430,7 @@ static const napi_property_descriptor g_soui4ohos_exports[] = {
     DECL(allocStringSlot),
     DECL(freeStringSlot),
     DECL(sendImeString),
+    DECL(notifyClipboardChanged),
 };
 #undef DECL
 

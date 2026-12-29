@@ -25,11 +25,39 @@ SNSBEGIN
 #define WIDTH_MENU_MIN  100.f
 
 static const float INVALID_POS = -1000.f;
+// 超出屏幕高度时保留的上下边距（像素），避免菜单顶到显示器边缘。
+static const int MENU_SCROLL_SCREEN_MARGIN = 20;
+
+class SMenuExRoot;
+class SMenuExScrollView;
+
+///////////////////////////////////////////////////////////////////////
+/** 菜单滚动视图：当菜单项总高度超过屏幕可用高度时提供单一垂直滚动条/
+ *  滚轮/键盘滚动。横向 viewSize 为 matchParent，使菜单项铺满整个菜单宽度，
+ *  不会在右侧露出灰色背景；纵向 viewSize 为 wrapContent，内容超高时
+ *  由 SScrollView 自动显示垂直滚动条并预留其宽度。 */
+class SMenuExScrollView : public SScrollView {
+    DEF_SOBJECT(SScrollView, L"menuScrollView")
+    friend class SMenuExRoot;
+
+  public:
+    SMenuExScrollView(SMenuExRoot *pRoot);
+    void EnsureItemVisible(SWindow *pItem);
+    int GetMaxScrollY() const;
+
+  protected:
+    void UpdateScrollBar() override;
+
+  protected:
+    SMenuExRoot *m_pRoot;
+};
+
 ///////////////////////////////////////////////////////////////////////
 class SMenuExRoot : public SRootWindow {
     DEF_SOBJECT(SWindow, L"menuRoot")
     friend class SMenuEx;
     friend class SMenuExItem;
+    friend class SMenuExScrollView;
 
   protected:
     SAutoRefPtr<ISkinObj> m_pItemSkin;
@@ -39,6 +67,8 @@ class SMenuExRoot : public SRootWindow {
     SAutoRefPtr<ISkinObj> m_pSepSkin;
 
     SMenuEx *m_pMenuEx;
+    SMenuExScrollView *m_pScrollView;
+    int m_nMaxHei; // 本次弹出允许的最大菜单高度，由 ShowMenu 按弹出点可用空间设定
 
     SLayoutSize m_nItemHei;
     SLayoutSize m_nIconBarWidth;
@@ -96,6 +126,8 @@ class SMenuExRoot : public SRootWindow {
         , m_pArrowSkin(GETBUILTINSKIN(SKIN_SYS_MENU_ARROW))
         , m_pIconSkin(NULL)
         , m_pMenuEx(pMenuEx)
+        , m_pScrollView(NULL)
+        , m_nMaxHei(0)
         , m_dwContextHelpId(0)
     {
         SetHostWnd(pMenuEx);
@@ -110,24 +142,56 @@ class SMenuExRoot : public SRootWindow {
 
     SMenuExItem *GetNextMenuItem(SMenuExItem *pItem, BOOL bForword, int nCount = 0);
 
-    CSize CalcMenuSize()
+    int GetScreenMaxHeight() const
     {
         HMONITOR hMonitor = MonitorFromWindow(m_pMenuEx->m_hWnd, MONITOR_DEFAULTTOPRIMARY);
         MONITORINFO monitorInfo = { sizeof(MONITORINFO), 0 };
         GetMonitorInfo(hMonitor, &monitorInfo);
-        int maxHei = monitorInfo.rcMonitor.bottom - monitorInfo.rcMonitor.top;
+        int nScreenHei = monitorInfo.rcMonitor.bottom - monitorInfo.rcMonitor.top;
+        return smax(nScreenHei - 2 * MENU_SCROLL_SCREEN_MARGIN, m_nItemHei.toPixelSize(GetScale()));
+    }
+
+    CSize CalcMenuSize()
+    {
         CSize szRet;
-        GetDesiredSize(&szRet, -1, maxHei);
+        GetDesiredSize(&szRet, -1, GetScreenMaxHeight());
         return szRet;
     }
 
     STDMETHOD_(void, GetDesiredSize)(THIS_ SIZE *psz, int wid, int hei) OVERRIDE
     {
-        __baseCls::GetDesiredSize(psz, wid, hei);
-        if (psz->cx > m_nMaxWidth.toPixelSize(GetScale()) && !m_nMaxWidth.isWrapContent())
-            psz->cx = m_nMaxWidth.toPixelSize(GetScale());
-        if (psz->cx < m_nMinWidth.toPixelSize(GetScale()))
-            psz->cx = m_nMinWidth.toPixelSize(GetScale());
+        // 先按无高度限制测量菜单项的自然总尺寸，再与可用高度比较决定是否滚动。
+        CSize szFull;
+        __baseCls::GetDesiredSize(&szFull, wid, SIZE_WRAP_CONTENT);
+        if (szFull.cx > m_nMaxWidth.toPixelSize(GetScale()) && !m_nMaxWidth.isWrapContent())
+            szFull.cx = m_nMaxWidth.toPixelSize(GetScale());
+        if (szFull.cx < m_nMinWidth.toPixelSize(GetScale()))
+            szFull.cx = m_nMinWidth.toPixelSize(GetScale());
+
+        // 菜单高度上限取「本次弹出点可用高度」与「显示器可用高度」的较小值。
+        // SRootWindow::UpdateLayout 会以 wrap-content 方式再次调用本函数并经
+        // SHostWnd::onRootResize 回写宿主窗口尺寸；若此处不设上限，宿主窗口会被
+        // 重设回菜单项自然总高度，覆盖 ShowMenu 的限高结果。
+        int nLimitHei = GetScreenMaxHeight();
+        if (m_nMaxHei > 0)
+            nLimitHei = smin(nLimitHei, m_nMaxHei);
+        if (hei > 0)
+            nLimitHei = smin(nLimitHei, hei);
+        BOOL bNeedScroll = m_pScrollView && szFull.cy > nLimitHei;
+        // 仅为真正需要滚动的菜单预留一条垂直滚动条的宽度；短菜单不预留，
+        // 避免右侧出现灰色空白带。水平滚动条在菜单里始终关闭。
+        psz->cx = szFull.cx + (bNeedScroll ? m_pScrollView->GetSbWidth() : 0);
+        psz->cy = bNeedScroll ? nLimitHei : szFull.cy;
+    }
+
+    STDMETHOD_(void, UpdateChildrenPosition)(THIS) OVERRIDE
+    {
+        GetLayout()->LayoutChildren(this);
+    }
+
+    SWindow *GetItemsContainer() const
+    {
+        return m_pScrollView ? (SWindow *)m_pScrollView : (SWindow *)this;
     }
 
     STDMETHOD_(BOOL, InitFromXml)(THIS_ IXmlNode *pNode) OVERRIDE
@@ -146,24 +210,37 @@ class SMenuExRoot : public SRootWindow {
 
     BOOL CreateChildren(SXmlNode xmlNode) OVERRIDE
     {
+        // LoadMenu2 先用空的 <SOUI> 节点创建宿主窗口，再用 menuRoot XML 对同一
+        // 个根窗口二次 InitFromXml；若不清掉上一轮子节点，残留的旧滚动视图会
+        // 留在子链中，在命中测试和 GetWindow(GSW_FIRSTCHILD) 时抢占当前菜单项。
+        SWindow *pOldChild = GetWindow(GSW_FIRSTCHILD);
+        while (pOldChild)
+        {
+            SWindow *pNext = pOldChild->GetWindow(GSW_NEXTSIBLING);
+            DestroyChild(pOldChild);
+            pOldChild = pNext;
+        }
+        m_pScrollView = NULL;
+
+        m_pScrollView = new SMenuExScrollView(this);
+        SApplication::getSingleton().SetSwndDefAttr(m_pScrollView);
+        InsertChild(m_pScrollView);
+        // InsertChild 会按父布局类型重置不匹配的 layoutParam，因此必须在插入后再设置。
+        m_pScrollView->GetLayoutParam()->SetMatchParent(Both);
+
         SXmlNode xmlItem = xmlNode.first_child();
         while (xmlItem)
         {
             SWindow *pMenuItem = CreateMenuItem(xmlItem.name());
             if (pMenuItem)
             {
-                InsertChild(pMenuItem);
+                m_pScrollView->InsertChild(pMenuItem);
                 pMenuItem->InitFromXml(&xmlItem);
                 pMenuItem->GetLayoutParam()->SetMatchParent(Horz);
             }
             xmlItem = xmlItem.next_sibling();
         }
         return TRUE;
-    }
-
-    STDMETHOD_(void, UpdateChildrenPosition)(THIS) OVERRIDE
-    {
-        GetLayout()->LayoutChildren(this);
     }
 
     virtual void OnScaleChanged(int nScale)
@@ -199,18 +276,19 @@ HRESULT SMenuExRoot::OnAttrIconPos(const SStringW &strValue, BOOL bLoading)
 
 SMenuExItem *SMenuExRoot::GetNextMenuItem(SMenuExItem *pItem, BOOL bForword, int nCount)
 {
-    if ((UINT)nCount == GetChildrenCount())
+    SWindow *pContainer = GetItemsContainer();
+    if ((UINT)nCount == pContainer->GetChildrenCount())
         return NULL;
 
     SMenuExItem *pRet = NULL;
     if (pItem)
     {
-        SASSERT(pItem->GetParent() == this);
+        SASSERT(pItem->GetParent() == pContainer);
         pRet = (SMenuExItem *)pItem->GetWindow(bForword ? GSW_NEXTSIBLING : GSW_PREVSIBLING);
     }
     if (!pRet)
     {
-        pRet = (SMenuExItem *)GetWindow(bForword ? GSW_FIRSTCHILD : GSW_LASTCHILD);
+        pRet = (SMenuExItem *)pContainer->GetWindow(bForword ? GSW_FIRSTCHILD : GSW_LASTCHILD);
     }
 
     if (!pRet->IsDisabled(TRUE))
@@ -491,6 +569,11 @@ void SMenuExItem::HideSubMenu()
 {
     if (!m_pSubMenu)
         return;
+    // 键盘导航（如 End/Home）可能把 m_pCheckItem 设到一个尚未展开的子菜单项；
+    // 随后的 hover 事件会调用 HideSubMenu()。若子菜单从未显示（未 PushMenuEx），
+    // 直接 HideMenu 会误弹顶层菜单，破坏菜单栈。
+    if (!::IsWindowVisible(m_pSubMenu->m_hWnd))
+        return;
     m_pSubMenu->HideMenu(FALSE);
 }
 
@@ -584,6 +667,61 @@ SWindow *SMenuExRoot::CreateMenuItem(const SStringW &strItemName)
 
     return pMenuItem;
 }
+///////////////////////////////////////////////////////////////////////
+SMenuExScrollView::SMenuExScrollView(SMenuExRoot *pRoot)
+    : m_pRoot(pRoot)
+{
+    OnAttrLayout(SVBox::GetClassName(), TRUE);
+    GetLayoutParam()->SetMatchParent(Both);
+    // 横向 matchParent：GetChildrenLayoutRect 会以客户区宽度（而非内容自然宽度）
+    // 布局菜单项，使菜单项铺满整个菜单宽度，右侧不再露出灰色空白带；
+    // 当纵向内容超高时，UpdateViewSize 会自动扣减滚动条宽度。
+    m_viewSize[0].setMatchParent();
+    m_viewSize[1].setWrapContent();
+    m_wBarEnable = SSB_VERT; // 菜单只需要一条纵向滚动条
+}
+
+void SMenuExScrollView::UpdateScrollBar()
+{
+    if (!m_pSkinSb)
+    {
+        // Standalone hosts (e.g. unit tests) may not load the built-in
+        // scrollbar skin; without a skin there is no scrollbar to draw.
+        m_wBarVisible = SSB_NULL;
+        return;
+    }
+    __baseCls::UpdateScrollBar();
+    m_wBarVisible &= ~SSB_HORZ;
+}
+
+int SMenuExScrollView::GetMaxScrollY() const
+{
+    return smax(0, (int)(m_siVer.nMax - m_siVer.nPage));
+}
+
+void SMenuExScrollView::EnsureItemVisible(SWindow *pItem)
+{
+    if (!pItem)
+        return;
+    CRect rcItem = pItem->GetWindowRect();
+    CRect rcClient;
+    SWindow::GetClientRect(&rcClient);
+    if (rcItem.Height() <= 0)
+        return;
+    CPoint ptOrigin;
+    GetViewOrigin(&ptOrigin);
+    int nDelta = 0;
+    if (rcItem.top < 0)
+        nDelta = rcItem.top;
+    else if (rcItem.bottom > rcClient.Height())
+        nDelta = rcItem.bottom - rcClient.Height();
+    if (nDelta != 0)
+    {
+        ptOrigin.y += nDelta;
+        SetViewOrigin(ptOrigin);
+    }
+}
+
 ///////////////////////////////////////////////////////////////////////
 class SMenuExRunData : public TObjRefImpl<IObjRef> {
     friend class SMenuEx;
@@ -777,7 +915,7 @@ SMenuExItem *SMenuEx::GetMenuItem(int nID, BOOL byCmdId)
     else
     {
         SMenuExRoot *pMenuRoot = sobj_cast<SMenuExRoot>(GetRoot());
-        SWindow *pItem = pMenuRoot->GetWindow(GSW_FIRSTCHILD);
+        SWindow *pItem = pMenuRoot->GetItemsContainer()->GetWindow(GSW_FIRSTCHILD);
         for (int i = 0; i < nID && pItem; i++)
         {
             pItem = pItem->GetWindow(GSW_NEXTSIBLING);
@@ -803,7 +941,7 @@ void SMenuEx::OnMenuEnd()
 {
     m_bMenuInitialized = FALSE;
     SMenuExRoot *pMenuRoot = sobj_cast<SMenuExRoot>(GetRoot());
-    SMenuExItem *pItem = sobj_cast<SMenuExItem>(pMenuRoot->GetWindow(GSW_FIRSTCHILD));
+    SMenuExItem *pItem = sobj_cast<SMenuExItem>(pMenuRoot->GetItemsContainer()->GetWindow(GSW_FIRSTCHILD));
     while (pItem)
     {
         if (pItem->GetSubMenu())
@@ -890,10 +1028,28 @@ void SMenuEx::ShowMenu(UINT uFlag, int x, int y)
     SendInitPopupMenu2Owner(0);
     pMenuRoot->SDispatchMessage(UM_SETSCALE, GetScale(), 0);
 
+    HMONITOR hMor = MonitorFromWindow(m_hWnd, MONITOR_DEFAULTTOPRIMARY);
+    MONITORINFO mi = { sizeof(MONITORINFO), 0 };
+    GetMonitorInfo(hMor, &mi);
+
+    // 按弹出点在显示器上的可用空间限制菜单高度，使超长菜单在屏幕内以滚动条
+    // 展示，而不是被整体翻出屏幕（旧逻辑在 rcMenu.bottom 超界时执行
+    // MoveToY(y - szMenu.cy)，会把 1160px 高的菜单推到 y=-859，顶部被裁切）。
+    // 优先向下展开；下方不足且上方更宽敞时改为向上展开。
+    int nItemHei = pMenuRoot->m_nItemHei.toPixelSize(GetScale());
+    int nMinNeed = smax(3 * nItemHei, 80);
+    int nBelow = mi.rcMonitor.bottom - MENU_SCROLL_SCREEN_MARGIN - y;
+    int nAbove = y - MENU_SCROLL_SCREEN_MARGIN - mi.rcMonitor.top;
+    BOOL bUp = (nBelow < nMinNeed && nAbove > nBelow);
+    int nAvailHei = bUp ? nAbove : nBelow;
+    if (nAvailHei < nItemHei)
+        nAvailHei = nItemHei;
+    pMenuRoot->m_nMaxHei = nAvailHei;
 
     CSize szMenu = pMenuRoot->CalcMenuSize();
 
     pMenuRoot->Move(CRect(CPoint(), szMenu));
+    pMenuRoot->UpdateChildrenPosition();
     if (uFlag & TPM_CENTERALIGN)
     {
         x -= szMenu.cx / 2;
@@ -903,78 +1059,44 @@ void SMenuEx::ShowMenu(UINT uFlag, int x, int y)
         x -= szMenu.cx;
     }
 
-    if (uFlag & TPM_VCENTERALIGN)
-    {
-        y -= szMenu.cy / 2;
-    }
-    else if (uFlag & TPM_BOTTOMALIGN)
-    {
-        y -= szMenu.cy;
-    }
-
-    HMONITOR hMor = MonitorFromWindow(m_hWnd, MONITOR_DEFAULTTOPRIMARY);
-    MONITORINFO mi = { sizeof(MONITORINFO), 0 };
-    GetMonitorInfo(hMor, &mi);
-    CRect rcMenu(CPoint(x, y), szMenu);
-    CRect rcInter;
-    rcInter.IntersectRect(&rcMenu, &mi.rcMonitor);
     int subMenuOffset = m_pParent ? pMenuRoot->m_nSubMenuOffset.toPixelSize(GetScale()) : 0;
-    if (rcInter != rcMenu)
+    int nLeft = x + subMenuOffset;
+    // 水平方向：子菜单贴父菜单右侧，超出显示器右边界时翻到父菜单左侧；
+    // 一级菜单同理在超出时翻到弹出点左侧，最后钳制在显示器内。
+    if (nLeft + szMenu.cx > mi.rcMonitor.right - MENU_SCROLL_SCREEN_MARGIN)
     {
         if (m_pParent)
         {
             SMenuEx *pParent = m_pParent->GetOwnerMenu();
             CRect rcParent = pParent->GetWindowRect();
-            if (rcMenu.right > mi.rcMonitor.right)
-            {
-                rcMenu.MoveToX(x - szMenu.cx - rcParent.Width() - subMenuOffset);
-            }
-            else
-            {
-                rcMenu.MoveToX(x + subMenuOffset);
-            }
-
-            int xOffset = 0, yOffset = 0;
-            if (rcMenu.left < mi.rcMonitor.left)
-                xOffset = mi.rcMonitor.left - rcMenu.left;
-            else if (rcMenu.right > mi.rcMonitor.right)
-                xOffset = mi.rcMonitor.right - rcMenu.right;
-            if (rcMenu.top < mi.rcMonitor.top)
-                yOffset = mi.rcMonitor.top - rcMenu.top;
-            else if (rcMenu.bottom > mi.rcMonitor.bottom)
-                yOffset = mi.rcMonitor.bottom - rcMenu.bottom;
-
-            rcMenu.OffsetRect(xOffset, yOffset);
+            nLeft = rcParent.left - szMenu.cx - subMenuOffset;
         }
         else
         {
-
-            if (rcMenu.right > mi.rcMonitor.right)
-            {
-                rcMenu.MoveToX(x - szMenu.cx - subMenuOffset);
-            }
-            else
-            {
-                rcMenu.MoveToX(x + subMenuOffset);
-            }
-
-            if (rcMenu.top < mi.rcMonitor.top)
-            {
-                rcMenu.MoveToY(y + szMenu.cy);
-            }
-            if (rcMenu.bottom > mi.rcMonitor.bottom)
-            {
-                rcMenu.MoveToY(y - szMenu.cy);
-            }
+            nLeft = x - szMenu.cx - subMenuOffset;
         }
     }
-    else
+    if (nLeft < mi.rcMonitor.left + MENU_SCROLL_SCREEN_MARGIN)
+        nLeft = mi.rcMonitor.left + MENU_SCROLL_SCREEN_MARGIN;
+    if (nLeft + szMenu.cx > mi.rcMonitor.right - MENU_SCROLL_SCREEN_MARGIN)
+        nLeft = mi.rcMonitor.right - MENU_SCROLL_SCREEN_MARGIN - szMenu.cx;
+
+    int nTop = y;
+    if (bUp)
     {
-
-        rcMenu.MoveToX(x + subMenuOffset);
+        // 子菜单向上展开时底部对齐父菜单项底部，一级菜单底部对齐弹出点
+        nTop = y + (m_pParent ? nItemHei : 0) - szMenu.cy;
     }
+    if (uFlag & TPM_VCENTERALIGN)
+        nTop -= szMenu.cy / 2;
+    else if (uFlag & TPM_BOTTOMALIGN)
+        nTop -= szMenu.cy;
+    if (nTop < mi.rcMonitor.top + MENU_SCROLL_SCREEN_MARGIN)
+        nTop = mi.rcMonitor.top + MENU_SCROLL_SCREEN_MARGIN;
+    if (nTop + szMenu.cy > mi.rcMonitor.bottom - MENU_SCROLL_SCREEN_MARGIN)
+        nTop = mi.rcMonitor.bottom - MENU_SCROLL_SCREEN_MARGIN - szMenu.cy;
 
-    SetWindowPos(HWND_TOPMOST, rcMenu.left, rcMenu.top, szMenu.cx, szMenu.cy, SWP_SHOWWINDOW | SWP_NOACTIVATE);
+    SetWindowPos(HWND_TOPMOST, nLeft, nTop, szMenu.cx, szMenu.cy, SWP_SHOWWINDOW | SWP_NOACTIVATE);
     s_MenuData->PushMenuEx(this);
 }
 
@@ -990,7 +1112,8 @@ void SMenuEx::HideMenu(BOOL bUncheckParentItem)
         m_pCheckItem->SetCheck(FALSE);
         m_pCheckItem = NULL;
     }
-    s_MenuData->PopMenuEx();
+    if (s_MenuData && s_MenuData->GetMenuEx() == this)
+        s_MenuData->PopMenuEx();
     if (m_pParent)
     {
         m_pParent->OnSubMenuHided(bUncheckParentItem);
@@ -1167,8 +1290,12 @@ void SMenuEx::RunMenu(HWND hRoot)
 
         if (msg.message == WM_KEYDOWN || msg.message == WM_KEYUP || msg.message == WM_CHAR)
         { // Force-send the keyboard event to the last-level menu window, letting the menu handle the shortcut key
-            HWND menuWnd = s_MenuData->GetMenuEx()->m_hWnd;
-            ::SendMessage(menuWnd, msg.message, msg.wParam, msg.lParam);
+            SMenuEx *pLastMenu = s_MenuData ? s_MenuData->GetMenuEx() : NULL;
+            if (pLastMenu && pLastMenu->m_hWnd)
+            {
+                HWND menuWnd = pLastMenu->m_hWnd;
+                ::SendMessage(menuWnd, msg.message, msg.wParam, msg.lParam);
+            }
         }
 
         if (bMsgQuit)
@@ -1359,6 +1486,8 @@ void SMenuEx::PopupSubMenu(SMenuExItem *pItem, BOOL bCheckFirstItem)
         {
             pSubMenu->m_pCheckItem = pFirstItem;
             pFirstItem->SetCheck(TRUE);
+            if (pMenuRoot->m_pScrollView)
+                pMenuRoot->m_pScrollView->EnsureItemVisible(pFirstItem);
         }
     }
 }
@@ -1371,16 +1500,53 @@ void SMenuEx::OnKeyDown(UINT nChar, UINT nRepCnt, UINT nFlags)
     {
     case VK_UP:
     case VK_DOWN:
+    case VK_PRIOR:
+    case VK_NEXT:
+    case VK_HOME:
+    case VK_END:
+    {
         if (m_pCheckItem)
             m_pCheckItem->SetCheck(FALSE);
-        m_pCheckItem = pMenuRoot->GetNextMenuItem(m_pCheckItem, nChar == VK_DOWN);
+        int nStep = 1;
+        if ((nChar == VK_PRIOR || nChar == VK_NEXT) && pMenuRoot->m_pScrollView)
+        {
+            CRect rcClient;
+            pMenuRoot->m_pScrollView->SWindow::GetClientRect(&rcClient);
+            int nItemHei = pMenuRoot->m_nItemHei.toPixelSize(GetScale());
+            nStep = smax(1, rcClient.Height() / smax(nItemHei, 1) - 1);
+        }
+        BOOL bForward = (nChar == VK_DOWN || nChar == VK_NEXT || nChar == VK_END);
+        if (nChar == VK_HOME || nChar == VK_END)
+        {
+            m_pCheckItem = NULL;
+            SWindow *pContainer = pMenuRoot->GetItemsContainer();
+            SWindow *pMenuItem = pContainer->GetWindow(bForward ? GSW_LASTCHILD : GSW_FIRSTCHILD);
+            while (pMenuItem)
+            {
+                SMenuExItem *pItem = sobj_cast<SMenuExItem>(pMenuItem);
+                if (pItem && !pItem->IsDisabled(TRUE))
+                {
+                    m_pCheckItem = pItem;
+                    break;
+                }
+                pMenuItem = pMenuItem->GetWindow(bForward ? GSW_PREVSIBLING : GSW_NEXTSIBLING);
+            }
+        }
+        else
+        {
+            for (int i = 0; i < nStep; ++i)
+                m_pCheckItem = pMenuRoot->GetNextMenuItem(m_pCheckItem, bForward);
+        }
         if (m_pCheckItem)
         {
             m_pCheckItem->SetCheck(TRUE);
             m_pCheckItem->Invalidate();
+            if (pMenuRoot->m_pScrollView)
+                pMenuRoot->m_pScrollView->EnsureItemVisible(m_pCheckItem);
         }
         OnSelItemChanged(m_pCheckItem, FALSE);
         break;
+    }
     case VK_ESCAPE:
     case VK_LEFT:
         if (m_pParent)
@@ -1407,7 +1573,7 @@ void SMenuEx::OnKeyDown(UINT nChar, UINT nRepCnt, UINT nFlags)
         if (isprint(nChar))
         {
             nChar = tolower(nChar);
-            SMenuExItem *pMenuItem = (SMenuExItem *)pMenuRoot->GetWindow(GSW_FIRSTCHILD);
+            SMenuExItem *pMenuItem = (SMenuExItem *)pMenuRoot->GetItemsContainer()->GetWindow(GSW_FIRSTCHILD);
             while (pMenuItem)
             {
                 if ((UINT)tolower(pMenuItem->GetHotKey()) == nChar)
@@ -1474,7 +1640,7 @@ SWindow *SMenuEx::FindItem(UINT uPos, UINT uFlag)
         if (uPos != -1)
         {
             UINT i = 0;
-            SWindow *p = pMenuRoot->GetWindow(GSW_FIRSTCHILD);
+            SWindow *p = pMenuRoot->GetItemsContainer()->GetWindow(GSW_FIRSTCHILD);
             while (i < uPos && p)
             {
                 i++;
@@ -1485,7 +1651,7 @@ SWindow *SMenuEx::FindItem(UINT uPos, UINT uFlag)
     }
     else // MF_BYCOMMAND
     {
-        pItemRef = pMenuRoot->FindChildByID2<SMenuExItem>(uPos);
+        pItemRef = pMenuRoot->GetItemsContainer()->FindChildByID2<SMenuExItem>(uPos);
     }
     return pItemRef;
 }
@@ -1515,7 +1681,7 @@ BOOL SMenuEx::InsertMenu(UINT uPos, UINT uFlag, int nId, LPCTSTR lpNewItem, int 
     }
     else
     {
-        pMenuRoot->InsertChild(pMenuItem);
+        pMenuRoot->GetItemsContainer()->InsertChild(pMenuItem);
     }
     pMenuItem->GetLayoutParam()->SetMatchParent(Horz);
     if (!(uFlag & MF_SEPARATOR))
@@ -1558,7 +1724,14 @@ BOOL SMenuEx::IniNullMenu(SMenuExRoot *ParentRoot)
         // Copy attributes
         ParentRoot->Copy(pMenuRoot);
     }
-    GetRoot()->InsertChild(pMenuRoot);
+    // Insert into the items container so the nested root stays a sibling of
+    // appended menu items (matching the pre-scrollView layout and the
+    // GetMenuItemCount/GetMenuItem contract).
+    SMenuExRoot *pOwnRoot = sobj_cast<SMenuExRoot>(GetRoot());
+    if (pOwnRoot)
+        pOwnRoot->GetItemsContainer()->InsertChild(pMenuRoot);
+    else
+        GetRoot()->InsertChild(pMenuRoot);
     pMenuRoot->SSendMessage(WM_CREATE);
     pMenuRoot->GetLayoutParam()->SetWrapContent(Both);
     return TRUE;
@@ -1571,7 +1744,7 @@ BOOL SMenuEx::DeleteMenu(UINT uPos, UINT uFlag)
     SWindow *pItemRef = FindItem(uPos, uFlag);
     if (!pItemRef)
         return FALSE;
-    pMenuRoot->DestroyChild(pItemRef);
+    pItemRef->GetParent()->DestroyChild(pItemRef);
     return TRUE;
 }
 
@@ -1628,7 +1801,7 @@ BOOL SMenuEx::CheckMenuRadioItem(UINT idFirst, UINT idLast, UINT idCheck, UINT u
     int idxLast = -1;
     int idxCheck = -1;
 
-    SWindow *pChild = pMenuRoot->GetWindow(GSW_FIRSTCHILD);
+    SWindow *pChild = pMenuRoot->GetItemsContainer()->GetWindow(GSW_FIRSTCHILD);
     int i = 0;
     while (pChild)
     {
@@ -1748,7 +1921,7 @@ int SMenuEx::GetMenuItemCount(CTHIS) SCONST
 {
     SMenuExRoot *pMenuRoot = sobj_cast<SMenuExRoot>(GetRoot());
     SASSERT(pMenuRoot);
-    return pMenuRoot->GetChildrenCount();
+    return pMenuRoot->GetItemsContainer()->GetChildrenCount();
 }
 
 SNSEND
