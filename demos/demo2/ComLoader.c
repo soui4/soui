@@ -1,13 +1,9 @@
-#include <windows.h>
+﻿#include <windows.h>
 #include <config.h>
 #include "ComLoader.h"
 #include <tchar.h>
 #include <commask.h>
-
-#ifndef SCOM_MASK
-#define SCOM_MASK scom_mask_scom_all
-#endif 
-
+#define SCOM_MASK (scom_mask_imgdecoder_stb|scom_mask_render_gdi)
 
 typedef BOOL (*FunCreateInstance)(IObjRef **ppObj);
 
@@ -112,8 +108,9 @@ struct SComInfo s_comInfo[] = {
 
 
 #pragma comment(lib,"Usp10")
+#if(SCOM_MASK&scom_mask_render_skia)
 #pragma comment(lib,"opengl32")
-
+#endif
 
 #if(SCOM_MASK&scom_mask_render_skia)
 #pragma comment(lib,"skia")
@@ -170,54 +167,112 @@ struct SComInfo
 	FunCreateInstance fun;
 };
 
+#if(SCOM_MASK&scom_mask_imgdecoder_gdip) && defined(_WIN32)
 SOUI_COM_C BOOL Decoder_Gdip_SCreateInstance(IObjRef **ppObj);
+#endif
+#if(SCOM_MASK&scom_mask_imgdecoder_wic) && defined(_WIN32)
 SOUI_COM_C BOOL Decoder_Wic_SCreateInstance(IObjRef **ppObj);
+#endif
+#if(SCOM_MASK&scom_mask_imgdecoder_stb)
 SOUI_COM_C BOOL Decoder_Stb_SCreateInstance(IObjRef **ppObj);
+#endif
+#if(SCOM_MASK&scom_mask_render_gdi)
 SOUI_COM_C BOOL Render_Gdi_SCreateInstance(IObjRef **ppObj);
+#endif
+#if(SCOM_MASK&scom_mask_render_skia)
 SOUI_COM_C BOOL Render_Skia_SCreateInstance(IObjRef **ppObj);
+#endif
+#if(SCOM_MASK&scom_mask_render_d2d) && defined(_WIN32)
 SOUI_COM_C BOOL Render_D2D_SCreateInstance(IObjRef **ppObj);
+#endif
+#if(SCOM_MASK&scom_mask_log4z)
 SOUI_COM_C BOOL Log4z_SCreateInstance(IObjRef **ppObj);
+#endif
+#if(SCOM_MASK&scom_mask_resprovider_7z)
 SOUI_COM_C BOOL Resp_7zip_SCreateInstance(IObjRef ** ppObj);
+#endif
+#if(SCOM_MASK&scom_mask_resprovider_zip)
 SOUI_COM_C BOOL Resp_Zip_SCreateInstance(IObjRef ** ppObj);
+#endif
+#if(SCOM_MASK&scom_mask_script_lua)
 SOUI_COM_C BOOL Script_Lua_SCreateInstance(IObjRef ** ppObj);
+#endif
+#if(SCOM_MASK&scom_mask_taskloop)
 SOUI_COM_C BOOL TaskLoop_SCreateInstance(IObjRef **ppObj);
+#endif
+#if(SCOM_MASK&scom_mask_translator)
 SOUI_COM_C BOOL Translator_SCreateInstance(IObjRef **ppObj);
+#endif
 
+/* 表项顺序必须与 ComLoader.h 的 SComID 枚举一致；掩码未启用的项填 NULL，
+   链接器就不会从静态库里抽出对应的 SCreateInstance 及其传递依赖。 */
 struct SComInfo s_comInfo[]={
-#ifdef _WIN32
+#if(SCOM_MASK&scom_mask_imgdecoder_gdip) && defined(_WIN32)
 	{Decoder_Gdip,Decoder_Gdip_SCreateInstance},
+#else
+	{Decoder_Gdip,NULL},
+#endif
+#if(SCOM_MASK&scom_mask_imgdecoder_wic) && defined(_WIN32)
 	{Decoder_Wic,Decoder_Wic_SCreateInstance},
 #else
-{Decoder_Gdip,NULL},
-{Decoder_Wic,NULL},
+	{Decoder_Wic,NULL},
 #endif
+#if(SCOM_MASK&scom_mask_imgdecoder_stb)
 	{Decoder_Stb,Decoder_Stb_SCreateInstance},
+#else
+	{Decoder_Stb,NULL},
+#endif
+#if(SCOM_MASK&scom_mask_render_gdi)
 	{Render_GDI,Render_Gdi_SCreateInstance},
+#else
+	{Render_GDI,NULL},
+#endif
+#if(SCOM_MASK&scom_mask_render_skia)
 	{Render_SKIA,Render_Skia_SCreateInstance},
-#ifdef _WIN32
+#else
+	{Render_SKIA,NULL},
+#endif
+#if(SCOM_MASK&scom_mask_render_d2d) && defined(_WIN32)
 	{Render_D2D,Render_D2D_SCreateInstance},
 #else
-{Render_D2D,NULL},
+	{Render_D2D,NULL},
 #endif
+#if(SCOM_MASK&scom_mask_log4z)
 	{Log4Z,Log4z_SCreateInstance},
-#ifdef DLL_SOUI_COM
+#else
+	{Log4Z,NULL},
+#endif
+#if(SCOM_MASK&scom_mask_resprovider_7z)
 	{Resprovider_7Zip,Resp_7zip_SCreateInstance},
 #else
-{Resprovider_7Zip,NULL},
+	{Resprovider_7Zip,NULL},
 #endif
+#if(SCOM_MASK&scom_mask_resprovider_zip)
 	{Resprovider_Zip,Resp_Zip_SCreateInstance},
-#ifdef DLL_SOUI_COM
+#else
+	{Resprovider_Zip,NULL},
+#endif
+#if(SCOM_MASK&scom_mask_script_lua)
 	{Script_Lua,Script_Lua_SCreateInstance},
 #else
-{Script_Lua,NULL},
+	{Script_Lua,NULL},
 #endif
+#if(SCOM_MASK&scom_mask_taskloop)
 	{TaskLoop,TaskLoop_SCreateInstance},
+#else
+	{TaskLoop,NULL},
+#endif
+#if(SCOM_MASK&scom_mask_translator)
 	{Translator,Translator_SCreateInstance},
+#else
+	{Translator,NULL},
+#endif
 };
 
 BOOL LoadComObj(SComID id,IObjRef ** ppObj)
 {
-	return s_comInfo[id].fun(ppObj);
+	FunCreateInstance fun=s_comInfo[id].fun;
+	return fun ? fun(ppObj) : FALSE;
 }
 
 #endif
