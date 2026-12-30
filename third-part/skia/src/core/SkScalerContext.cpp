@@ -877,12 +877,95 @@ static void dropGlobalFallback(SkFontID primaryID, SkUnichar uni) {
     }
 }
 
+// gGlobalFallbacks is keyed by (primaryID, char), so it only avoids repeating
+// the system scan for the *same* character at another text size. A brand-new
+// character still had to scan every installed font once per primary font.
+// These hints are independent of both character and size: for a given primary
+// font, remember the faces that recently covered its missing glyphs. Before
+// falling back to the expensive system scan, probe those faces first. For CJK
+// UI text almost all Hanzi live in the same CJK face, so N distinct characters
+// cost one full scan instead of N.
+struct GlobalFallbackHint {
+    SkFontID    fPrimaryID;
+    SkTypeface* fTypeface;   // owned: one ref held by the hint list
+};
+static SkTDArray<GlobalFallbackHint> gGlobalHints;
+static const int kMaxHintsPerPrimary = 4;
+static const int kMaxGlobalHints = 64;
+
+static void queryGlobalHints(SkFontID primaryID, SkTDArray<SkTypeface*>* out) {
+    SkAutoMutexAcquire ac(gGlobalFallbackMutex);
+    // Prefer hints recorded for this exact primary font, then fall back to
+    // recently verified hints from other primaries (e.g. the normal weight of
+    // the same family). A CJK fallback is usually shared across weights and
+    // sizes, so the whole process needs at most one full system scan.
+    int n = 0;
+    for (int pass = 0; pass < 2 && n < kMaxHintsPerPrimary; ++pass) {
+        for (int i = 0; i < gGlobalHints.count() && n < kMaxHintsPerPrimary; ++i) {
+            const GlobalFallbackHint& e = gGlobalHints[i];
+            if ((pass == 0) != (e.fPrimaryID == primaryID))
+                continue;
+            SkTypeface* tf = e.fTypeface;
+            bool dup = false;
+            for (int k = 0; k < out->count(); ++k) {
+                if ((*out)[k] == tf) {
+                    dup = true;
+                    break;
+                }
+            }
+            if (dup)
+                continue;
+            tf->ref();   // caller owns one ref per returned hint
+            *out->append() = tf;
+            ++n;
+        }
+    }
+}
+
+static void cacheGlobalHint(SkFontID primaryID, SkTypeface* fb) {
+    SkAutoMutexAcquire ac(gGlobalFallbackMutex);
+    int perPrimary = 0;
+    for (int i = 0; i < gGlobalHints.count(); ) {
+        GlobalFallbackHint& e = gGlobalHints[i];
+        if (e.fPrimaryID == primaryID) {
+            if (e.fTypeface == fb) {
+                if (i > 0) {
+                    GlobalFallbackHint hit = e;
+                    gGlobalHints.remove(i);
+                    *gGlobalHints.insert(0) = hit;
+                }
+                return;
+            }
+            ++perPrimary;
+            if (perPrimary >= kMaxHintsPerPrimary) {
+                e.fTypeface->unref();
+                gGlobalHints.remove(i);
+                continue;
+            }
+        }
+        ++i;
+    }
+    if (gGlobalHints.count() >= kMaxGlobalHints) {
+        int last = gGlobalHints.count() - 1;   // evict least recently used
+        gGlobalHints[last].fTypeface->unref();
+        gGlobalHints.remove(last);
+    }
+    GlobalFallbackHint* e = gGlobalHints.insert(0);
+    e->fPrimaryID = primaryID;
+    e->fTypeface = fb;
+    fb->ref();
+}
+
 void SkScalerContext::ClearFontFallbackCache() {
     SkAutoMutexAcquire ac(gGlobalFallbackMutex);
     for (int i = 0; i < gGlobalFallbacks.count(); ++i) {
         gGlobalFallbacks[i].fFallback->unref();
     }
     gGlobalFallbacks.setCount(0);
+    for (int i = 0; i < gGlobalHints.count(); ++i) {
+        gGlobalHints[i].fTypeface->unref();
+    }
+    gGlobalHints.setCount(0);
 }
 
 // The fallback context must really map this character. SkTypeface::CreateFromName
@@ -911,7 +994,7 @@ SkScalerContext* SkScalerContext::createVerifiedFallbackContext(SkTypeface* type
     if (fNextFallbackSourceId > 15) {
         fNextFallbackSourceId = 1;
     }
-    FallbackFont* slot = fFallbackFonts.append();
+    FallbackFont* slot = fFallbackFonts.insert(0);   // MRU first
     slot->fTypeface = typeface;       // takes ownership
     slot->fScalerContext = ctx;
     return ctx;
@@ -952,7 +1035,30 @@ SkScalerContext* SkScalerContext::findOrCreateFallbackContext(SkUnichar uni) {
             fallbackTypeface = fallback(fTypeface.get(), uni);
         }
 
-        // Then fall back to the system font manager (full font scan).
+        // Then probe the recently used fallback faces of this primary font.
+        // They are keyed by neither char nor size, so a new Hanzi is almost
+        // always covered by the same CJK face that covered the previous one.
+        if (!fallbackTypeface) {
+            SkTDArray<SkTypeface*> hints;
+            queryGlobalHints(primaryID, &hints);
+            SkScalerContext* hintCtx = NULL;
+            for (int i = 0; i < hints.count() && !hintCtx; ++i) {
+                hints[i]->ref();   // consumed by createVerifiedFallbackContext
+                hintCtx = createVerifiedFallbackContext(hints[i], uni);
+                if (hintCtx) {
+                    cacheGlobalHint(primaryID, hints[i]);
+                    cacheGlobalFallback(primaryID, uni, hints[i]);
+                }
+            }
+            for (int i = 0; i < hints.count(); ++i) {
+                hints[i]->unref();   // drop the query ref
+            }
+            if (hintCtx) {
+                return hintCtx;
+            }
+        }
+
+        // Finally fall back to the system font manager (full font scan).
         if (!fallbackTypeface) {
             SkFontMgr* fontMgr = SkFontMgr::RefDefault();
             if (fontMgr) {
@@ -987,7 +1093,11 @@ SkScalerContext* SkScalerContext::findOrCreateFallbackContext(SkUnichar uni) {
         // Selected face did not actually cover the character. Drop it so a
         // later draw can try a different fallback instead of reusing it.
         dropGlobalFallback(primaryID, uni);
+        return NULL;
     }
+    // On success fFallbackFonts now owns a ref to fallbackTypeface, so it is
+    // safe to remember it as a character/size-independent hint for this primary.
+    cacheGlobalHint(primaryID, fallbackTypeface);
     return ctx;
 }
 

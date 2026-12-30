@@ -2685,7 +2685,7 @@ static int CalculateFontScore(const LOGFONT &lf, const SkFontStyle &targetStyle,
     // Character set matching (prefer same charset)
     // ANSI_CHARSET = 0, DEFAULT_CHARSET = 1, SYMBOL_CHARSET = 2, etc.
     // Small penalty for different charset
-    if (lf.lfCharSet == byCharset)
+    if (lf.lfCharSet != byCharset)
     {
         score += 100;
     }
@@ -2773,29 +2773,62 @@ SkTypeface *SkFontMgrGDI::onMatchFamilyStyleCharacter(const char familyName[], c
     
     // Step 2: Search all available fonts and find the best match
     HDC hdc = ::CreateCompatibleDC(NULL);
-    
+
+    // For Hanzi, probing only the requested glyph picks an arbitrary face that
+    // happens to contain that one code point (often a Japanese/Korean/Traditional
+    // font), so the next Hanzi misses again and triggers another full scan.
+    // Probe a few common Simplified Chinese glyphs in the same GetGlyphIndicesW
+    // call (no extra HFONT creation) and strongly prefer faces covering all of
+    // them, so one full scan yields a stable CJK fallback for the whole run.
+    const bool isCjk = (character >= 0x4E00 && character <= 0x9FFF) ||
+                       (character >= 0x3400 && character <= 0x4DBF);
+    const int kProbeCount = 5;
+    // Simplified-only glyphs distinguish SC faces from JP/KR/TC faces that
+    // share the most common Hanzi but use different traditional forms.
+    WCHAR probe[kProbeCount] = {
+        (WCHAR)character, L'\u8fd9', L'\u56fd', L'\u53d1', L'\u8bf4'
+    };
+    const int probeCount = isCjk ? kProbeCount : 1;
+
     int bestScore = INT_MAX;
     int bestIndex = -1;
     LOGFONT bestLogFont;
-    
+
     for (int i = 0; i < fLogFontArray.count(); ++i) {
         LOGFONT lf = fLogFontArray[i].elfLogFont;
-        
-        // First check if this font has the required character
-        if (!FontHasCharacter2(hdc, lf, (WCHAR)character)) {
-            continue;  // Skip fonts that don't have the character
+
+        HFONT hFont = ::CreateFontIndirect(&lf);
+        HFONT hOldFont = (HFONT)::SelectObject(hdc, hFont);
+        WORD glyphs[kProbeCount] = {0};
+        BOOL ok = ::GetGlyphIndicesW(hdc, probe, probeCount, glyphs,
+                                     GGI_MARK_NONEXISTING_GLYPHS);
+        ::SelectObject(hdc, hOldFont);
+        ::DeleteObject(hFont);
+
+        if (!ok || glyphs[0] == 0xFFFF) {
+            continue;  // Skip fonts that don't have the requested character
         }
-        
+
         // Calculate match score
         int score = CalculateFontScore(lf, fontstyle, byCharset);
-        
+        if (isCjk) {
+            int extra = 0;
+            for (int k = 1; k < probeCount; ++k) {
+                if (glyphs[k] != 0xFFFF)
+                    ++extra;
+            }
+            score += (probeCount - 1 - extra) * 200;
+            if (lf.lfCharSet == GB2312_CHARSET)
+                score -= 200;   // prefer Simplified Chinese faces for Hanzi
+        }
+
         if (score < bestScore) {
             bestScore = score;
             bestIndex = i;
             bestLogFont = lf;
         }
     }
-    
+
     DeleteDC(hdc);
     
     // Step 3: Create typeface from the best matching font

@@ -50,6 +50,21 @@ class SHexEdit : public SPanel {
         return m_xData.Size();
     }
 
+    /** Byte-level diff highlighting for side-by-side binary comparison.
+     *  pDiffMask[i] != 0 marks byte i as differing or missing on this side.
+     *  Pass NULL (or call ClearDiffHighlight) to disable highlighting.
+     */
+    void SetDiffHighlight(const BYTE *pDiffMask, UINT nLen,
+                          COLORREF crDiffBkgnd, COLORREF crDiffText,
+                          bool bUpdate = false);
+    void ClearDiffHighlight(bool bUpdate = false);
+    bool HasDiffHighlight() const { return m_bDiffHighlight; }
+
+    /** Public scroll/synchronization helpers for paired hex views. */
+    UINT GetTopRow() const { return m_nScrollPostionY; }
+    void SetTopRow(UINT nRow, bool bUpdate = false) { SetScrollPositionY(nRow, bUpdate); }
+    void EnsureOffsetVisible(UINT nOffset, bool bUpdate = false);
+
     void Undo();
     void Redo();
     BOOL CanUndo()
@@ -217,6 +232,11 @@ class SHexEdit : public SPanel {
     WORD m_nMouseRepSpeed;
     WORD m_nMouseRepCounter;
     bool m_bIsMouseRepActive;
+
+    std::vector<BYTE> m_diffMask;
+    bool m_bDiffHighlight;
+    COLORREF m_crDiffBkgnd;
+    COLORREF m_crDiffText;
 
     bool m_overwriteMode;
     bool m_bShowAddress;

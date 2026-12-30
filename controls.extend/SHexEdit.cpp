@@ -153,6 +153,9 @@ SHexEdit::SHexEdit()
     , m_dwZeroAddr(0)
     , m_nColNumberSize(2)
     , m_bShowColNumber(true)
+    , m_bDiffHighlight(false)
+    , m_crDiffBkgnd(RGBA(255, 170, 170, 255))
+    , m_crDiffText(RGBA(120, 0, 0, 255))
 {
     m_bFocusable = TRUE;
     memset(&m_tPaintDetails, 0, sizeof(m_tPaintDetails));
@@ -208,6 +211,8 @@ void SHexEdit::ReInitialize()
     m_undo = 0;
     m_redo = 0;
     m_bRecalc = true;
+    m_diffMask.clear();
+    m_bDiffHighlight = false;
 }
 
 void SHexEdit::SetData(const SByteArray &data)
@@ -233,6 +238,43 @@ void SHexEdit::SetData(const BYTE *data, UINT len)
     Invalidate();
     EventHexEditDataChanged evt(this);
     FireEvent(evt);
+}
+
+void SHexEdit::SetDiffHighlight(const BYTE *pDiffMask, UINT nLen,
+                                COLORREF crDiffBkgnd, COLORREF crDiffText,
+                                bool bUpdate)
+{
+    m_diffMask.clear();
+    if (pDiffMask && nLen > 0)
+        m_diffMask.assign(pDiffMask, pDiffMask + nLen);
+    m_bDiffHighlight = !m_diffMask.empty();
+    m_crDiffBkgnd = crDiffBkgnd;
+    m_crDiffText = crDiffText;
+    if (bUpdate)
+        Invalidate();
+}
+
+void SHexEdit::ClearDiffHighlight(bool bUpdate)
+{
+    m_diffMask.clear();
+    m_bDiffHighlight = false;
+    if (bUpdate)
+        Invalidate();
+}
+
+void SHexEdit::EnsureOffsetVisible(UINT nOffset, bool bUpdate)
+{
+    if (m_tPaintDetails.nBytesPerRow == 0)
+        return;
+    UINT nRow = nOffset / m_tPaintDetails.nBytesPerRow;
+    UINT nTop = m_nScrollPostionY;
+    UINT nVisible = m_tPaintDetails.nFullVisibleLines;
+    if (nVisible == 0)
+        nVisible = 1;
+    if (nRow < nTop)
+        SetScrollPositionY(nRow, bUpdate);
+    else if (nRow >= nTop + nVisible)
+        SetScrollPositionY(nRow - nVisible + 1, bUpdate);
 }
 
 bool SHexEdit::IsSelection() const
@@ -846,13 +888,25 @@ void SHexEdit::PaintHexData(IRenderTarget *pRT)
             pSelectionBufPtrEnd = pBufPtr;
         }
         // first draw all normal, one glyph per fixed cell to match the header grid
-        pRT->SetTextColor(m_tHexTxtCol);
+        UINT nRowBase = (UINT)(pDataPtr - m_xData.GetData());
         for (int i = 0; pBuf[i] != _T('\0'); ++i)
         {
             if (pBuf[i] == _T(' '))
                 continue;
             CRect rcChar(cHexRect);
             rcChar.left = cHexRect.left + i * (int)m_tPaintDetails.nCharacterWidth;
+            rcChar.right = rcChar.left + 2 * (int)m_tPaintDetails.nCharacterWidth;
+            UINT nByteAt = nRowBase + (UINT)(i / 3);
+            bool bDiff = m_bDiffHighlight && nByteAt < m_diffMask.size() && m_diffMask[nByteAt] != 0;
+            if (bDiff)
+            {
+                pRT->FillSolidRect(rcChar, m_crDiffBkgnd);
+                pRT->SetTextColor(m_crDiffText);
+            }
+            else
+            {
+                pRT->SetTextColor(m_tHexTxtCol);
+            }
             pRT->DrawText(&pBuf[i], 1, (LPRECT)rcChar, DT_LEFT | DT_TOP | DT_SINGLELINE | DT_NOPREFIX);
         }
 
@@ -984,13 +1038,23 @@ void SHexEdit::PaintAsciiData(IRenderTarget *pRT)
             pSelectionBufPtrEnd = pBufPtr;
         }
 
-        pRT->SetTextColor(m_tAsciiTxtCol);
         int nChars = (int)(pBufPtr - pBuf);
         for (int i = 0; i < nChars; ++i)
         {
             TCHAR ch = (TCHAR)(unsigned char)pBuf[i];
             CRect rcChar(cAsciiRect);
             rcChar.left = cAsciiRect.left + i * (int)m_tPaintDetails.nCharacterWidth;
+            UINT nByteAt = nAdr + (UINT)i;
+            bool bDiff = m_bDiffHighlight && nByteAt < m_diffMask.size() && m_diffMask[nByteAt] != 0;
+            if (bDiff)
+            {
+                pRT->FillSolidRect(rcChar, m_crDiffBkgnd);
+                pRT->SetTextColor(m_crDiffText);
+            }
+            else
+            {
+                pRT->SetTextColor(m_tAsciiTxtCol);
+            }
             pRT->DrawText(&ch, 1, (LPRECT)rcChar, DT_LEFT | DT_TOP | DT_SINGLELINE | DT_NOPREFIX);
         }
 
