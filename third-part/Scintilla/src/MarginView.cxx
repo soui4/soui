@@ -118,21 +118,21 @@ void MarginView::DropGraphics(bool freeObjects) {
 		pixmapSelPatternOffset1 = 0;
 	} else {
 		if (pixmapSelMargin)
-			pixmapSelMargin->Release();
+			pixmapSelMargin->Reset();
 		if (pixmapSelPattern)
-			pixmapSelPattern->Release();
+			pixmapSelPattern->Reset();
 		if (pixmapSelPatternOffset1)
-			pixmapSelPatternOffset1->Release();
+			pixmapSelPatternOffset1->Reset();
 	}
 }
 
 void MarginView::AllocateGraphics(const ViewStyle &vsDraw) {
 	if (!pixmapSelMargin)
-		pixmapSelMargin = Surface::Allocate(vsDraw.technology);
+		pixmapSelMargin = Surface::Allocate();
 	if (!pixmapSelPattern)
-		pixmapSelPattern = Surface::Allocate(vsDraw.technology);
+		pixmapSelPattern = Surface::Allocate();
 	if (!pixmapSelPatternOffset1)
-		pixmapSelPatternOffset1 = Surface::Allocate(vsDraw.technology);
+		pixmapSelPatternOffset1 = Surface::Allocate();
 }
 
 void MarginView::RefreshPixMaps(Surface *surfaceWindow, WindowID wid, const ViewStyle &vsDraw) {

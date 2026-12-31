@@ -892,6 +892,7 @@ SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IRenderFactory_CreatePathEffect(soui_IRe
 SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IRenderFactory_CreateMaskFilter(soui_IRenderFactory *self, const soui_guid * guidEffect, soui_IMaskFilter ** ppMaskFilter);
 SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IRenderFactory_CreateImageFilter(soui_IRenderFactory *self, const soui_guid * guidEffect, soui_IImageFilter ** ppImageFilter);
 SOUI_CAPI soui_IFontS * SOUI_CAPI_CALL soui_IRenderFactory_GetDefFont(soui_IRenderFactory *self);
+SOUI_CAPI const char * SOUI_CAPI_CALL soui_IRenderFactory_Name(soui_IRenderFactory *self);
 
 /* ===== IRenderObj ===== */
 SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_IRenderObj_AddRef(soui_IRenderObj *self);
@@ -980,6 +981,7 @@ SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IRenderTarget_GetAntiAlias(soui_IRenderT
 SOUI_CAPI void SOUI_CAPI_CALL soui_IRenderTarget_SetImageFilter(soui_IRenderTarget *self, soui_IImageFilter * pImageEffect);
 SOUI_CAPI soui_IImageFilter * SOUI_CAPI_CALL soui_IRenderTarget_GetImageFilter(soui_IRenderTarget *self);
 SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IRenderTarget_DrawSVG(soui_IRenderTarget *self, soui_ISvgObj * pSvg, const soui_rect * pRect, const soui_rect * prcSrc, soui_uint8 byAlpha);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IRenderTarget_MeasureTextEx(soui_IRenderTarget *self, const char * pszText, soui_int32 cchLen, soui_int32 * pDx, soui_size * psz);
 
 /* ===== ISvgObj ===== */
 SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_ISvgObj_AddRef(soui_ISvgObj *self);

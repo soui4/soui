@@ -76,6 +76,9 @@ headless 没有 `WM_CREATE`，原生只在该分支完成的一次性初始化�
 
 ### 2.3 渲染
 
+> **注意**：本节描述的 `HDC` + `AlphaBackup`/`AlphaRestore` 路径已被 `SurfaceFactory` 重构取代，
+> 当前渲染设计与实现见 [`surface_factory_design.md`](surface_factory_design.md)。
+
 `OnPaint` 构造一个合成的 `PAINTSTRUCT`（`hdc`/`rcPaint` 来自属主传入的 HDC 与客户矩形），
 走 `WndPaint` 既有的 **OCX 分支**（`wParam != 0` 表示外部传入 `PAINTSTRUCT*`），不新增渲染管线。
 

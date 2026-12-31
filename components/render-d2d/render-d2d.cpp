@@ -1655,10 +1655,80 @@ HRESULT SRenderTarget_D2D::DrawText(LPCTSTR pszText, int cchLen, LPRECT pRc, UIN
 
 HRESULT SRenderTarget_D2D::MeasureText(LPCTSTR pszText, int cchLen, SIZE *psz)
 {
-    RECT rc = { 0, 0, 10000000, 10000000 };
-    DrawText(pszText, cchLen, &rc, DT_SINGLELINE | DT_CALCRECT);
-    psz->cx = rc.right;
-    psz->cy = rc.bottom;
+    return MeasureTextEx(pszText, cchLen, NULL, psz);
+}
+
+HRESULT SRenderTarget_D2D::MeasureTextEx(LPCTSTR pszText, int cchLen, int *pDx, SIZE *psz)
+{
+    if (cchLen < 0)
+        cchLen = (int)_tcslen(pszText);
+
+    SRenderFactory_D2D *pFactoryD2D = (SRenderFactory_D2D *)(IRenderFactory *)m_pRenderFactory;
+    IDWriteFactory *pWriteFac = pFactoryD2D ? pFactoryD2D->GetDWriteFactory() : NULL;
+    SFont_D2D *pFontD2D = (SFont_D2D *)m_curFont;
+    IDWriteTextFormat *txtFormat = pFontD2D ? pFontD2D->GetFont() : NULL;
+    if (!pWriteFac || !txtFormat)
+        return E_FAIL;
+
+    // 只测量原始数据：不经过 DrawText（DT_CALCRECT 会剥离 '&' 助记符并处理
+    // '\n'/'\r'，破坏测量语义）。MeasureText 与 MeasureTextEx 共用同一 layout。
+    SComPtr<IDWriteTextLayout> layout;
+    HRESULT hr = pWriteFac->CreateTextLayout(pszText ? pszText : _T(""), (UINT32)cchLen,
+        txtFormat, 10000000.0f, 10000000.0f, &layout);
+    if (FAILED(hr) || !layout)
+        return E_FAIL;
+
+    DWRITE_TEXT_METRICS metrics;
+    if (FAILED(layout->GetMetrics(&metrics)))
+        return E_FAIL;
+    const int totalWidth = (int)ceil(metrics.widthIncludingTrailingWhitespace);
+    if (psz)
+    {
+        psz->cx = totalWidth;
+        psz->cy = (int)ceil(metrics.height);
+    }
+    if (!pDx || cchLen <= 0)
+        return S_OK;
+
+    UINT32 cClusters = 0;
+    layout->GetClusterMetrics(NULL, 0, &cClusters);
+    if (cClusters == 0)
+        return E_FAIL;
+
+    std::vector<DWRITE_CLUSTER_METRICS> clusters(cClusters);
+    UINT32 cActual = 0;
+    hr = layout->GetClusterMetrics(&clusters[0], cClusters, &cActual);
+    if (FAILED(hr) || cActual == 0)
+        return E_FAIL;
+
+    // DirectWrite 的 cluster 宽度已含 shaping/kerning，按 cluster 内字符数分摊
+    // 得到每个 UTF-16 代码单元的累计结束位置（同 GDI GetTextExtentExPoint 的 lpDx）。
+    double acc = 0.0;
+    int charPos = 0;
+    for (UINT32 c = 0; c < cActual && charPos < cchLen; ++c)
+    {
+        const int n = (int)clusters[c].length;
+        const double step = clusters[c].width / (n > 0 ? n : 1);
+        for (int k = 0; k < n && charPos < cchLen; ++k)
+        {
+            acc += step;
+            pDx[charPos++] = (int)acc;
+        }
+    }
+    for (; charPos < cchLen; ++charPos)
+        pDx[charPos] = (int)acc;
+
+    // 与 layout 报告的总宽对齐，避免 cluster 累加的浮点误差导致光标/选区错位
+    if (acc > 0.0 && totalWidth > 0)
+    {
+        const double scale = (double)totalWidth / acc;
+        if (fabs(scale - 1.0) > 1e-6)
+        {
+            for (int i = 0; i < cchLen; ++i)
+                pDx[i] = (int)(pDx[i] * scale);
+        }
+    }
+    pDx[cchLen - 1] = totalWidth;
     return S_OK;
 }
 

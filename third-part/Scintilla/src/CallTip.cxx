@@ -257,7 +257,7 @@ PRectangle CallTip::CallTipStart(int pos, Point pt, int textHeight, const char *
 	clickPlace = 0;
 	val = defn;
 	codePage = codePage_;
-	Surface *surfaceMeasure = Surface::Allocate(technology);
+	Surface *surfaceMeasure = Surface::Allocate();
 	if (!surfaceMeasure)
 		return PRectangle();
 	surfaceMeasure->Init(wParent.GetID());

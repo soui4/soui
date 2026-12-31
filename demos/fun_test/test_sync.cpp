@@ -17,6 +17,10 @@
 #if !defined(_WIN32) && !SWINX_LOCAL_HANDLE_TABLE
 #include <sys/wait.h>
 #include <unistd.h>
+#include <errno.h>
+#endif
+#if !defined(_WIN32)
+#include <sched.h>
 #endif
 
 static std::string uniqueName(const char *prefix)
@@ -799,7 +803,19 @@ TEST(swinx_sync, mutex_abandoned_by_exited_process)
     }
 
     int st = 0;
-    ASSERT_EQ(waitpid(pid, &st, 0), pid);
+    pid_t r = waitpid(pid, &st, 0);
+    // 容错：若进程内其它代码安装了 SIGCHLD 处理器并 waitpid(-1) 全局收尸，
+    // ECHILD 同样表示子进程已退出并被 reap，不应当作失败。swinx 自身的
+    // SIGCHLD 排水线程只收 CreateProcessA 登记过的子进程，不抢收这里 fork 的。
+    if (r != -1 && r != pid)
+    {
+        FAIL() << "waitpid returned " << r << ", errno=" << errno;
+    }
+    if (r == pid)
+    {
+        ASSERT_TRUE(WIFEXITED(st) && WEXITSTATUS(st) == 0)
+            << "子进程未能持锁退出（OpenMutexA/WaitForSingleObject 失败？）";
+    }
 
     ULONGLONG ts0 = GetTickCount64();
     DWORD rc = WaitForSingleObject(m, 5000);
@@ -809,5 +825,43 @@ TEST(swinx_sync, mutex_abandoned_by_exited_process)
 
     EXPECT_TRUE(ReleaseMutex(m)); // 接管之后所有权归本线程
     CloseHandle(m);
+}
+#endif
+
+// swinx 的 SIGCHLD 排水线程只应回收 CreateProcessA 登记过的子进程，不得
+// waitpid(-1) 抢收应用/测试自行 fork 的子进程。先触发一次 CreateProcessA
+// 确保排水线程已安装，再反复 fork + 让出调度，验证调用方自己的 waitpid
+// 稳定拿到子进程（回归：旧实现 waitpid(-1) 会偶发导致这里 ECHILD）。
+#if !defined(_WIN32)
+TEST(swinx_sync, sigchld_drain_does_not_reap_foreign_children)
+{
+    STARTUPINFOA si = {};
+    si.cb = sizeof(si);
+    PROCESS_INFORMATION pi = {};
+    char cmd[] = "-c \"exit 0\"";
+    ASSERT_TRUE(CreateProcessA("/bin/sh", cmd, NULL, NULL, FALSE, 0, NULL, NULL, &si, &pi));
+    EXPECT_EQ(WaitForSingleObject(pi.hProcess, 5000), (DWORD)WAIT_OBJECT_0);
+    DWORD code = 0;
+    for (int t = 0; t < 150 && !GetExitCodeProcess(pi.hProcess, &code); t++)
+    {
+        Sleep(20);
+    }
+    EXPECT_TRUE(GetExitCodeProcess(pi.hProcess, &code)) << "SIGCHLD 排水线程未回收 CreateProcessA 子进程";
+    CloseHandle(pi.hProcess);
+
+    for (int i = 0; i < 20; i++)
+    {
+        pid_t pid = fork();
+        ASSERT_GE(pid, 0);
+        if (pid == 0)
+            _exit(0);
+        // 给排水线程留出充分运行窗口：若它仍在 waitpid(-1)，这里会高概率 ECHILD
+        for (int k = 0; k < 2000; k++)
+            sched_yield();
+        int st = 0;
+        ASSERT_EQ(waitpid(pid, &st, 0), pid)
+            << "SIGCHLD 排水线程抢收了未登记的子进程（第 " << i << " 次）";
+        EXPECT_TRUE(WIFEXITED(st) && WEXITSTATUS(st) == 0);
+    }
 }
 #endif

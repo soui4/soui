@@ -1709,9 +1709,32 @@ HRESULT SRenderTarget_GDI::DrawText(LPCTSTR pszText, int cchLen, LPRECT pRc, UIN
 
 HRESULT SRenderTarget_GDI::MeasureText(LPCTSTR pszText, int cchLen, SIZE *psz)
 {
+    return MeasureTextEx(pszText, cchLen, NULL, psz);
+}
+
+HRESULT SRenderTarget_GDI::MeasureTextEx(LPCTSTR pszText, int cchLen, int *pDx, SIZE *psz)
+{
     if (cchLen < 0)
         cchLen = (int)_tcslen(pszText);
-    ::GetTextExtentPoint32(m_hdc, pszText, cchLen, psz);
+    if (cchLen <= 0)
+    {
+        // 空串只取当前字体的行高，与 GetTextExtentPoint32 的原始测量口径一致
+        if (psz)
+            ::GetTextExtentPoint32(m_hdc, _T(""), 0, psz);
+        return S_OK;
+    }
+    if (!pDx)
+    {
+        if (psz)
+            ::GetTextExtentPoint32(m_hdc, pszText, cchLen, psz);
+        return S_OK;
+    }
+    SIZE sz = { 0, 0 };
+    // nMaxExtent 取足够大，确保所有字符的累计宽度都写入 pDx
+    if (!::GetTextExtentExPoint(m_hdc, pszText, cchLen, 0x7FFFFFFF, NULL, pDx, &sz))
+        return E_FAIL;
+    if (psz)
+        *psz = sz;
     return S_OK;
 }
 

@@ -12,14 +12,8 @@
 namespace Scintilla {
 #endif
 
-extern void Platform_Initialise(void *hInstance);
-extern void Platform_Finalise(bool fromDllMain);
-
-#if defined(USE_D2D)
-extern bool LoadD2D();
-extern ID2D1Factory *pD2DFactory;
-extern IDWriteFactory *pIDWriteFactory;
-#endif
+/* Platform_Initialise / Platform_Finalise are public C API declared in Scintilla.h. */
+extern "C" int Platform_IsInitialised(void);
 
 #ifdef SCI_NAMESPACE
 }

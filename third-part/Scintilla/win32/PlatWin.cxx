@@ -27,28 +27,18 @@
 #include <richedit.h>
 #include <windowsx.h>
 
-#if defined(NTDDI_WIN7) && !defined(DISABLE_D2D)
-#define USE_D2D 1
-#endif
-
-#if defined(USE_D2D)
-#include <d2d1.h>
-#include <dwrite.h>
-#endif
-
 #include "Platform.h"
+#include "SurfaceFactory.h"
+#include "SurfaceFactoryGDI.h"
+#include "PlatWinInternal.h"
 #include "StringCopy.h"
 #include "XPM.h"
 #include "UniConversion.h"
-#include "FontQuality.h"
 
 #ifndef IDC_HAND
 #define IDC_HAND MAKEINTRESOURCE(32649)
 #endif
 
-#ifndef SPI_GETFONTSMOOTHINGCONTRAST
-#define SPI_GETFONTSMOOTHINGCONTRAST	0x200C
-#endif
 
 static void *PointerFromWindow(HWND hWnd) {
 	return reinterpret_cast<void *>(::GetWindowLongPtr(hWnd, 0));
@@ -58,7 +48,10 @@ static void SetWindowPointer(HWND hWnd, void *ptr) {
 	::SetWindowLongPtr(hWnd, 0, reinterpret_cast<LONG_PTR>(ptr));
 }
 
-extern UINT CodePageFromCharSet(DWORD characterSet, UINT documentCodePage);
+// Platform_Initialise / Platform_Finalise are declared as public C API in
+// Scintilla.h. Static-build hosts must call them explicitly; no implicit
+// initialisation or atexit cleanup is performed inside Scintilla.
+extern "C" void Platform_Initialise(void *hInstance);
 
 // Declarations needed for functions dynamically loaded as not available on all Windows versions.
 typedef BOOL (WINAPI *AlphaBlendSig)(HDC, int, int, int, int, HDC, int, int, int, int, BLENDFUNCTION);
@@ -69,10 +62,10 @@ typedef BOOL (WINAPI *GetMonitorInfoSig)(HMONITOR, LPMONITORINFO);
 static CRITICAL_SECTION crPlatformLock;
 static HINSTANCE hinstPlatformRes = 0;
 // crPlatformLock is a plain (zero-initialised) CRITICAL_SECTION that must be
-// set up once via Platform_Initialise before any EnterCriticalSection. Both the
-// native (Scintilla_RegisterClasses) and the headless (CreateHeadless) entry
-// points can run, and either may come first, so guard it to be initialised only
-// once. Combined with the Reset in Platform_Finalise this keeps both paths safe.
+// set up once via Platform_Initialise before any EnterCriticalSection. Creating
+// an editor, Surface or Font before that call fails instead of initialising
+// implicitly. Combined with the reset in Platform_Finalise this keeps repeated
+// init/finalise cycles safe.
 static bool s_platformInitialised = false;
 
 static HMODULE hDLLImage = 0;
@@ -93,150 +86,53 @@ Point Point::FromLong(long lpoint) {
 	return Point(static_cast<short>(LOWORD(lpoint)), static_cast<short>(HIWORD(lpoint)));
 }
 
-static RECT RectFromPRectangle(PRectangle prc) {
-	RECT rc = {static_cast<LONG>(prc.left), static_cast<LONG>(prc.top),
-		static_cast<LONG>(prc.right), static_cast<LONG>(prc.bottom)};
-	return rc;
+FormatAndMetrics::FormatAndMetrics(HFONT hfont_, int extraFontFlag_, int characterSet_) :
+	technology(SCWIN_TECH_GDI), hfont(hfont_), lf(),
+	pBackendData(0), pfnReleaseBackend(0), pfnFillLogFont(0),
+	extraFontFlag(extraFontFlag_), characterSet(characterSet_),
+	yAscent(2), yDescent(1), yInternalLeading(0) {
 }
 
-#if defined(USE_D2D)
-IDWriteFactory *pIDWriteFactory = 0;
-ID2D1Factory *pD2DFactory = 0;
-IDWriteRenderingParams *defaultRenderingParams = 0;
-IDWriteRenderingParams *customClearTypeRenderingParams = 0;
-
-static HMODULE hDLLD2D = NULL;
-static HMODULE hDLLDWrite = NULL;
-
-bool LoadD2D() {
-	static bool triedLoadingD2D = false;
-	if (!triedLoadingD2D) {
-		typedef HRESULT (WINAPI *D2D1CFSig)(D2D1_FACTORY_TYPE factoryType, REFIID riid,
-			CONST D2D1_FACTORY_OPTIONS *pFactoryOptions, IUnknown **factory);
-		typedef HRESULT (WINAPI *DWriteCFSig)(DWRITE_FACTORY_TYPE factoryType, REFIID iid,
-			IUnknown **factory);
-
-		hDLLD2D = ::LoadLibraryEx(TEXT("D2D1.DLL"), 0, 0x00000800 /*LOAD_LIBRARY_SEARCH_SYSTEM32*/);
-		if (hDLLD2D) {
-			D2D1CFSig fnD2DCF = (D2D1CFSig)::GetProcAddress(hDLLD2D, "D2D1CreateFactory");
-			if (fnD2DCF) {
-				// A single threaded factory as Scintilla always draw on the GUI thread
-				fnD2DCF(D2D1_FACTORY_TYPE_SINGLE_THREADED,
-					__uuidof(ID2D1Factory),
-					0,
-					reinterpret_cast<IUnknown**>(&pD2DFactory));
-			}
-		}
-		hDLLDWrite = ::LoadLibraryEx(TEXT("DWRITE.DLL"), 0, 0x00000800 /*LOAD_LIBRARY_SEARCH_SYSTEM32*/);
-		if (hDLLDWrite) {
-			DWriteCFSig fnDWCF = (DWriteCFSig)::GetProcAddress(hDLLDWrite, "DWriteCreateFactory");
-			if (fnDWCF) {
-				fnDWCF(DWRITE_FACTORY_TYPE_SHARED,
-					__uuidof(IDWriteFactory),
-					reinterpret_cast<IUnknown**>(&pIDWriteFactory));
-			}
-		}
-
-		if (pIDWriteFactory) {
-			HRESULT hr = pIDWriteFactory->CreateRenderingParams(&defaultRenderingParams);
-			if (SUCCEEDED(hr)) {
-				unsigned int clearTypeContrast;
-				if (::SystemParametersInfo(SPI_GETFONTSMOOTHINGCONTRAST, 0, &clearTypeContrast, 0)) {
-
-					FLOAT gamma;
-					if (clearTypeContrast >= 1000 && clearTypeContrast <= 2200)
-						gamma = static_cast<FLOAT>(clearTypeContrast) / 1000.0f;
-					else
-						gamma = defaultRenderingParams->GetGamma();
-
-					pIDWriteFactory->CreateCustomRenderingParams(gamma, defaultRenderingParams->GetEnhancedContrast(), defaultRenderingParams->GetClearTypeLevel(),
-						defaultRenderingParams->GetPixelGeometry(), defaultRenderingParams->GetRenderingMode(), &customClearTypeRenderingParams);
-				}
-			}
-		}
-
-	}
-	triedLoadingD2D = true;
-	return pIDWriteFactory && pD2DFactory;
+FormatAndMetrics::FormatAndMetrics(void *pBackendData_,
+	void (*pfnReleaseBackend_)(void *),
+	void (*pfnFillLogFont_)(void *, LOGFONTW *),
+	int extraFontFlag_, int characterSet_,
+	FLOAT yAscent_, FLOAT yDescent_, FLOAT yInternalLeading_) :
+	technology(SC_TECHNOLOGY_DIRECTWRITE), hfont(0), lf(),
+	pBackendData(pBackendData_), pfnReleaseBackend(pfnReleaseBackend_),
+	pfnFillLogFont(pfnFillLogFont_),
+	extraFontFlag(extraFontFlag_), characterSet(characterSet_),
+	yAscent(yAscent_), yDescent(yDescent_), yInternalLeading(yInternalLeading_) {
 }
-#endif
 
-struct FormatAndMetrics {
-	int technology;
-	HFONT hfont;
-#if defined(USE_D2D)
-	IDWriteTextFormat *pTextFormat;
-#endif
-	int extraFontFlag;
-	int characterSet;
-	FLOAT yAscent;
-	FLOAT yDescent;
-	FLOAT yInternalLeading;
-	FormatAndMetrics(HFONT hfont_, int extraFontFlag_, int characterSet_) :
-		technology(SCWIN_TECH_GDI), hfont(hfont_),
-#if defined(USE_D2D)
-		pTextFormat(0),
-#endif
-		extraFontFlag(extraFontFlag_), characterSet(characterSet_), yAscent(2), yDescent(1), yInternalLeading(0) {
+FormatAndMetrics::~FormatAndMetrics() {
+	if (hfont)
+		::DeleteObject(hfont);
+	if (pfnReleaseBackend && pBackendData)
+		pfnReleaseBackend(pBackendData);
+	pBackendData = 0;
+	pfnReleaseBackend = 0;
+	pfnFillLogFont = 0;
+	extraFontFlag = 0;
+	characterSet = 0;
+	yAscent = 2;
+	yDescent = 1;
+	yInternalLeading = 0;
+}
+
+void FormatAndMetrics::FillLogFont(LOGFONTW &lfOut) const {
+	if (pfnFillLogFont) {
+		pfnFillLogFont(pBackendData, &lfOut);
+		return;
 	}
-#if defined(USE_D2D)
-	FormatAndMetrics(IDWriteTextFormat *pTextFormat_,
-	        int extraFontFlag_,
-	        int characterSet_,
-	        FLOAT yAscent_,
-	        FLOAT yDescent_,
-	        FLOAT yInternalLeading_) :
-		technology(SCWIN_TECH_DIRECTWRITE),
-		hfont(0),
-		pTextFormat(pTextFormat_),
-		extraFontFlag(extraFontFlag_),
-		characterSet(characterSet_),
-		yAscent(yAscent_),
-		yDescent(yDescent_),
-		yInternalLeading(yInternalLeading_) {
-	}
-#endif
-	~FormatAndMetrics() {
-		if (hfont)
-			::DeleteObject(hfont);
-#if defined(USE_D2D)
-		if (pTextFormat)
-			pTextFormat->Release();
-		pTextFormat = 0;
-#endif
-		extraFontFlag = 0;
-		characterSet = 0;
-		yAscent = 2;
-		yDescent = 1;
-		yInternalLeading = 0;
-	}
-	HFONT HFont();
-};
+	lfOut = lf;
+}
 
 HFONT FormatAndMetrics::HFont() {
-	LOGFONTW lf = {};
-#if defined(USE_D2D)
-	if (technology == SCWIN_TECH_GDI) {
-		if (0 == ::GetObjectW(hfont, sizeof(lf), &lf)) {
-			return 0;
-		}
-	} else {
-		HRESULT hr = pTextFormat->GetFontFamilyName(lf.lfFaceName, LF_FACESIZE);
-		if (!SUCCEEDED(hr)) {
-			return 0;
-		}
-		lf.lfWeight = pTextFormat->GetFontWeight();
-		lf.lfItalic = pTextFormat->GetFontStyle() == DWRITE_FONT_STYLE_ITALIC;
-		lf.lfHeight = -static_cast<int>(pTextFormat->GetFontSize());
-	}
-#else
-	if (0 == ::GetObjectW(hfont, sizeof(lf), &lf)) {
-		return 0;
-	}
-#endif
-	return ::CreateFontIndirectW(&lf);
+	LOGFONTW lfOut;
+	FillLogFont(lfOut);
+	return ::CreateFontIndirectW(&lfOut);
 }
-
 #ifndef CLEARTYPE_QUALITY
 #define CLEARTYPE_QUALITY 5
 #endif
@@ -257,25 +153,6 @@ static BYTE Win32MapFontQuality(int extraFontFlag) {
 			return SC_EFF_QUALITY_DEFAULT;
 	}
 }
-
-#if defined(USE_D2D)
-static D2D1_TEXT_ANTIALIAS_MODE DWriteMapFontQuality(int extraFontFlag) {
-	switch (extraFontFlag & SC_EFF_QUALITY_MASK) {
-
-		case SC_EFF_QUALITY_NON_ANTIALIASED:
-			return D2D1_TEXT_ANTIALIAS_MODE_ALIASED;
-
-		case SC_EFF_QUALITY_ANTIALIASED:
-			return D2D1_TEXT_ANTIALIAS_MODE_GRAYSCALE;
-
-		case SC_EFF_QUALITY_LCD_OPTIMIZED:
-			return D2D1_TEXT_ANTIALIAS_MODE_CLEARTYPE;
-
-		default:
-			return D2D1_TEXT_ANTIALIAS_MODE_DEFAULT;
-	}
-}
-#endif
 
 static void SetLogFont(LOGFONTW &lf, const char *faceName, int characterSet, float size, int weight, bool italic, int extraFontFlag) {
 	lf = LOGFONTW();
@@ -330,52 +207,9 @@ FontCached::FontCached(const FontParameters &fp) :
 	technology = fp.technology;
 	hash = HashFont(fp);
 	fid = 0;
-	if (technology == SCWIN_TECH_GDI) {
-		HFONT hfont = ::CreateFontIndirectW(&lf);
-		fid = static_cast<void *>(new FormatAndMetrics(hfont, fp.extraFontFlag, fp.characterSet));
-	} else {
-#if defined(USE_D2D)
-		IDWriteTextFormat *pTextFormat;
-		const int faceSize = 200;
-		WCHAR wszFace[faceSize];
-		WideCharFromUTF8(fp.faceName, strlen(fp.faceName)+1, wszFace, faceSize);
-		FLOAT fHeight = fp.size;
-		DWRITE_FONT_STYLE style = fp.italic ? DWRITE_FONT_STYLE_ITALIC : DWRITE_FONT_STYLE_NORMAL;
-		HRESULT hr = pIDWriteFactory->CreateTextFormat(wszFace, NULL,
-			static_cast<DWRITE_FONT_WEIGHT>(fp.weight),
-			style,
-			DWRITE_FONT_STRETCH_NORMAL, fHeight, L"en-us", &pTextFormat);
-		if (SUCCEEDED(hr)) {
-			pTextFormat->SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP);
-
-			const int maxLines = 2;
-			DWRITE_LINE_METRICS lineMetrics[maxLines];
-			UINT32 lineCount = 0;
-			FLOAT yAscent = 1.0f;
-			FLOAT yDescent = 1.0f;
-			FLOAT yInternalLeading = 0.0f;
-			IDWriteTextLayout *pTextLayout = 0;
-			hr = pIDWriteFactory->CreateTextLayout(L"X", 1, pTextFormat,
-					100.0f, 100.0f, &pTextLayout);
-			if (SUCCEEDED(hr)) {
-				hr = pTextLayout->GetLineMetrics(lineMetrics, maxLines, &lineCount);
-				if (SUCCEEDED(hr)) {
-					yAscent = lineMetrics[0].baseline;
-					yDescent = lineMetrics[0].height - lineMetrics[0].baseline;
-
-					FLOAT emHeight;
-					hr = pTextLayout->GetFontSize(0, &emHeight);
-					if (SUCCEEDED(hr)) {
-						yInternalLeading = lineMetrics[0].height - emHeight;
-					}
-				}
-				pTextLayout->Release();
-				pTextFormat->SetLineSpacing(DWRITE_LINE_SPACING_METHOD_UNIFORM, lineMetrics[0].height, lineMetrics[0].baseline);
-			}
-			fid = static_cast<void *>(new FormatAndMetrics(pTextFormat, fp.extraFontFlag, fp.characterSet, yAscent, yDescent, yInternalLeading));
-		}
-#endif
-	}
+	SurfaceFactory *pFac = Scintilla_GetSurfaceFactory();
+	if (pFac)
+		fid = pFac->CreateFont(fp);
 	usage = 1;
 }
 
@@ -450,7 +284,7 @@ Font::~Font() {
 
 void Font::Create(const FontParameters &fp) {
 	Release();
-	if (fp.faceName)
+	if (s_platformInitialised && fp.faceName)
 		fid = FontCached::FindOrCreate(fp);
 }
 
@@ -460,47 +294,6 @@ void Font::Release() {
 	fid = 0;
 }
 
-// Buffer to hold strings and string position arrays without always allocating on heap.
-// May sometimes have string too long to allocate on stack. So use a fixed stack-allocated buffer
-// when less than safe size otherwise allocate on heap and free automatically.
-template<typename T, int lengthStandard>
-class VarBuffer {
-	T bufferStandard[lengthStandard];
-	// Private so VarBuffer objects can not be copied
-	VarBuffer(const VarBuffer &);
-	VarBuffer &operator=(const VarBuffer &);
-public:
-	T *buffer;
-	explicit VarBuffer(size_t length) : buffer(0) {
-		if (length > lengthStandard) {
-			buffer = new T[length];
-		} else {
-			buffer = bufferStandard;
-		}
-	}
-	~VarBuffer() {
-		if (buffer != bufferStandard) {
-			delete []buffer;
-			buffer = 0;
-		}
-	}
-};
-
-const int stackBufferLength = 1000;
-class TextWide : public VarBuffer<wchar_t, stackBufferLength> {
-public:
-	int tlen;
-	TextWide(const char *s, int len, bool unicodeMode, int codePage=0) :
-		VarBuffer<wchar_t, stackBufferLength>(len) {
-		if (unicodeMode) {
-			tlen = static_cast<int>(WideCharFromUTF8(s, len, buffer, len));
-		} else {
-			// Support Asian string display in 9x English
-			tlen = ::MultiByteToWideChar(codePage, 0, s, len, buffer, len);
-		}
-	}
-};
-typedef VarBuffer<XYPOSITION, stackBufferLength> TextPositions;
 
 class SurfaceGDI : public Surface {
 	bool unicodeMode;
@@ -533,7 +326,7 @@ public:
 	void Init(SurfaceID sid, WindowID wid);
 	void InitPixMap(int width, int height, Surface *surface_, WindowID wid);
 
-	void Release();
+	void Reset();
 	bool Initialised();
 	void PenColour(ColourDesired fore);
 	int LogPixelsY();
@@ -587,10 +380,10 @@ SurfaceGDI::SurfaceGDI() :
 }
 
 SurfaceGDI::~SurfaceGDI() {
-	Release();
+	Reset();
 }
 
-void SurfaceGDI::Release() {
+void SurfaceGDI::Reset() {
 	if (penOld) {
 		::SelectObject(hdc, penOld);
 		::DeleteObject(pen);
@@ -627,20 +420,20 @@ bool SurfaceGDI::Initialised() {
 }
 
 void SurfaceGDI::Init(WindowID) {
-	Release();
+	Reset();
 	hdc = ::CreateCompatibleDC(NULL);
 	hdcOwned = true;
 	::SetTextAlign(hdc, TA_BASELINE);
 }
 
 void SurfaceGDI::Init(SurfaceID sid, WindowID) {
-	Release();
+	Reset();
 	hdc = static_cast<HDC>(sid);
 	::SetTextAlign(hdc, TA_BASELINE);
 }
 
 void SurfaceGDI::InitPixMap(int width, int height, Surface *surface_, WindowID) {
-	Release();
+	Reset();
 	SurfaceGDI *psurfOther = static_cast<SurfaceGDI *>(surface_);
 	hdc = ::CreateCompatibleDC(psurfOther->hdc);
 	hdcOwned = true;
@@ -1068,729 +861,110 @@ void SurfaceGDI::SetDBCSMode(int codePage_) {
 	codePage = codePage_;
 }
 
-#if defined(USE_D2D)
 
-class SurfaceD2D : public Surface {
-	bool unicodeMode;
-	int x, y;
+// One factory pointer for the whole process: initialised to the compile-time
+// built-in backend (GDI or D2D) in Platform_Initialise, or replaced by a
+// host-registered factory. Lifetime is managed through IUnknown::AddRef/Release.
+static SurfaceFactory *s_pSurfaceFactory = 0;
 
-	int codePage;
-	int codePageText;
+static void ReleaseSurfaceFactory() {
+	if (s_pSurfaceFactory) {
+		s_pSurfaceFactory->Release();
+		s_pSurfaceFactory = 0;
+	}
+}
 
-	ID2D1RenderTarget *pRenderTarget;
-	bool ownRenderTarget;
-	int clipsActive;
+void Scintilla_RegisterSurfaceFactory(SurfaceFactory *pFactory) {
+	if (s_pSurfaceFactory == pFactory)
+		return;
+	ReleaseSurfaceFactory();
+	s_pSurfaceFactory = pFactory;
+	if (s_pSurfaceFactory)
+		s_pSurfaceFactory->AddRef();
+}
 
-	IDWriteTextFormat *pTextFormat;
-	FLOAT yAscent;
-	FLOAT yDescent;
-	FLOAT yInternalLeading;
+SurfaceFactory *Scintilla_GetSurfaceFactory() {
+	return s_pSurfaceFactory;
+}
 
-	ID2D1SolidColorBrush *pBrush;
+Surface *Surface_Allocate() {
+	if (s_pSurfaceFactory)
+		return s_pSurfaceFactory->AllocateSurface();
+	return 0;
+}
 
-	int logPixelsY;
-	float dpiScaleX;
-	float dpiScaleY;
+Surface *Surface::Allocate() {
+	if (!s_platformInitialised)
+		return 0;
+	return Surface_Allocate();
+}
 
-	void SetFont(Font &font_);
+void Scintilla_BuildLogFont(const FontParameters &fp, void *pLogFontW) {
+	if (pLogFontW)
+		SetLogFont(*static_cast<LOGFONTW *>(pLogFontW), fp.faceName, fp.characterSet,
+			fp.size, fp.weight, fp.italic, fp.extraFontFlag);
+}
 
-	// Private so SurfaceD2D objects can not be copied
-	SurfaceD2D(const SurfaceD2D &);
-	SurfaceD2D &operator=(const SurfaceD2D &);
+FontID Scintilla_CreateFontFromLogFont(const void *pLogFontW, int extraFontFlag, int characterSet) {
+	if (!pLogFontW)
+		return 0;
+	LOGFONTW lf = *static_cast<const LOGFONTW *>(pLogFontW);
+	HFONT hfont = ::CreateFontIndirectW(&lf);
+	if (!hfont)
+		return 0;
+	FormatAndMetrics *pfm = new FormatAndMetrics(hfont, extraFontFlag, characterSet);
+	pfm->technology = SC_TECHNOLOGY_DEFAULT;
+	pfm->lf = lf;
+	return static_cast<FontID>(pfm);
+}
+
+bool Scintilla_GetFontLogFont(FontID fid, void *pLogFontW) {
+	if (!fid || !pLogFontW)
+		return false;
+	static_cast<FormatAndMetrics *>(fid)->FillLogFont(*static_cast<LOGFONTW *>(pLogFontW));
+	return true;
+}
+
+class SurfaceFactoryGDI : public SurfaceFactoryBase {
+	HDC m_hdcOwned;
 public:
-	SurfaceD2D();
-	virtual ~SurfaceD2D();
-
-	void SetScale();
-	void Init(WindowID wid);
-	void Init(SurfaceID sid, WindowID wid);
-	void InitPixMap(int width, int height, Surface *surface_, WindowID wid);
-
-	void Release();
-	bool Initialised();
-
-	HRESULT FlushDrawing();
-
-	void PenColour(ColourDesired fore);
-	void D2DPenColour(ColourDesired fore, int alpha=255);
-	int LogPixelsY();
-	int DeviceHeightFont(int points);
-	void MoveTo(int x_, int y_);
-	void LineTo(int x_, int y_);
-	void Polygon(Point *pts, int npts, ColourDesired fore, ColourDesired back);
-	void RectangleDraw(PRectangle rc, ColourDesired fore, ColourDesired back);
-	void FillRectangle(PRectangle rc, ColourDesired back);
-	void FillRectangle(PRectangle rc, Surface &surfacePattern);
-	void RoundedRectangle(PRectangle rc, ColourDesired fore, ColourDesired back);
-	void AlphaRectangle(PRectangle rc, int cornerSize, ColourDesired fill, int alphaFill,
-		ColourDesired outline, int alphaOutline, int flags);
-	void DrawRGBAImage(PRectangle rc, int width, int height, const unsigned char *pixelsImage);
-	void Ellipse(PRectangle rc, ColourDesired fore, ColourDesired back);
-	void Copy(PRectangle rc, Point from, Surface &surfaceSource);
-
-	void DrawTextCommon(PRectangle rc, Font &font_, XYPOSITION ybase, const char *s, int len, UINT fuOptions);
-	void DrawTextNoClip(PRectangle rc, Font &font_, XYPOSITION ybase, const char *s, int len, ColourDesired fore, ColourDesired back);
-	void DrawTextClipped(PRectangle rc, Font &font_, XYPOSITION ybase, const char *s, int len, ColourDesired fore, ColourDesired back);
-	void DrawTextTransparent(PRectangle rc, Font &font_, XYPOSITION ybase, const char *s, int len, ColourDesired fore);
-	void MeasureWidths(Font &font_, const char *s, int len, XYPOSITION *positions);
-	XYPOSITION WidthText(Font &font_, const char *s, int len);
-	XYPOSITION WidthChar(Font &font_, char ch);
-	XYPOSITION Ascent(Font &font_);
-	XYPOSITION Descent(Font &font_);
-	XYPOSITION InternalLeading(Font &font_);
-	XYPOSITION ExternalLeading(Font &font_);
-	XYPOSITION Height(Font &font_);
-	XYPOSITION AverageCharWidth(Font &font_);
-
-	void SetClip(PRectangle rc);
-	void FlushCachedState();
-
-	void SetUnicodeMode(bool unicodeMode_);
-	void SetDBCSMode(int codePage_);
+	SurfaceFactoryGDI() : m_hdcOwned(0) {}
+	virtual int GetTechnology() const { return SC_TECHNOLOGY_DEFAULT; }
+	virtual Surface *AllocateSurface() { return new SurfaceGDI; }
+	virtual FontID CreateFont(const FontParameters &fp) {
+		LOGFONTW lf;
+		Scintilla_BuildLogFont(fp, &lf);
+		HFONT hfont = ::CreateFontIndirectW(&lf);
+		if (!hfont)
+			return 0;
+		FormatAndMetrics *pfm = new FormatAndMetrics(hfont, fp.extraFontFlag, fp.characterSet);
+		pfm->technology = SC_TECHNOLOGY_DEFAULT;
+		pfm->lf = lf;
+		return static_cast<FontID>(pfm);
+	}
+	virtual bool GetFontLogFont(FontID fid, void *pLogFontW) const {
+		return Scintilla_GetFontLogFont(fid, pLogFontW);
+	}
+	virtual SurfaceID BeginPaint(WindowID wid, SurfaceID sid, const PRectangle &) {
+		if (sid)
+			return sid;
+		if (wid) {
+			m_hdcOwned = ::GetDC(static_cast<HWND>(wid));
+			return reinterpret_cast<SurfaceID>(m_hdcOwned);
+		}
+		return 0;
+	}
+	virtual bool EndPaint(WindowID wid, SurfaceID, SurfaceID) {
+		if (m_hdcOwned) {
+			::ReleaseDC(static_cast<HWND>(wid), m_hdcOwned);
+			m_hdcOwned = 0;
+		}
+		return true;
+	}
 };
 
-SurfaceD2D::SurfaceD2D() :
-	unicodeMode(false),
-	x(0), y(0) {
-
-	codePage = 0;
-	codePageText = 0;
-
-	pRenderTarget = NULL;
-	ownRenderTarget = false;
-	clipsActive = 0;
-
-	// From selected font
-	pTextFormat = NULL;
-	yAscent = 2;
-	yDescent = 1;
-	yInternalLeading = 0;
-
-	pBrush = NULL;
-
-	logPixelsY = 72;
-	dpiScaleX = 1.0;
-	dpiScaleY = 1.0;
-}
-
-SurfaceD2D::~SurfaceD2D() {
-	Release();
-}
-
-void SurfaceD2D::Release() {
-	if (pBrush) {
-		pBrush->Release();
-		pBrush = 0;
-	}
-	if (pRenderTarget) {
-		while (clipsActive) {
-			pRenderTarget->PopAxisAlignedClip();
-			clipsActive--;
-		}
-		if (ownRenderTarget) {
-			pRenderTarget->Release();
-		}
-		pRenderTarget = 0;
-	}
-}
-
-void SurfaceD2D::SetScale() {
-	HDC hdcMeasure = ::CreateCompatibleDC(NULL);
-	logPixelsY = ::GetDeviceCaps(hdcMeasure, LOGPIXELSY);
-	dpiScaleX = ::GetDeviceCaps(hdcMeasure, LOGPIXELSX) / 96.0f;
-	dpiScaleY = logPixelsY / 96.0f;
-	::DeleteDC(hdcMeasure);
-}
-
-bool SurfaceD2D::Initialised() {
-	return pRenderTarget != 0;
-}
-
-HRESULT SurfaceD2D::FlushDrawing() {
-	return pRenderTarget->Flush();
-}
-
-void SurfaceD2D::Init(WindowID /* wid */) {
-	Release();
-	SetScale();
-}
-
-void SurfaceD2D::Init(SurfaceID sid, WindowID) {
-	Release();
-	SetScale();
-	pRenderTarget = static_cast<ID2D1RenderTarget *>(sid);
-}
-
-void SurfaceD2D::InitPixMap(int width, int height, Surface *surface_, WindowID) {
-	Release();
-	SetScale();
-	SurfaceD2D *psurfOther = static_cast<SurfaceD2D *>(surface_);
-	ID2D1BitmapRenderTarget *pCompatibleRenderTarget = NULL;
-	D2D1_SIZE_F desiredSize = D2D1::SizeF(static_cast<float>(width), static_cast<float>(height));
-	D2D1_PIXEL_FORMAT desiredFormat;
-#ifdef __MINGW32__
-	desiredFormat.format = DXGI_FORMAT_UNKNOWN;
-#else
-	desiredFormat = psurfOther->pRenderTarget->GetPixelFormat();
-#endif
-	desiredFormat.alphaMode = D2D1_ALPHA_MODE_IGNORE;
-	HRESULT hr = psurfOther->pRenderTarget->CreateCompatibleRenderTarget(
-		&desiredSize, NULL, &desiredFormat, D2D1_COMPATIBLE_RENDER_TARGET_OPTIONS_NONE, &pCompatibleRenderTarget);
-	if (SUCCEEDED(hr)) {
-		pRenderTarget = pCompatibleRenderTarget;
-		pRenderTarget->BeginDraw();
-		ownRenderTarget = true;
-	}
-	SetUnicodeMode(psurfOther->unicodeMode);
-	SetDBCSMode(psurfOther->codePage);
-}
-
-void SurfaceD2D::PenColour(ColourDesired fore) {
-	D2DPenColour(fore);
-}
-
-void SurfaceD2D::D2DPenColour(ColourDesired fore, int alpha) {
-	if (pRenderTarget) {
-		D2D_COLOR_F col;
-		col.r = (fore.AsLong() & 0xff) / 255.0f;
-		col.g = ((fore.AsLong() & 0xff00) >> 8) / 255.0f;
-		col.b = (fore.AsLong() >> 16) / 255.0f;
-		col.a = alpha / 255.0f;
-		if (pBrush) {
-			pBrush->SetColor(col);
-		} else {
-			HRESULT hr = pRenderTarget->CreateSolidColorBrush(col, &pBrush);
-			if (!SUCCEEDED(hr) && pBrush) {
-				pBrush->Release();
-				pBrush = 0;
-			}
-		}
-	}
-}
-
-void SurfaceD2D::SetFont(Font &font_) {
-	FormatAndMetrics *pfm = static_cast<FormatAndMetrics *>(font_.GetID());
-	PLATFORM_ASSERT(pfm->technology == SCWIN_TECH_DIRECTWRITE);
-	pTextFormat = pfm->pTextFormat;
-	yAscent = pfm->yAscent;
-	yDescent = pfm->yDescent;
-	yInternalLeading = pfm->yInternalLeading;
-	codePageText = codePage;
-	if (pfm->characterSet) {
-		codePageText = CodePageFromCharSet(pfm->characterSet, codePage);
-	}
-	if (pRenderTarget) {
-		D2D1_TEXT_ANTIALIAS_MODE aaMode;
-		aaMode = DWriteMapFontQuality(pfm->extraFontFlag);
-
-		if (aaMode == D2D1_TEXT_ANTIALIAS_MODE_CLEARTYPE && customClearTypeRenderingParams)
-			pRenderTarget->SetTextRenderingParams(customClearTypeRenderingParams);
-		else if (defaultRenderingParams)
-			pRenderTarget->SetTextRenderingParams(defaultRenderingParams);
-
-		pRenderTarget->SetTextAntialiasMode(aaMode);
-	}
-}
-
-int SurfaceD2D::LogPixelsY() {
-	return logPixelsY;
-}
-
-int SurfaceD2D::DeviceHeightFont(int points) {
-	return ::MulDiv(points, LogPixelsY(), 72);
-}
-
-void SurfaceD2D::MoveTo(int x_, int y_) {
-	x = x_;
-	y = y_;
-}
-
-static int Delta(int difference) {
-	if (difference < 0)
-		return -1;
-	else if (difference > 0)
-		return 1;
-	else
-		return 0;
-}
-
-static float RoundFloat(float f) {
-	return float(int(f+0.5f));
-}
-
-void SurfaceD2D::LineTo(int x_, int y_) {
-	if (pRenderTarget) {
-		int xDiff = x_ - x;
-		int xDelta = Delta(xDiff);
-		int yDiff = y_ - y;
-		int yDelta = Delta(yDiff);
-		if ((xDiff == 0) || (yDiff == 0)) {
-			// Horizontal or vertical lines can be more precisely drawn as a filled rectangle
-			int xEnd = x_ - xDelta;
-			int left = Platform::Minimum(x, xEnd);
-			int width = abs(x - xEnd) + 1;
-			int yEnd = y_ - yDelta;
-			int top = Platform::Minimum(y, yEnd);
-			int height = abs(y - yEnd) + 1;
-			D2D1_RECT_F rectangle1 = D2D1::RectF(static_cast<float>(left), static_cast<float>(top),
-				static_cast<float>(left+width), static_cast<float>(top+height));
-			pRenderTarget->FillRectangle(&rectangle1, pBrush);
-		} else if ((abs(xDiff) == abs(yDiff))) {
-			// 45 degree slope
-			pRenderTarget->DrawLine(D2D1::Point2F(x + 0.5f, y + 0.5f),
-				D2D1::Point2F(x_ + 0.5f - xDelta, y_ + 0.5f - yDelta), pBrush);
-		} else {
-			// Line has a different slope so difficult to avoid last pixel
-			pRenderTarget->DrawLine(D2D1::Point2F(x + 0.5f, y + 0.5f),
-				D2D1::Point2F(x_ + 0.5f, y_ + 0.5f), pBrush);
-		}
-		x = x_;
-		y = y_;
-	}
-}
-
-void SurfaceD2D::Polygon(Point *pts, int npts, ColourDesired fore, ColourDesired back) {
-	if (pRenderTarget) {
-		ID2D1Factory *pFactory = 0;
-		pRenderTarget->GetFactory(&pFactory);
-		ID2D1PathGeometry *geometry=0;
-		HRESULT hr = pFactory->CreatePathGeometry(&geometry);
-		if (SUCCEEDED(hr)) {
-			ID2D1GeometrySink *sink = 0;
-			hr = geometry->Open(&sink);
-			if (SUCCEEDED(hr)) {
-				sink->BeginFigure(D2D1::Point2F(pts[0].x + 0.5f, pts[0].y + 0.5f), D2D1_FIGURE_BEGIN_FILLED);
-				for (size_t i=1; i<static_cast<size_t>(npts); i++) {
-					sink->AddLine(D2D1::Point2F(pts[i].x + 0.5f, pts[i].y + 0.5f));
-				}
-				sink->EndFigure(D2D1_FIGURE_END_CLOSED);
-				sink->Close();
-				sink->Release();
-
-				D2DPenColour(back);
-				pRenderTarget->FillGeometry(geometry,pBrush);
-				D2DPenColour(fore);
-				pRenderTarget->DrawGeometry(geometry,pBrush);
-			}
-
-			geometry->Release();
-		}
-	}
-}
-
-void SurfaceD2D::RectangleDraw(PRectangle rc, ColourDesired fore, ColourDesired back) {
-	if (pRenderTarget) {
-		D2D1_RECT_F rectangle1 = D2D1::RectF(RoundFloat(rc.left) + 0.5f, rc.top+0.5f, RoundFloat(rc.right) - 0.5f, rc.bottom-0.5f);
-		D2DPenColour(back);
-		pRenderTarget->FillRectangle(&rectangle1, pBrush);
-		D2DPenColour(fore);
-		pRenderTarget->DrawRectangle(&rectangle1, pBrush);
-	}
-}
-
-void SurfaceD2D::FillRectangle(PRectangle rc, ColourDesired back) {
-	if (pRenderTarget) {
-		D2DPenColour(back);
-        D2D1_RECT_F rectangle1 = D2D1::RectF(RoundFloat(rc.left), rc.top, RoundFloat(rc.right), rc.bottom);
-        pRenderTarget->FillRectangle(&rectangle1, pBrush);
-	}
-}
-
-void SurfaceD2D::FillRectangle(PRectangle rc, Surface &surfacePattern) {
-	SurfaceD2D &surfOther = static_cast<SurfaceD2D &>(surfacePattern);
-	surfOther.FlushDrawing();
-	ID2D1Bitmap *pBitmap = NULL;
-	ID2D1BitmapRenderTarget *pCompatibleRenderTarget = reinterpret_cast<ID2D1BitmapRenderTarget *>(
-		surfOther.pRenderTarget);
-	HRESULT hr = pCompatibleRenderTarget->GetBitmap(&pBitmap);
-	if (SUCCEEDED(hr)) {
-		ID2D1BitmapBrush *pBitmapBrush = NULL;
-		D2D1_BITMAP_BRUSH_PROPERTIES brushProperties =
-	        D2D1::BitmapBrushProperties(D2D1_EXTEND_MODE_WRAP, D2D1_EXTEND_MODE_WRAP,
-			D2D1_BITMAP_INTERPOLATION_MODE_NEAREST_NEIGHBOR);
-		// Create the bitmap brush.
-		hr = pRenderTarget->CreateBitmapBrush(pBitmap, brushProperties, &pBitmapBrush);
-		pBitmap->Release();
-		if (SUCCEEDED(hr)) {
-			pRenderTarget->FillRectangle(
-				D2D1::RectF(rc.left, rc.top, rc.right, rc.bottom),
-				pBitmapBrush);
-			pBitmapBrush->Release();
-		}
-	}
-}
-
-void SurfaceD2D::RoundedRectangle(PRectangle rc, ColourDesired fore, ColourDesired back) {
-	if (pRenderTarget) {
-		D2D1_ROUNDED_RECT roundedRectFill = {
-			D2D1::RectF(rc.left+1.0f, rc.top+1.0f, rc.right-1.0f, rc.bottom-1.0f),
-			4, 4};
-		D2DPenColour(back);
-		pRenderTarget->FillRoundedRectangle(roundedRectFill, pBrush);
-
-		D2D1_ROUNDED_RECT roundedRect = {
-			D2D1::RectF(rc.left + 0.5f, rc.top+0.5f, rc.right - 0.5f, rc.bottom-0.5f),
-			4, 4};
-		D2DPenColour(fore);
-		pRenderTarget->DrawRoundedRectangle(roundedRect, pBrush);
-	}
-}
-
-void SurfaceD2D::AlphaRectangle(PRectangle rc, int cornerSize, ColourDesired fill, int alphaFill,
-		ColourDesired outline, int alphaOutline, int /* flags*/ ) {
-	if (pRenderTarget) {
-		if (cornerSize == 0) {
-			// When corner size is zero, draw square rectangle to prevent blurry pixels at corners
-			D2D1_RECT_F rectFill = D2D1::RectF(RoundFloat(rc.left) + 1.0f, rc.top + 1.0f, RoundFloat(rc.right) - 1.0f, rc.bottom - 1.0f);
-			D2DPenColour(fill, alphaFill);
-			pRenderTarget->FillRectangle(rectFill, pBrush);
-
-			D2D1_RECT_F rectOutline = D2D1::RectF(RoundFloat(rc.left) + 0.5f, rc.top + 0.5f, RoundFloat(rc.right) - 0.5f, rc.bottom - 0.5f);
-			D2DPenColour(outline, alphaOutline);
-			pRenderTarget->DrawRectangle(rectOutline, pBrush);
-		} else {
-			const float cornerSizeF = static_cast<float>(cornerSize);
-			D2D1_ROUNDED_RECT roundedRectFill = {
-				D2D1::RectF(RoundFloat(rc.left) + 1.0f, rc.top + 1.0f, RoundFloat(rc.right) - 1.0f, rc.bottom - 1.0f),
-				cornerSizeF, cornerSizeF};
-			D2DPenColour(fill, alphaFill);
-			pRenderTarget->FillRoundedRectangle(roundedRectFill, pBrush);
-
-			D2D1_ROUNDED_RECT roundedRect = {
-				D2D1::RectF(RoundFloat(rc.left) + 0.5f, rc.top + 0.5f, RoundFloat(rc.right) - 0.5f, rc.bottom - 0.5f),
-				cornerSizeF, cornerSizeF};
-			D2DPenColour(outline, alphaOutline);
-			pRenderTarget->DrawRoundedRectangle(roundedRect, pBrush);
-		}
-	}
-}
-
-void SurfaceD2D::DrawRGBAImage(PRectangle rc, int width, int height, const unsigned char *pixelsImage) {
-	if (pRenderTarget) {
-		if (rc.Width() > width)
-			rc.left += static_cast<int>((rc.Width() - width) / 2);
-		rc.right = rc.left + width;
-		if (rc.Height() > height)
-			rc.top += static_cast<int>((rc.Height() - height) / 2);
-		rc.bottom = rc.top + height;
-
-		std::vector<unsigned char> image(height * width * 4);
-		for (int yPixel=0; yPixel<height; yPixel++) {
-			for (int xPixel = 0; xPixel<width; xPixel++) {
-				unsigned char *pixel = &image[0] + (yPixel*width + xPixel) * 4;
-				unsigned char alpha = pixelsImage[3];
-				// Input is RGBA, output is BGRA with premultiplied alpha
-				pixel[2] = (*pixelsImage++) * alpha / 255;
-				pixel[1] = (*pixelsImage++) * alpha / 255;
-				pixel[0] = (*pixelsImage++) * alpha / 255;
-				pixel[3] = *pixelsImage++;
-			}
-		}
-
-		ID2D1Bitmap *bitmap = 0;
-		D2D1_SIZE_U size = D2D1::SizeU(width, height);
-		D2D1_BITMAP_PROPERTIES props = {{DXGI_FORMAT_B8G8R8A8_UNORM,
-		    D2D1_ALPHA_MODE_PREMULTIPLIED}, 72.0, 72.0};
-		HRESULT hr = pRenderTarget->CreateBitmap(size, &image[0],
-                  width * 4, &props, &bitmap);
-		if (SUCCEEDED(hr)) {
-			D2D1_RECT_F rcDestination = {rc.left, rc.top, rc.right, rc.bottom};
-			pRenderTarget->DrawBitmap(bitmap, rcDestination);
-			bitmap->Release();
-		}
-	}
-}
-
-void SurfaceD2D::Ellipse(PRectangle rc, ColourDesired fore, ColourDesired back) {
-	if (pRenderTarget) {
-		FLOAT radius = rc.Width() / 2.0f;
-		D2D1_ELLIPSE ellipse = {
-			D2D1::Point2F((rc.left + rc.right) / 2.0f, (rc.top + rc.bottom) / 2.0f),
-			radius,radius};
-
-		PenColour(back);
-		pRenderTarget->FillEllipse(ellipse, pBrush);
-		PenColour(fore);
-		pRenderTarget->DrawEllipse(ellipse, pBrush);
-	}
-}
-
-void SurfaceD2D::Copy(PRectangle rc, Point from, Surface &surfaceSource) {
-	SurfaceD2D &surfOther = static_cast<SurfaceD2D &>(surfaceSource);
-	surfOther.FlushDrawing();
-	ID2D1BitmapRenderTarget *pCompatibleRenderTarget = reinterpret_cast<ID2D1BitmapRenderTarget *>(
-		surfOther.pRenderTarget);
-	ID2D1Bitmap *pBitmap = NULL;
-	HRESULT hr = pCompatibleRenderTarget->GetBitmap(&pBitmap);
-	if (SUCCEEDED(hr)) {
-		D2D1_RECT_F rcDestination = {rc.left, rc.top, rc.right, rc.bottom};
-		D2D1_RECT_F rcSource = {from.x, from.y, from.x + rc.Width(), from.y + rc.Height()};
-		pRenderTarget->DrawBitmap(pBitmap, rcDestination, 1.0f,
-			D2D1_BITMAP_INTERPOLATION_MODE_NEAREST_NEIGHBOR, rcSource);
-		hr = pRenderTarget->Flush();
-		if (FAILED(hr)) {
-			Platform::DebugPrintf("Failed Flush 0x%x\n", hr);
-		}
-		pBitmap->Release();
-	}
-}
-
-void SurfaceD2D::DrawTextCommon(PRectangle rc, Font &font_, XYPOSITION ybase, const char *s, int len, UINT fuOptions) {
-	SetFont(font_);
-
-	// Use Unicode calls
-	const TextWide tbuf(s, len, unicodeMode, codePageText);
-	if (pRenderTarget && pTextFormat && pBrush) {
-		if (fuOptions & ETO_CLIPPED) {
-			D2D1_RECT_F rcClip = {rc.left, rc.top, rc.right, rc.bottom};
-			pRenderTarget->PushAxisAlignedClip(rcClip, D2D1_ANTIALIAS_MODE_ALIASED);
-		}
-
-		// Explicitly creating a text layout appears a little faster
-		IDWriteTextLayout *pTextLayout;
-		HRESULT hr = pIDWriteFactory->CreateTextLayout(tbuf.buffer, tbuf.tlen, pTextFormat,
-				rc.Width(), rc.Height(), &pTextLayout);
-		if (SUCCEEDED(hr)) {
-			D2D1_POINT_2F origin = {rc.left, ybase-yAscent};
-			pRenderTarget->DrawTextLayout(origin, pTextLayout, pBrush, D2D1_DRAW_TEXT_OPTIONS_NONE);
-			pTextLayout->Release();
-		}
-
-		if (fuOptions & ETO_CLIPPED) {
-			pRenderTarget->PopAxisAlignedClip();
-		}
-	}
-}
-
-void SurfaceD2D::DrawTextNoClip(PRectangle rc, Font &font_, XYPOSITION ybase, const char *s, int len,
-	ColourDesired fore, ColourDesired back) {
-	if (pRenderTarget) {
-		FillRectangle(rc, back);
-		D2DPenColour(fore);
-		DrawTextCommon(rc, font_, ybase, s, len, ETO_OPAQUE);
-	}
-}
-
-void SurfaceD2D::DrawTextClipped(PRectangle rc, Font &font_, XYPOSITION ybase, const char *s, int len,
-	ColourDesired fore, ColourDesired back) {
-	if (pRenderTarget) {
-		FillRectangle(rc, back);
-		D2DPenColour(fore);
-		DrawTextCommon(rc, font_, ybase, s, len, ETO_OPAQUE | ETO_CLIPPED);
-	}
-}
-
-void SurfaceD2D::DrawTextTransparent(PRectangle rc, Font &font_, XYPOSITION ybase, const char *s, int len,
-	ColourDesired fore) {
-	// Avoid drawing spaces in transparent mode
-	for (int i=0; i<len; i++) {
-		if (s[i] != ' ') {
-			if (pRenderTarget) {
-				D2DPenColour(fore);
-				DrawTextCommon(rc, font_, ybase, s, len, 0);
-			}
-			return;
-		}
-	}
-}
-
-XYPOSITION SurfaceD2D::WidthText(Font &font_, const char *s, int len) {
-	FLOAT width = 1.0;
-	SetFont(font_);
-	const TextWide tbuf(s, len, unicodeMode, codePageText);
-	if (pIDWriteFactory && pTextFormat) {
-		// Create a layout
-		IDWriteTextLayout *pTextLayout = 0;
-		HRESULT hr = pIDWriteFactory->CreateTextLayout(tbuf.buffer, tbuf.tlen, pTextFormat, 1000.0, 1000.0, &pTextLayout);
-		if (SUCCEEDED(hr)) {
-			DWRITE_TEXT_METRICS textMetrics;
-			if (SUCCEEDED(pTextLayout->GetMetrics(&textMetrics)))
-				width = textMetrics.widthIncludingTrailingWhitespace;
-			pTextLayout->Release();
-		}
-	}
-	return width;
-}
-
-void SurfaceD2D::MeasureWidths(Font &font_, const char *s, int len, XYPOSITION *positions) {
-	SetFont(font_);
-	int fit = 0;
-	const TextWide tbuf(s, len, unicodeMode, codePageText);
-	TextPositions poses(tbuf.tlen);
-	fit = tbuf.tlen;
-	const int clusters = 1000;
-	DWRITE_CLUSTER_METRICS clusterMetrics[clusters];
-	UINT32 count = 0;
-	if (pIDWriteFactory && pTextFormat) {
-		SetFont(font_);
-		// Create a layout
-		IDWriteTextLayout *pTextLayout = 0;
-		HRESULT hr = pIDWriteFactory->CreateTextLayout(tbuf.buffer, tbuf.tlen, pTextFormat, 10000.0, 1000.0, &pTextLayout);
-		if (!SUCCEEDED(hr))
-			return;
-		if (!SUCCEEDED(pTextLayout->GetClusterMetrics(clusterMetrics, clusters, &count)))
-			return;
-		// A cluster may be more than one WCHAR, such as for "ffi" which is a ligature in the Candara font
-		FLOAT position = 0.0f;
-		size_t ti=0;
-		for (size_t ci=0; ci<count; ci++) {
-			for (size_t inCluster=0; inCluster<clusterMetrics[ci].length; inCluster++) {
-				poses.buffer[ti++] = position + clusterMetrics[ci].width * (inCluster + 1) / clusterMetrics[ci].length;
-			}
-			position += clusterMetrics[ci].width;
-		}
-		PLATFORM_ASSERT(ti == static_cast<size_t>(tbuf.tlen));
-		pTextLayout->Release();
-	}
-	if (unicodeMode) {
-		// Map the widths given for UTF-16 characters back onto the UTF-8 input string
-		int ui=0;
-		const unsigned char *us = reinterpret_cast<const unsigned char *>(s);
-		int i=0;
-		while (ui<fit) {
-			unsigned char uch = us[i];
-			unsigned int lenChar = 1;
-			if (uch >= (0x80 + 0x40 + 0x20 + 0x10)) {
-				lenChar = 4;
-				ui++;
-			} else if (uch >= (0x80 + 0x40 + 0x20)) {
-				lenChar = 3;
-			} else if (uch >= (0x80)) {
-				lenChar = 2;
-			}
-			for (unsigned int bytePos=0; (bytePos<lenChar) && (i<len); bytePos++) {
-				positions[i++] = poses.buffer[ui];
-			}
-			ui++;
-		}
-		XYPOSITION lastPos = 0.0f;
-		if (i > 0)
-			lastPos = positions[i-1];
-		while (i<len) {
-			positions[i++] = lastPos;
-		}
-	} else if (codePageText == 0) {
-
-		// One character per position
-		PLATFORM_ASSERT(len == tbuf.tlen);
-		for (size_t kk=0; kk<static_cast<size_t>(len); kk++) {
-			positions[kk] = poses.buffer[kk];
-		}
-
-	} else {
-
-		// May be more than one byte per position
-		unsigned int ui = 0;
-		FLOAT position = 0.0f;
-		for (int i=0; i<len;) {
-			if (ui < count)
-				position = poses.buffer[ui];
-			if (Platform::IsDBCSLeadByte(codePageText, s[i])) {
-				positions[i] = position;
-				positions[i+1] = position;
-				i += 2;
-			} else {
-				positions[i] = position;
-				i++;
-			}
-
-			ui++;
-		}
-	}
-}
-
-XYPOSITION SurfaceD2D::WidthChar(Font &font_, char ch) {
-	FLOAT width = 1.0;
-	SetFont(font_);
-	if (pIDWriteFactory && pTextFormat) {
-		// Create a layout
-		IDWriteTextLayout *pTextLayout = 0;
-		const WCHAR wch = ch;
-		HRESULT hr = pIDWriteFactory->CreateTextLayout(&wch, 1, pTextFormat, 1000.0, 1000.0, &pTextLayout);
-		if (SUCCEEDED(hr)) {
-			DWRITE_TEXT_METRICS textMetrics;
-			if (SUCCEEDED(pTextLayout->GetMetrics(&textMetrics)))
-				width = textMetrics.widthIncludingTrailingWhitespace;
-			pTextLayout->Release();
-		}
-	}
-	return width;
-}
-
-XYPOSITION SurfaceD2D::Ascent(Font &font_) {
-	SetFont(font_);
-	return ceilf(yAscent);
-}
-
-XYPOSITION SurfaceD2D::Descent(Font &font_) {
-	SetFont(font_);
-	return ceilf(yDescent);
-}
-
-XYPOSITION SurfaceD2D::InternalLeading(Font &font_) {
-	SetFont(font_);
-	return floorf(yInternalLeading);
-}
-
-XYPOSITION SurfaceD2D::ExternalLeading(Font &) {
-	// Not implemented, always return one
-	return 1;
-}
-
-XYPOSITION SurfaceD2D::Height(Font &font_) {
-	return Ascent(font_) + Descent(font_);
-}
-
-XYPOSITION SurfaceD2D::AverageCharWidth(Font &font_) {
-	FLOAT width = 1.0;
-	SetFont(font_);
-	if (pIDWriteFactory && pTextFormat) {
-		// Create a layout
-		IDWriteTextLayout *pTextLayout = 0;
-		const WCHAR wszAllAlpha[] = L"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
-		const size_t lenAllAlpha = wcslen(wszAllAlpha);
-		HRESULT hr = pIDWriteFactory->CreateTextLayout(wszAllAlpha, static_cast<UINT32>(lenAllAlpha),
-			pTextFormat, 1000.0, 1000.0, &pTextLayout);
-		if (SUCCEEDED(hr)) {
-			DWRITE_TEXT_METRICS textMetrics;
-			if (SUCCEEDED(pTextLayout->GetMetrics(&textMetrics)))
-				width = textMetrics.width / lenAllAlpha;
-			pTextLayout->Release();
-		}
-	}
-	return width;
-}
-
-void SurfaceD2D::SetClip(PRectangle rc) {
-	if (pRenderTarget) {
-		D2D1_RECT_F rcClip = {rc.left, rc.top, rc.right, rc.bottom};
-		pRenderTarget->PushAxisAlignedClip(rcClip, D2D1_ANTIALIAS_MODE_ALIASED);
-		clipsActive++;
-	}
-}
-
-void SurfaceD2D::FlushCachedState() {
-}
-
-void SurfaceD2D::SetUnicodeMode(bool unicodeMode_) {
-	unicodeMode=unicodeMode_;
-}
-
-void SurfaceD2D::SetDBCSMode(int codePage_) {
-	// No action on window as automatically handled by system.
-	codePage = codePage_;
-}
-#endif
-
-Surface *Surface::Allocate(int technology) {
-#if defined(USE_D2D)
-	if (technology == SCWIN_TECH_GDI)
-		return new SurfaceGDI;
-	else
-		return new SurfaceD2D;
-#else
-	return new SurfaceGDI;
-#endif
+SurfaceFactory *Scintilla_CreateBuiltinGDIFactory() {
+	return new SurfaceFactoryGDI;
 }
 
 Window::~Window() {
@@ -2341,53 +1515,27 @@ void ListBoxX::Draw(DRAWITEMSTRUCT *pDrawItem) {
 		// Draw the image, if any
 		RGBAImage *pimage = images.Get(pixId);
 		if (pimage) {
-			Surface *surfaceItem = Surface::Allocate(technology);
-			if (surfaceItem) {
-				if (technology == SCWIN_TECH_GDI) {
-					surfaceItem->Init(pDrawItem->hDC, (WindowID)pDrawItem->hwndItem);
-					long left = pDrawItem->rcItem.left + static_cast<int>(ItemInset.x + ImageInset.x);
-					PRectangle rcImage = PRectangle::FromInts(left, pDrawItem->rcItem.top,
-						left + images.GetWidth(), pDrawItem->rcItem.bottom);
-					surfaceItem->DrawRGBAImage(rcImage,
-						pimage->GetWidth(), pimage->GetHeight(), pimage->Pixels());
-					delete surfaceItem;
-					::SetTextAlign(pDrawItem->hDC, TA_TOP);
-				} else {
-#if defined(USE_D2D)
-					D2D1_RENDER_TARGET_PROPERTIES props = D2D1::RenderTargetProperties(
-						D2D1_RENDER_TARGET_TYPE_DEFAULT,
-						D2D1::PixelFormat(
-							DXGI_FORMAT_B8G8R8A8_UNORM,
-							D2D1_ALPHA_MODE_IGNORE),
-						0,
-						0,
-						D2D1_RENDER_TARGET_USAGE_NONE,
-						D2D1_FEATURE_LEVEL_DEFAULT
-						);
-					ID2D1DCRenderTarget *pDCRT = 0;
-					HRESULT hr = pD2DFactory->CreateDCRenderTarget(&props, &pDCRT);
-					if (SUCCEEDED(hr)) {
-						RECT rcWindow;
-						GetClientRect(pDrawItem->hwndItem, &rcWindow);
-						hr = pDCRT->BindDC(pDrawItem->hDC, &rcWindow);
-						if (SUCCEEDED(hr)) {
-							surfaceItem->Init(pDCRT, pDrawItem->hwndItem);
-							pDCRT->BeginDraw();
-							long left = pDrawItem->rcItem.left + static_cast<long>(ItemInset.x + ImageInset.x);
-							PRectangle rcImage = PRectangle::FromInts(left, pDrawItem->rcItem.top,
-								left + images.GetWidth(), pDrawItem->rcItem.bottom);
-							surfaceItem->DrawRGBAImage(rcImage,
-								pimage->GetWidth(), pimage->GetHeight(), pimage->Pixels());
-							delete surfaceItem;
-							pDCRT->EndDraw();
-							pDCRT->Release();
-						} else {
-							delete surfaceItem;
-						}
-					} else {
+			SurfaceFactory *pFac = Scintilla_GetSurfaceFactory();
+			if (pFac && pFac->GetTechnology() != SC_TECHNOLOGY_HOST) {
+				long left = pDrawItem->rcItem.left + static_cast<long>(ItemInset.x + ImageInset.x);
+				PRectangle rcImage = PRectangle::FromInts(left, pDrawItem->rcItem.top,
+					left + images.GetWidth(), pDrawItem->rcItem.bottom);
+				PRectangle rcItem = PRectangle::FromInts(pDrawItem->rcItem.left, pDrawItem->rcItem.top,
+					pDrawItem->rcItem.right, pDrawItem->rcItem.bottom);
+				SurfaceID paintContext = pFac->BeginPaint((WindowID)pDrawItem->hwndItem,
+					(SurfaceID)pDrawItem->hDC, rcItem);
+				if (paintContext) {
+					Surface *surfaceItem = pFac->AllocateSurface();
+					if (surfaceItem) {
+						surfaceItem->Init(paintContext, (WindowID)pDrawItem->hwndItem);
+						surfaceItem->DrawRGBAImage(rcImage,
+							pimage->GetWidth(), pimage->GetHeight(), pimage->Pixels());
+						surfaceItem->Reset();
 						delete surfaceItem;
+						if (technology == SC_TECHNOLOGY_DEFAULT)
+							::SetTextAlign(pDrawItem->hDC, TA_TOP);
 					}
-#endif
+					pFac->EndPaint((WindowID)pDrawItem->hwndItem, (SurfaceID)pDrawItem->hDC, paintContext);
 				}
 			}
 		}
@@ -3175,7 +2323,11 @@ int Platform::Clamp(int val, int minVal, int maxVal) {
 	return val;
 }
 
-void Platform_Initialise(void *hInstance) {
+extern "C" int Platform_IsInitialised(void) {
+	return s_platformInitialised ? 1 : 0;
+}
+
+extern "C" void Platform_Initialise(void *hInstance) {
 	if (s_platformInitialised)
 		return;
 	::InitializeCriticalSection(&crPlatformLock);
@@ -3204,39 +2356,16 @@ void Platform_Initialise(void *hInstance) {
 	MonitorFromRectFn = MonitorFromRect;
 	GetMonitorInfoFn = GetMonitorInfoA;
 #endif
+	// Only create the compile-time built-in backend when no host has supplied
+	// its own SurfaceFactory; the selector itself lives outside this file.
+	if (!s_pSurfaceFactory)
+		s_pSurfaceFactory = Scintilla_CreateDefaultSurfaceFactory();
 	ListBoxX_Register();
 }
 
-void Platform_Finalise(bool fromDllMain) {
+extern "C" void Platform_Finalise() {
 	s_platformInitialised = false;
-#if defined(USE_D2D)
-	if (!fromDllMain) {
-		if (defaultRenderingParams) {
-			defaultRenderingParams->Release();
-			defaultRenderingParams = 0;
-		}
-		if (customClearTypeRenderingParams) {
-			customClearTypeRenderingParams->Release();
-			customClearTypeRenderingParams = 0;
-		}
-		if (pIDWriteFactory) {
-			pIDWriteFactory->Release();
-			pIDWriteFactory = 0;
-		}
-		if (pD2DFactory) {
-			pD2DFactory->Release();
-			pD2DFactory = 0;
-		}
-		if (hDLLDWrite) {
-			FreeLibrary(hDLLDWrite);
-			hDLLDWrite = NULL;
-		}
-		if (hDLLD2D) {
-			FreeLibrary(hDLLD2D);
-			hDLLD2D = NULL;
-		}
-	}
-#endif
+	ReleaseSurfaceFactory();
 	if (reverseArrowCursor != NULL)
 		::DestroyCursor(reverseArrowCursor);
 	ListBoxX_Unregister();

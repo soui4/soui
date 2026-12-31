@@ -18,6 +18,12 @@ extern "C" {
 #endif
 
 //#if defined(_WIN32)
+/* Static builds require the host to explicitly initialise and finalise the
+ * platform. Creating an editor, Surface or Font before Platform_Initialise
+ * fails. Scintilla_RegisterClasses / Scintilla_ReleaseResources call these
+ * automatically. */
+void Platform_Initialise(void *hInstance);
+void Platform_Finalise();
 /* Return false on failure: */
 int Scintilla_RegisterClasses(void *hInstance);
 int Scintilla_ReleaseResources(void);
@@ -938,6 +944,7 @@ typedef sptr_t (*SciFnDirect)(sptr_t ptr, unsigned int iMessage, uptr_t wParam, 
 #define SC_TECHNOLOGY_DIRECTWRITE 1
 #define SC_TECHNOLOGY_DIRECTWRITERETAIN 2
 #define SC_TECHNOLOGY_DIRECTWRITEDC 3
+#define SC_TECHNOLOGY_HOST 4
 #define SCI_SETTECHNOLOGY 2630
 #define SCI_GETTECHNOLOGY 2631
 #define SCI_CREATELOADER 2632

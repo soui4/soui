@@ -1050,12 +1050,67 @@ HRESULT SRenderTarget_Skia::DrawText(LPCTSTR pszText, int cchLen, LPRECT pRc, UI
 
 HRESULT SRenderTarget_Skia::MeasureText(LPCTSTR pszText, int cchLen, SIZE *psz)
 {
+    return MeasureTextEx(pszText, cchLen, NULL, psz);
+}
+
+HRESULT SRenderTarget_Skia::MeasureTextEx(LPCTSTR pszText, int cchLen, int *pDx, SIZE *psz)
+{
+    if (cchLen < 0)
+        cchLen = (int)_tcslen(pszText);
+
     SkPaint txtPaint = m_paint;
     txtPaint.setTypeface(m_curFont->GetFont());
     txtPaint.setTextSize(SkIntToScalar(abs(m_curFont->TextSize())));
+
+    if (cchLen <= 0)
+    {
+        if (psz)
+        {
+            psz->cx = 0;
+            psz->cy = (int)GetTextHeight_Skia(txtPaint);
+        }
+        return S_OK;
+    }
+
     SStringW strW = S_CT2W(SStringT(pszText, cchLen));
-    psz->cx = (int)txtPaint.measureText(strW, strW.GetLength() * sizeof(wchar_t));
-    psz->cy = (int)GetTextHeight_Skia(txtPaint);
+    const int nChars = strW.GetLength();
+    if (nChars <= 0)
+    {
+        if (psz)
+        {
+            psz->cx = 0;
+            psz->cy = (int)GetTextHeight_Skia(txtPaint);
+        }
+        return S_OK;
+    }
+
+    // getTextWidths 与 measureText 使用同一套 glyphCacheProc / advance /
+    // SkAutoKern 调整（见 third-part/skia/src/core/SkPaint.cpp），逐字符
+    // advance 累加就是整串总宽；MeasureText 与 MeasureTextEx 共用这一条
+    // 原始文本测量路径，保证两者结果严格一致。
+    SkScalar stackWidths[64];
+    std::vector<SkScalar> heapWidths;
+    SkScalar *widths = stackWidths;
+    if (nChars > (int)(sizeof(stackWidths) / sizeof(stackWidths[0])))
+    {
+        heapWidths.resize(nChars, 0);
+        widths = &heapWidths[0];
+    }
+    const int count = txtPaint.getTextWidths(
+        strW, nChars * sizeof(wchar_t), widths);
+    double acc = 0.0;
+    for (int i = 0; i < nChars; ++i)
+    {
+        if (i < count)
+            acc += widths[i];
+        if (pDx)
+            pDx[i] = (int)acc;
+    }
+    if (psz)
+    {
+        psz->cx = (int)acc;
+        psz->cy = (int)GetTextHeight_Skia(txtPaint);
+    }
     return S_OK;
 }
 

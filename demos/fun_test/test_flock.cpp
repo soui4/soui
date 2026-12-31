@@ -28,8 +28,8 @@
  * forever. Every blocking step therefore runs under a SIGALRM watchdog that
  * reports through the result pipe, so a leak fails the test with a distinct
  * code instead of wedging the run. Child results travel through pipes (not
- * waitpid status) because swinx's SIGCHLD drain thread reaps waitpid(-1)
- * and would otherwise race us for the exit codes. Lock holders also exit as
+ * waitpid status) to keep exit-code handling independent of process reaping.
+ * Lock holders also exit as
  * soon as the test's quit pipe closes, so even a failing assertion cannot
  * leave a lock wedged for later tests.
  *
@@ -99,8 +99,9 @@ void alarm_exit_handler(int)
     _exit(kWatchdogResult);
 }
 
-// Best-effort reap. swinx's SIGCHLD drain thread does waitpid(-1, WNOHANG)
-// and may already have reaped our forked child; tolerate ECHILD.
+// Reap our forked child. swinx's SIGCHLD drain thread only reaps processes
+// registered by CreateProcessA, so it won't steal this child; tolerate ECHILD
+// in case another SIGCHLD handler is installed by the host application.
 void reap_child(pid_t pid)
 {
     while (waitpid(pid, NULL, 0) == -1 && errno == EINTR)

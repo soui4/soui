@@ -274,21 +274,21 @@ void EditView::DropGraphics(bool freeObjects) {
 		pixmapIndentGuideHighlight = 0;
 	} else {
 		if (pixmapLine)
-			pixmapLine->Release();
+			pixmapLine->Reset();
 		if (pixmapIndentGuide)
-			pixmapIndentGuide->Release();
+			pixmapIndentGuide->Reset();
 		if (pixmapIndentGuideHighlight)
-			pixmapIndentGuideHighlight->Release();
+			pixmapIndentGuideHighlight->Reset();
 	}
 }
 
 void EditView::AllocateGraphics(const ViewStyle &vsDraw) {
 	if (!pixmapLine)
-		pixmapLine = Surface::Allocate(vsDraw.technology);
+		pixmapLine = Surface::Allocate();
 	if (!pixmapIndentGuide)
-		pixmapIndentGuide = Surface::Allocate(vsDraw.technology);
+		pixmapIndentGuide = Surface::Allocate();
 	if (!pixmapIndentGuideHighlight)
-		pixmapIndentGuideHighlight = Surface::Allocate(vsDraw.technology);
+		pixmapIndentGuideHighlight = Surface::Allocate();
 }
 
 static const char *ControlCharacterString(unsigned char ch) {

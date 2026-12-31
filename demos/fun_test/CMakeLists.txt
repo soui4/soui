@@ -105,6 +105,7 @@ target_include_directories(fun_test PRIVATE
     ${PROJECT_SOURCE_DIR}/utilities/include
     ${PROJECT_SOURCE_DIR}/third-part/gtest/include
     ${PROJECT_SOURCE_DIR}/third-part/Scintilla/include
+    ${PROJECT_SOURCE_DIR}/controls.extend
     ${PROJECT_SOURCE_DIR}/components
     ${PROJECT_SOURCE_DIR}/SOUI/include
 )

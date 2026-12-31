@@ -30,6 +30,13 @@ target_include_directories(Scintilla PUBLIC
 
 if (CMAKE_SYSTEM_NAME MATCHES Windows)
     target_link_libraries(Scintilla PUBLIC imm32)
+    # 内置 SurfaceFactory 由 SCINTILLA_SURFACE_FACTORY_D2D 宏是否定义决定：
+    # 定义=Direct2D/DirectWrite，未定义=GDI
+    # 上层未注册宿主工厂时，Platform_Initialise 按该宏创建内置后端。
+    option(SCINTILLA_SURFACE_FACTORY_D2D "Use Direct2D as the built-in Scintilla SurfaceFactory" OFF)
+    if (SCINTILLA_SURFACE_FACTORY_D2D)
+        target_compile_definitions(Scintilla PUBLIC SCINTILLA_SURFACE_FACTORY_D2D)
+    endif()
 endif()
 
 if (NOT CMAKE_SYSTEM_NAME MATCHES Windows)
@@ -62,3 +69,27 @@ install(TARGETS Scintilla
     LIBRARY DESTINATION lib/$<CONFIG>
     ARCHIVE DESTINATION lib/$<CONFIG>
 )
+
+# Standalone Win32 window host that exercises the built-in GDI and D2D
+# SurfaceFactory backends under Visual Leak Detector. It is a separate
+# executable (not part of the Scintilla static library) and is only built when
+# MSVC and VLD are available.
+if (MSVC)
+    option(SCINTILLA_SURFACE_TEST_USE_VLD "Enable Visual Leak Detector in ScintillaSurfaceLeakTest" OFF)
+    find_path(SCINTILLA_VLD_INCLUDE_DIR vld.h
+        PATHS "$ENV{VLD_DIR}/include"
+              "C:/Program Files (x86)/Visual Leak Detector/include"
+        NO_DEFAULT_PATH)
+    add_executable(ScintillaSurfaceLeakTest test/SurfaceLeakTest.cpp)
+    target_link_libraries(ScintillaSurfaceLeakTest PRIVATE Scintilla comctl32)
+    set_target_properties(ScintillaSurfaceLeakTest PROPERTIES FOLDER third-part)
+    if (SCINTILLA_SURFACE_TEST_USE_VLD AND SCINTILLA_VLD_INCLUDE_DIR)
+        target_compile_definitions(ScintillaSurfaceLeakTest PRIVATE SCINTILLA_SURFACE_TEST_USE_VLD)
+        target_include_directories(ScintillaSurfaceLeakTest PRIVATE ${SCINTILLA_VLD_INCLUDE_DIR})
+        configure_file(test/vld.ini.in "${CMAKE_CURRENT_BINARY_DIR}/vld.ini" COPYONLY)
+        add_custom_command(TARGET ScintillaSurfaceLeakTest POST_BUILD
+            COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                "${CMAKE_CURRENT_BINARY_DIR}/vld.ini"
+                "$<TARGET_FILE_DIR:ScintillaSurfaceLeakTest>/vld.ini")
+    endif()
+endif()

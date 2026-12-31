@@ -36,8 +36,8 @@ DEF_EVT_EXT(EventScintillaAccQuery, EVT_SCIVIEW_ACCQUERY, {
  * @class SScintillaView
  * @brief Windowless Scintilla editor control.
  * @details Hosts a headless Scintilla engine (no real HWND). The engine draws to
- * the SOUI render target inside OnPaint (SRichEdit style: temporary render
- * target + HDC + viewport origin moved to the control, no alpha blend), receives
+ * the SOUI render target inside OnPaint through a native IRenderTarget-backed
+ * Scintilla Surface (no HDC exchange, no alpha backup/restore), receives
  * mouse/keyboard/focus/size/scroll events forwarded through SendEditor, and
  * drives caret blink through the SWindow timer mechanism bridged via
  * ScintillaHeadlessHost.
@@ -67,6 +67,16 @@ class SScintillaView : public SPanel, public ISDropDownOwner {
   public:
     SScintillaView(void);
     virtual ~SScintillaView(void);
+
+    /// Static-build hosts must call this once before creating any SScintillaView
+    /// (or Scintilla Surface/Font): it registers the IRenderTarget-backed host
+    /// SurfaceFactory and explicitly initialises the Scintilla platform.
+    /// Idempotent. Without this call, editor creation fails by design.
+    static void Init();
+
+    /// Finalise the Scintilla platform and release the current SurfaceFactory.
+    /// Call at shutdown after all SScintillaView instances are destroyed.
+    static void Finalise();
 
     /// Send a Scintilla command/message to the engine (SCI_* or a window message).
     LRESULT SendEditor(unsigned int uMsg, WPARAM wParam = 0, LPARAM lParam = 0);

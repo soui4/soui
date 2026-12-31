@@ -1708,10 +1708,10 @@ DECLARE_INTERFACE_(IRenderTarget, IObjRef)
     STDMETHOD_(HRESULT, DrawText)(THIS_ LPCTSTR pszText, int cchLen, LPRECT pRc, UINT uFormat) PURE;
 
     /**
-     * @brief Measure the size of the text.
+     * @brief Measure the size of the raw text (no mnemonic/prefix parsing).
      * @param pszText Text to measure.
-     * @param cchLen Length of the text.
-     * @param psz Pointer to receive the measured size.
+     * @param cchLen Length of the text in TCHAR. If negative, computed via _tcslen.
+     * @param psz Optional pointer to receive the measured size.
      * @return HRESULT indicating success or failure.
      */
     STDMETHOD_(HRESULT, MeasureText)(THIS_ LPCTSTR pszText, int cchLen, SIZE *psz) PURE;
@@ -2210,6 +2210,18 @@ DECLARE_INTERFACE_(IRenderTarget, IObjRef)
      * @return HRESULT indicating success or failure.
      */
     STDMETHOD_(HRESULT, DrawSVG)(THIS_ ISvgObj * pSvg, LPCRECT pRect, LPCRECT prcSrc DEF_VAL(NULL), BYTE byAlpha DEF_VAL(0xFF)) PURE;
+
+    /**
+     * @brief Measure text and output the cumulative width of each character.
+     * @param pszText Text to measure.
+     * @param cchLen Length of the text in TCHAR. If negative, computed via _tcslen.
+     * @param pDx Optional array of cchLen INTs receiving the cumulative end
+     *            position of each character (same semantics as GDI
+     *            GetTextExtentExPoint's lpDx).
+     * @param psz Optional pointer to receive the total measured size.
+     * @return HRESULT indicating success or failure.
+     */
+    STDMETHOD_(HRESULT, MeasureTextEx)(THIS_ LPCTSTR pszText, int cchLen, int *pDx, SIZE *psz) PURE;
 };
 
 /**
@@ -2328,6 +2340,12 @@ DECLARE_INTERFACE_(IRenderFactory, IObjRef)
      * @return IFontS* - Pointer to the default font object.
      */
     STDMETHOD_(IFontS *, GetDefFont)(CTHIS) PURE;
+
+    /**
+     * @brief Returns a static ASCII name identifying the render backend.
+     * @return LPCSTR - Backend name such as "gdi", "skia" or "d2d"; never NULL.
+     */
+    STDMETHOD_(LPCSTR, Name)(CTHIS) SCONST PURE;
 };
 
 SNSEND

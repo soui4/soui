@@ -1,12 +1,18 @@
 ﻿#include "stdafx.h"
 #include "SScintillaView.h"
+#include <Scintilla.h>
 #include <ScintillaHeadless.h>
 #include <ScintillaHostListener.h>
+#include <SurfaceFactory.h>
 #include <SciLexer.h>
 #include <helper/SColor.h>
 #include <helper/slog.h>
-#include <gdialpha.h>
+#include "SScintillaSurfaceSOUI.h"
 #include <algorithm>
+#include <string.h>
+#if defined(_WIN32)
+#include <gdialpha.h>
+#endif
 #define kLogTag "SScintillaView"
 
 SNSBEGIN
@@ -127,6 +133,40 @@ struct SScintillaHeadlessListenerImpl : public ScintillaHeadlessListener {
         // starved WM_TIMER.
     }
 };
+
+#if defined(_WIN32)
+// 用 IRenderFactory::Name() 标识渲染类型，避免对 render-gdi 的静态类型依赖。
+static bool IsWin32GDIRenderFactory(IRenderFactory *pRenderFactory)
+{
+    LPCSTR pszName = pRenderFactory ? pRenderFactory->Name() : NULL;
+    return pszName && strcmp(pszName, "gdi") == 0;
+}
+#endif
+
+void SScintillaView::Init()
+{
+#if defined(_WIN32)
+    if (IsWin32GDIRenderFactory(GETRENDERFACTORY))
+    {
+        ::Platform_Initialise(::GetModuleHandle(NULL));
+        ::SurfaceFactory *pFac = ::Scintilla_GetSurfaceFactory();
+        if (!pFac || pFac->GetTechnology() != SC_TECHNOLOGY_DEFAULT)
+        {
+            ::SurfaceFactory *pGdi = ::Scintilla_CreateBuiltinGDIFactory();
+            ::Scintilla_RegisterSurfaceFactory(pGdi);
+            pGdi->Release();
+        }
+        return;
+    }
+#endif
+    // 内部先注册宿主工厂，Platform_Initialise 便不会创建内置 GDI/D2D 后端。
+    SScintillaSurfaceSOUI_RegisterFactory();
+}
+
+void SScintillaView::Finalise()
+{
+    ::Platform_Finalise();
+}
 
 SScintillaView::SScintillaView()
     : m_host(NULL)
@@ -318,9 +358,15 @@ LRESULT SScintillaView::OnCreate(LPVOID lp)
     m_host = new ScintillaHeadlessHost(GetContainer()->GetHostHwnd(), GetID(), m_pListener);
     CreateAccListBox();
 
-    m_sci = Scintilla_CreateHeadless(m_host);
+    // 宿主须在创建控件前调用 SScintillaView::Init() 注册渲染后端并初始化
+    // Scintilla 平台；未初始化时引擎创建直接失败。当前工厂为宿主工厂时走
+    // IRenderTarget 绘制，否则（Windows GDI 回退）走内置 Surface 的 HDC 绘制。
+    ::SurfaceFactory *pFac = ::Scintilla_GetSurfaceFactory();
+    m_sci = (pFac && pFac->GetTechnology() == SC_TECHNOLOGY_HOST)
+        ? Scintilla_CreateHeadlessSurface(m_host)
+        : Scintilla_CreateHeadless(m_host);
     if (!m_sci)
-        return 0;
+        return 1;
 
     m_host->SetCtrlID(GetID());
 
@@ -385,69 +431,62 @@ void SScintillaView::OnPaint(IRenderTarget *pRT)
     GetClientRect(&rcClient);
     pRT->PushClipRect(&rcClient, RGN_AND);
 
-    // Save drawing state like SRichEdit does.
-    SAutoRefPtr<IRenderObj> pFont = pRT->GetCurrentObject(OT_FONT);
-    COLORREF crText = pRT->GetTextColor();
-
-    // Draw directly on the render target's own HDC. On GDI backends GetDC()
-    // returns the very HDC of the render target (host coordinate space), so we
-    // move the viewport origin to the control's top-left and hand the engine the
-    // control-local client rectangle -- no offscreen buffer, no alpha blend.
-    // Creating a temporary render target here would shift the origin (viewport/
-    // world transform) and cost a full-screen copy on every paint.
-    HDC hdc = pRT->GetDC(0);
-    bool bPaint = (hdc != NULL) && (m_sci != NULL);
-    // Only repaint the region the render target actually claims. SOUI calls
-    // OnPaint for whatever dirty rectangle the container reclaimed (and the
-    // PushClipRect above already clips to the client rect), so take the current
-    // clip box and intersect it with the client rect. Repainting a sub-rect
-    // makes Scintilla's View only lay-out/redraw the affected lines instead of
-    // the whole document on every pass. Falls back to the whole client rect if
-    // the clip is not available.
+    // 只重绘渲染目标实际申请的区域，让 Scintilla 的 View 只排版/重绘受影响的行。
+    // PushClipRect 以上已经把裁剪限制在客户区内；三后端 GetClipBox 均返回逻辑
+    // 坐标（与 GetClientRect 同一坐标系，已扣除 viewport 原点），直接求交即可。
     CRect rcPaint(rcClient);
-    if (bPaint)
+    CRect rcClip;
+    if (pRT->GetClipBox(&rcClip) == S_OK)
     {
-        CRect rcClip;
-        if (pRT->GetClipBox(&rcClip) == S_OK)
-            bPaint = rcPaint.IntersectRect(&rcClient, &rcClip);
+        if (!rcPaint.IntersectRect(&rcClient, &rcClip))
+            rcPaint.SetRect(0, 0, 0, 0);
     }
-    if (bPaint)
+    if (m_sci && !rcPaint.IsRectEmpty())
     {
-        POINT ptOld;
-#ifdef _WIN32
-        // Scintilla paints through plain GDI (Scintilla_PaintHeadless), which
-        // trashes the alpha channel of the 32bpp target. Save the alpha bytes
-        // of the paint rect and write them back afterwards, mirroring
-        // SRichEdit::OnPaint. AlphaBackup resolves the rect against the DC's
-        // current viewport origin, so it must run before SetViewportOrgEx
-        // shifts that origin below; AlphaRestore touches raw bitmap bytes, so
-        // its position relative to the origin shift does not matter.
-        ALPHAINFO ai;
-        CGdiAlpha::AlphaBackup(hdc, &rcPaint, ai);
+        // 引擎以控件客户区 (0,0) 为左上角绘制。
+        CRect rcLocal = rcPaint;
+        rcLocal.MoveToXY(rcPaint.left - rcClient.left, rcPaint.top - rcClient.top);
+        ::SurfaceFactory *pFac = ::Scintilla_GetSurfaceFactory();
+#if defined(_WIN32)
+        if (pFac && pFac->GetTechnology() != SC_TECHNOLOGY_HOST)
+        {
+            // Windows 原生 GDI 回退路径：内置 GDI Surface 直接绘制 HDC，会清零
+            // 32bpp 位图的 alpha 通道，沿用 master 的 AlphaBackup/AlphaRestore。
+            SAutoRefPtr<IRenderObj> pFont = pRT->GetCurrentObject(OT_FONT);
+            COLORREF crText = pRT->GetTextColor();
+            HDC hdc = pRT->GetDC(0);
+            if (hdc)
+            {
+                ALPHAINFO ai;
+                // AlphaBackup 按当前视口原点解析 rcPaint，须在 SetViewportOrgEx 之前调用。
+                CGdiAlpha::AlphaBackup(hdc, &rcPaint, ai);
+                POINT ptOrg;
+                POINT ptOld;
+                GetViewportOrgEx(hdc, &ptOrg);
+                SetViewportOrgEx(hdc, ptOrg.x + rcClient.left, ptOrg.y + rcClient.top, &ptOld);
+                const int nOldMode = ::SetGraphicsMode(hdc, GM_COMPATIBLE);
+                Scintilla_PaintHeadless(m_sci, hdc, &rcLocal);
+                ::SetGraphicsMode(hdc, nOldMode);
+                SetViewportOrgEx(hdc, ptOld.x, ptOld.y, NULL);
+                CGdiAlpha::AlphaRestore(ai);
+            }
+            pRT->ReleaseDC(hdc, &rcClient);
+            pRT->SelectObject(pFont);
+            pRT->SetTextColor(crText);
+        }
+        else
 #endif
-        // 在当前 RT 的视口原点上叠加控件客户区偏移。alpha!=255 时 SWindow
-        // 会先为分层离屏缓存设置 SetViewportOrg(-rcWnd.TopLeft())，若直接把
-        // 原点设为 rcClient.TopLeft() 就会抵消该偏移，导致文字在离屏缓存中
-        // 被二次平移（表现为内容偏移到卡片中间、右侧被裁切）。
-        POINT ptOrg;
-        GetViewportOrgEx(hdc, &ptOrg);
-        SetViewportOrgEx(hdc, ptOrg.x + rcClient.left, ptOrg.y + rcClient.top, &ptOld);
-        // Engine paint rect must be expressed in control-local space, i.e. the
-        // viewport origin that was just applied (client top-left becomes 0,0).
-        CRect rc = rcPaint;
-        rc.MoveToXY(rcPaint.left - rcClient.left, rcPaint.top - rcClient.top);
-        const int nOldMode = ::SetGraphicsMode(hdc, GM_COMPATIBLE);
-        Scintilla_PaintHeadless(m_sci, hdc, &rc);
-        ::SetGraphicsMode(hdc, nOldMode);
-        SetViewportOrgEx(hdc,ptOld.x,ptOld.y,NULL);
-#ifdef _WIN32
-        CGdiAlpha::AlphaRestore(ai);
-#endif
+        {
+            // 在当前 RT 的视口原点上叠加控件客户区偏移，让引擎以 (0,0) 为控件
+            // 左上角绘制。alpha!=255 时 SWindow 会先为分层离屏缓存设置
+            // SetViewportOrg(-rcWnd.TopLeft())，这里用 OffsetViewportOrg 叠加，
+            // 不会抵消该偏移。整个绘制走 IRenderTarget，不获取 HDC。
+            POINT ptOldOrg;
+            pRT->OffsetViewportOrg(rcClient.left, rcClient.top, &ptOldOrg);
+            Scintilla_PaintHeadlessSurface(m_sci, pRT, &rcLocal);
+            pRT->SetViewportOrg(ptOldOrg);
+        }
     }
-    pRT->ReleaseDC(hdc, &rcClient);
-
-    pRT->SelectObject(pFont);
-    pRT->SetTextColor(crText);
 
     pRT->PopClip();
 }

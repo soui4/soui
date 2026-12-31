@@ -59,6 +59,9 @@
 #include "SCtrlsRegister.h"
 #include "SHexEdit.h"
 #include "SProgressRing.h"
+#if SOUI_WASM_HAS_SCINTILLA
+#include <SScintillaView.h>
+#endif
 /* ITaskLoop 的 wasm 后端（泵 / worker 线程两条路）与它的诊断计数。宿主既要在
  * 每帧泵一次队列，也要在自测里断言"任务真的跑在了非 UI 线程上"。 */
 #include <TaskLoop/wasm/TaskLoopWasm.h>
@@ -1792,6 +1795,16 @@ int main()
         return 1;
     }
     printf("[soui-wasm] render=%p\n", (void *)app->GetRenderFactory());
+
+    /* Scintilla 静态库契约：宿主必须在创建任何 <scintilla> 控件之前主动调用
+     * SScintillaView::Init()，注册 IRenderTarget 宿主 SurfaceFactory 并初始化
+     * Scintilla 平台（控件 OnCreate 不再隐式注册，未初始化时引擎创建直接失败）。
+     * 浏览器标签关闭时整个 wasm 实例连同线性内存一起消失，与 SApplication 一样
+     * 不需要 Finalise() 析构路径。 */
+#if SOUI_WASM_HAS_SCINTILLA
+    SScintillaView::Init();
+    printf("[soui-wasm] scintilla surface factory registered\n");
+#endif
 
     /* 扩展控件（controls.extend）不是自注册的：桌面构建由各 demo 自己调
      * SCtrlsRegister::RegisterCtrls，这里只有这一处调用点。必须在 Create() 解析

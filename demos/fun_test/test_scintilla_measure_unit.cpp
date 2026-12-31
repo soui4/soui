@@ -49,6 +49,8 @@ public:
         : m_sci(NULL)
         , m_host(NULL)
     {
+        // 静态库要求外部主动初始化 Scintilla 平台。
+        Platform_Initialise(::GetModuleHandle(NULL));
         m_host = new ScintillaHeadlessHost((HWND)1, 0, &m_listener);
         m_sci = Scintilla_CreateHeadless(m_host);
         if (m_sci)
@@ -65,6 +67,7 @@ public:
         if (m_sci)
             Scintilla_DestroyHeadless(m_sci);
         delete m_host;
+        Platform_Finalise();
     }
 
     bool ok() const

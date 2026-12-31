@@ -22,11 +22,23 @@ extern "C" {
 /// and must outlive the returned editor.
 void *Scintilla_CreateHeadless(ScintillaHeadlessHost *sciHost);
 
-/// Destroy an editor created by Scintilla_CreateHeadless.
+/// Create a headless editor whose rendering goes through the registered host
+/// SurfaceFactory (SC_TECHNOLOGY_HOST). Returns NULL if no host factory has been
+/// registered via Scintilla_RegisterSurfaceFactory. Paint such an editor with
+/// Scintilla_PaintHeadlessSurface.
+void *Scintilla_CreateHeadlessSurface(ScintillaHeadlessHost *sciHost);
+
+/// Destroy an editor created by Scintilla_CreateHeadless / Scintilla_CreateHeadlessSurface.
 void Scintilla_DestroyHeadless(void *sci);
 
 /// Paint the whole editor to hdc within rc.
 sptr_t Scintilla_PaintHeadless(void *sci, HDC hdc, const RECT *rc);
+
+/// Paint the editor through the registered host SurfaceFactory.
+/// pSurfaceContext is passed verbatim to SurfaceFactory::BeginPaint and then as
+/// the SurfaceID to Surface::Init (for the SOUI backend it is an IRenderTarget*).
+/// rc is in control-local space.
+sptr_t Scintilla_PaintHeadlessSurface(void *sci, void *pSurfaceContext, const RECT *rc);
 
 /// Drive one engine fine ticker (e.g. caret blink) after the owning headless
 /// window's own timer fired. The window must invalidate separately to repaint.

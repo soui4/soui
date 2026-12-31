@@ -1,0 +1,6 @@
+[Options]
+VLD = on
+AggregateDuplicates = no
+ReportTo = file
+ReportFile = ./scintilla_surface_vld_report.txt
+ReportEncoding = ascii

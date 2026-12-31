@@ -53,6 +53,9 @@ public:
 	STDMETHOD_(IFontS *,GetDefFont)(CTHIS) OVERRIDE{
 		return m_defFont;
 	}
+	STDMETHOD_(LPCSTR,Name)(CTHIS) SCONST OVERRIDE{
+		return "d2d";
+	}
 protected:
 	SAutoRefPtr<IFontS> m_defFont;
 public:
@@ -517,6 +520,7 @@ public:
 
 	STDMETHOD_(HRESULT,DrawText)(THIS_ LPCTSTR pszText,int cchLen,LPRECT pRc,UINT uFormat) OVERRIDE;
 	STDMETHOD_(HRESULT,MeasureText)(THIS_ LPCTSTR pszText,int cchLen, SIZE *psz) OVERRIDE;
+	STDMETHOD_(HRESULT,MeasureTextEx)(THIS_ LPCTSTR pszText,int cchLen,int *pDx, SIZE *psz) OVERRIDE;
 	STDMETHOD_(HRESULT,GetFontMetrics)(THIS_ TEXTMETRIC *ptm) OVERRIDE;
 	STDMETHOD_(HRESULT,TextOut)(THIS_ int x,int y, LPCTSTR lpszString,int nCount) OVERRIDE;
 

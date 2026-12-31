@@ -214,6 +214,7 @@ int WINAPI _tWinMain(HINSTANCE hInstance, HINSTANCE /*hPrevInstance*/, LPTSTR /*
         SStringW strTitle = GETSTRING(R.string.title);
         COLORREF crTxtTheme = GETCOLOR(SNamedColor::THEME_COLOR_TXT_NORMAL);
         app.EnableNotifyCenter(TRUE);
+        SScintillaView::Init();
         {
 #if defined(_WIN32) && !defined(__MINGW32__)
             SmileyCreateHook smileyHook;
@@ -239,6 +240,7 @@ int WINAPI _tWinMain(HINSTANCE hInstance, HINSTANCE /*hPrevInstance*/, LPTSTR /*
         }
 
         // Application exit
+        SScintillaView::Finalise();
         delete SkinLoader;
 #if defined(_WIN32) && !defined(__MINGW32__)
         CUiAnimation::Free();

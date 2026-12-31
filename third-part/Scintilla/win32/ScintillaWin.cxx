@@ -31,16 +31,8 @@
 #include <windowsx.h>
 #include <imm.h>
 
-#if defined(NTDDI_WIN7) && !defined(DISABLE_D2D)
-#define USE_D2D 1
-#endif
-
-#if defined(USE_D2D)
-#include <d2d1.h>
-#include <dwrite.h>
-#endif
-
 #include "Platform.h"
+#include "SurfaceFactory.h"
 
 #include "ILexer.h"
 #include "Scintilla.h"
@@ -392,11 +384,6 @@ class ScintillaWin :
 	static ATOM scintillaClassAtom;
 	static ATOM callClassAtom;
 
-#if defined(USE_D2D)
-	ID2D1RenderTarget *pRenderTarget;
-	bool renderTargetValid;
-#endif
-
 	explicit ScintillaWin(HWND hwnd);
 	ScintillaWin(ScintillaHeadlessHost *host);
 	ScintillaWin(const ScintillaWin &);
@@ -409,10 +396,8 @@ class ScintillaWin :
 	virtual void Initialise();
 	virtual void Finalise();
 	virtual PRectangle GetClientRectangle() const;
-#if defined(USE_D2D)
-	void EnsureRenderTarget(HDC hdc);
-	void DropRenderTarget();
-#endif
+	void PaintToSurface(SurfaceID sid, const PRectangle &rcPaint, WindowID wid, bool allowAbandon);
+	void FullPaintSurface(SurfaceID sid);
 	HWND MainHWND();
 
 	static sptr_t DirectFunction(
@@ -505,12 +490,13 @@ public:
 	/// Headless (no native window) construction. The returned instance paints to
 	/// caller supplied HDCs (via OnPaint) and receives events through the On*
 	/// helpers; notifications are delivered through the Host callbacks.
-	static ScintillaWin *CreateHeadless(ScintillaHeadlessHost *host);
+	static ScintillaWin *CreateHeadless(ScintillaHeadlessHost *host, bool useHostSurface = false);
 	/// Destroy an instance created by CreateHeadless.
 	static void DestroyHeadless(ScintillaWin *sci);
 
 	/// Render the whole control to an external HDC within rc.
 	sptr_t OnPaint(HDC hdc, const RECT &rc);
+	sptr_t OnPaintSurface(SurfaceID sid, const RECT &rc);
 	sptr_t OnSize(int cx, int cy);
 	sptr_t OnKeyDown(long key, long scancode = 0, long mods = 0);
 	sptr_t OnKeyUp(long key, long scancode = 0, long mods = 0);
@@ -617,11 +603,6 @@ ScintillaWin::ScintillaWin(HWND hwnd) : host_(new ScintillaNativeHost(hwnd)), ow
 	sysCaretWidth = 0;
 	sysCaretHeight = 0;
 
-#if defined(USE_D2D)
-	pRenderTarget = 0;
-	renderTargetValid = true;
-#endif
-
 	caret.period = ::GetCaretBlinkTime();
 	if (caret.period < 0)
 		caret.period = 0;
@@ -667,11 +648,6 @@ ScintillaWin::ScintillaWin(ScintillaHeadlessHost *host) : host_(host), ownsHost_
 	sysCaretWidth = 0;
 	sysCaretHeight = 0;
 
-#if defined(USE_D2D)
-	pRenderTarget = 0;
-	renderTargetValid = true;
-#endif
-
 	caret.period = ::GetCaretBlinkTime();
 	if (caret.period < 0)
 		caret.period = 0;
@@ -702,14 +678,26 @@ PRectangle ScintillaWin::GetClientRectangle() const {
 	return host_->GetClientRectangle();
 }
 
-ScintillaWin *ScintillaWin::CreateHeadless(ScintillaHeadlessHost *host) {
-	// FontCached (ViewStyle::Refresh builds fonts during text insertion) uses
-	// crPlatformLock, a Win32 CRITICAL_SECTION that is only initialised by
-	// Platform_Initialise. The native entry point goes through
-	// Scintilla_RegisterClasses, but a headless editor has no window class, so
-	// the platform must be set up here. Platform_Initialise is idempotent.
-	Platform_Initialise(GetModuleHandle(NULL));
+ScintillaWin *ScintillaWin::CreateHeadless(ScintillaHeadlessHost *host, bool useHostSurface) {
+	// A host-surface editor requires a registered host-technology factory.
+	if (useHostSurface) {
+		SurfaceFactory *pFac = Scintilla_GetSurfaceFactory();
+		if (!pFac || pFac->GetTechnology() != SC_TECHNOLOGY_HOST)
+			return 0;
+	}
+	// Static builds require the host to call Platform_Initialise (or
+	// Scintilla_RegisterClasses) explicitly. Without it crPlatformLock and the
+	// current SurfaceFactory are not set up, so creation fails rather than
+	// initialising implicitly.
+	if (!Platform_IsInitialised())
+		return 0;
 	ScintillaWin *sci = new ScintillaWin(host);
+	// Switch to the host Surface technology before any style/font is realised,
+	// so all FontCached entries carry their LOGFONTW for the host backend.
+	if (useHostSurface) {
+		sci->technology = SC_TECHNOLOGY_HOST;
+		sci->InvalidateStyleData();
+	}
 	// A native editor fetches the wheel lines-per-notch (and pins tag/legacy
 	// defaults) in its WM_CREATE handler. A headless editor has no window, so
 	// never sees WM_CREATE; `linesPerScroll` would stay 0 and disable wheel
@@ -767,9 +755,6 @@ void ScintillaWin::Finalise() {
 		FineTickerCancel(tr);
 	}
 	SetIdle(false);
-#if defined(USE_D2D)
-	DropRenderTarget();
-#endif
 	if (host_->IsNative()) {
 		::RevokeDragDrop(MainHWND());
 		if (SUCCEEDED(hrOle)) {
@@ -777,95 +762,6 @@ void ScintillaWin::Finalise() {
 		}
 	}
 }
-
-#if defined(USE_D2D)
-
-void ScintillaWin::EnsureRenderTarget(HDC hdc) {
-	if (!renderTargetValid) {
-		DropRenderTarget();
-		renderTargetValid = true;
-	}
-	if (pD2DFactory && !pRenderTarget) {
-		RECT rc;
-		HWND hw = MainHWND();
-		GetClientRect(hw, &rc);
-
-		D2D1_SIZE_U size = D2D1::SizeU(rc.right - rc.left, rc.bottom - rc.top);
-
-		// Create a Direct2D render target.
-#if 1
-		D2D1_RENDER_TARGET_PROPERTIES drtp;
-		drtp.type = D2D1_RENDER_TARGET_TYPE_DEFAULT;
-		drtp.pixelFormat.format = DXGI_FORMAT_UNKNOWN;
-		drtp.pixelFormat.alphaMode = D2D1_ALPHA_MODE_UNKNOWN;
-		drtp.dpiX = 96.0;
-		drtp.dpiY = 96.0;
-		drtp.usage = D2D1_RENDER_TARGET_USAGE_NONE;
-		drtp.minLevel = D2D1_FEATURE_LEVEL_DEFAULT;
-
-		if (technology == SC_TECHNOLOGY_DIRECTWRITEDC) {
-			// Explicit pixel format needed.
-			drtp.pixelFormat = D2D1::PixelFormat(DXGI_FORMAT_B8G8R8A8_UNORM,
-				D2D1_ALPHA_MODE_IGNORE);
-
-			ID2D1DCRenderTarget *pDCRT = NULL;
-			HRESULT hr = pD2DFactory->CreateDCRenderTarget(&drtp, &pDCRT);
-			if (SUCCEEDED(hr)) {
-				pRenderTarget = pDCRT;
-			} else {
-				Platform::DebugPrintf("Failed CreateDCRenderTarget 0x%x\n", hr);
-				pRenderTarget = NULL;
-			}
-
-		} else {
-			D2D1_HWND_RENDER_TARGET_PROPERTIES dhrtp;
-			dhrtp.hwnd = hw;
-			dhrtp.pixelSize = size;
-			dhrtp.presentOptions = (technology == SC_TECHNOLOGY_DIRECTWRITERETAIN) ?
-			D2D1_PRESENT_OPTIONS_RETAIN_CONTENTS : D2D1_PRESENT_OPTIONS_NONE;
-
-			ID2D1HwndRenderTarget *pHwndRenderTarget = NULL;
-			HRESULT hr = pD2DFactory->CreateHwndRenderTarget(drtp, dhrtp, &pHwndRenderTarget);
-			if (SUCCEEDED(hr)) {
-				pRenderTarget = pHwndRenderTarget;
-			} else {
-				Platform::DebugPrintf("Failed CreateHwndRenderTarget 0x%x\n", hr);
-				pRenderTarget = NULL;
-			}
-		}
-#else
-		pD2DFactory->CreateHwndRenderTarget(
-			D2D1::RenderTargetProperties(
-				D2D1_RENDER_TARGET_TYPE_DEFAULT ,
-				D2D1::PixelFormat(DXGI_FORMAT_B8G8R8A8_UNORM, D2D1_ALPHA_MODE_PREMULTIPLIED),
-				96.0f, 96.0f, D2D1_RENDER_TARGET_USAGE_NONE, D2D1_FEATURE_LEVEL_DEFAULT),
-			D2D1::HwndRenderTargetProperties(hw, size),
-			&pRenderTarget);
-#endif
-		// Pixmaps were created to be compatible with previous render target so
-		// need to be recreated.
-		DropGraphics(false);
-	}
-
-	if ((technology == SC_TECHNOLOGY_DIRECTWRITEDC) && pRenderTarget) {
-		RECT rcWindow;
-		GetClientRect(MainHWND(), &rcWindow);
-		HRESULT hr = static_cast<ID2D1DCRenderTarget*>(pRenderTarget)->BindDC(hdc, &rcWindow);
-		if (FAILED(hr)) {
-			Platform::DebugPrintf("BindDC failed 0x%x\n", hr);
-			DropRenderTarget();
-		}
-	}
-}
-
-void ScintillaWin::DropRenderTarget() {
-	if (pRenderTarget) {
-		pRenderTarget->Release();
-		pRenderTarget = 0;
-	}
-}
-
-#endif
 
 HWND ScintillaWin::MainHWND() {
 	return reinterpret_cast<HWND>(wMain.GetID());
@@ -1072,28 +968,7 @@ sptr_t ScintillaWin::WndPaint(uptr_t wParam) {
 	rcPaint = PRectangle::FromInts(pps->rcPaint.left, pps->rcPaint.top, pps->rcPaint.right, pps->rcPaint.bottom);
 	PRectangle rcClient = GetClientRectangle();
 	paintingAllText = BoundsContains(rcPaint, hRgnUpdate, rcClient);
-	if (technology == SC_TECHNOLOGY_DEFAULT) {
-		AutoSurface surfaceWindow(pps->hdc, this);
-		if (surfaceWindow) {
-			Paint(surfaceWindow, rcPaint);
-			surfaceWindow->Release();
-		}
-	} else {
-#if defined(USE_D2D)
-		EnsureRenderTarget(pps->hdc);
-		AutoSurface surfaceWindow(pRenderTarget, this);
-		if (surfaceWindow) {
-			pRenderTarget->BeginDraw();
-			Paint(surfaceWindow, rcPaint);
-			surfaceWindow->Release();
-			HRESULT hr = pRenderTarget->EndDraw();
-			if (hr == D2DERR_RECREATE_TARGET) {
-				DropRenderTarget();
-				paintState = paintAbandoned;
-			}
-		}
-#endif
-	}
+	PaintToSurface(reinterpret_cast<SurfaceID>(pps->hdc), rcPaint, MainHWND(), true);
 	if (hRgnUpdate) {
 		::DeleteRgn(hRgnUpdate);
 		hRgnUpdate = 0;
@@ -1104,7 +979,7 @@ sptr_t ScintillaWin::WndPaint(uptr_t wParam) {
 	if (paintState == paintAbandoned) {
 		// Painting area was insufficient to cover new styling or brace highlight positions
 		if (IsOcxCtrl) {
-			FullPaintDC(pps->hdc);
+			FullPaintSurface(reinterpret_cast<SurfaceID>(pps->hdc));
 		} else {
 			FullPaint();
 		}
@@ -1505,6 +1380,18 @@ sptr_t ScintillaWin::OnPaint(HDC hdc, const RECT &rc) {
 	return WndProc(WM_PAINT, reinterpret_cast<uptr_t>(&ps), 0);
 }
 
+sptr_t ScintillaWin::OnPaintSurface(SurfaceID sid, const RECT &rc) {
+	paintState = painting;
+	PRectangle rcPaint = PRectangle::FromInts(rc.left, rc.top, rc.right, rc.bottom);
+	paintingAllText = BoundsContains(rcPaint, 0, GetClientRectangle());
+	PaintToSurface(sid, rcPaint, MainHWND(), false);
+	if (paintState == paintAbandoned) {
+		FullPaintSurface(sid);
+	}
+	paintState = notPainting;
+	return 0;
+}
+
 sptr_t ScintillaWin::OnSize(int cx, int cy) {
 	return WndProc(WM_SIZE, 0, MAKELPARAM(cx, cy));
 }
@@ -1609,7 +1496,7 @@ sptr_t ScintillaWin::WndProc(unsigned int iMessage, uptr_t wParam, sptr_t lParam
 				if (!IsCompatibleDC(hdc)) {
 					return ::DefWindowProc(MainHWND(), iMessage, wParam, lParam);
 				}
-				FullPaintDC(hdc);
+				FullPaintSurface(reinterpret_cast<SurfaceID>(hdc));
 			}
 			break;
 
@@ -1622,13 +1509,6 @@ sptr_t ScintillaWin::WndProc(unsigned int iMessage, uptr_t wParam, sptr_t lParam
 			break;
 
 		case WM_SIZE: {
-#if defined(USE_D2D)
-				if (paintState == notPainting) {
-					DropRenderTarget();
-				} else {
-					renderTargetValid = false;
-				}
-#endif
 				//Platform::DebugPrintf("Scintilla WM_SIZE %d %d\n", LoWord(lParam), HiWord(lParam));
 				ChangeSize();
 			}
@@ -2061,31 +1941,22 @@ sptr_t ScintillaWin::WndProc(unsigned int iMessage, uptr_t wParam, sptr_t lParam
 			return true;
 #endif
 
-		case SCI_SETTECHNOLOGY:
-			if ((wParam == SC_TECHNOLOGY_DEFAULT) ||
-				(wParam == SC_TECHNOLOGY_DIRECTWRITERETAIN) ||
-				(wParam == SC_TECHNOLOGY_DIRECTWRITEDC) ||
-				(wParam == SC_TECHNOLOGY_DIRECTWRITE)) {
-				if (technology != static_cast<int>(wParam)) {
-					if (static_cast<int>(wParam) > SC_TECHNOLOGY_DEFAULT) {
-#if defined(USE_D2D)
-						if (!LoadD2D())
-							// Failed to load Direct2D or DirectWrite so no effect
-							return 0;
-#else
-						return 0;
-#endif
-					}
-#if defined(USE_D2D)
-					DropRenderTarget();
-#endif
-					technology = static_cast<int>(wParam);
+		case SCI_SETTECHNOLOGY: {
+			SurfaceFactory *pFac = Scintilla_GetSurfaceFactory();
+			const int requested = static_cast<int>(wParam);
+			// A host-technology backend expects a host SurfaceID, not a real HDC,
+			// so it is only valid for headless editors.
+			if (pFac && pFac->GetTechnology() == requested &&
+				(requested != SC_TECHNOLOGY_HOST || (host_ && !host_->IsNative()))) {
+				if (technology != requested) {
+					technology = requested;
 					// Invalidate all cached information including layout.
 					DropGraphics(true);
 					InvalidateStyleRedraw();
 				}
 			}
 			break;
+		}
 
 #ifdef SCI_LEXER
 		case SCI_LOADLEXERLIBRARY:
@@ -3311,45 +3182,41 @@ void ScintillaWin::HorizontalScrollMessage(WPARAM wParam) {
  * This paint will not be abandoned.
  */
 void ScintillaWin::FullPaint() {
-	if ((technology == SC_TECHNOLOGY_DEFAULT) || (technology == SC_TECHNOLOGY_DIRECTWRITEDC)) {
-		HDC hdc = ::GetDC(MainHWND());
-		FullPaintDC(hdc);
-		::ReleaseDC(MainHWND(), hdc);
-	} else {
-		FullPaintDC(0);
-	}
+	FullPaintSurface(0);
 }
 
 /**
- * Redraw all of text area on the specified DC.
- * This paint will not be abandoned.
+ * Redraw all of text area on the specified surface context (HDC, render target
+ * or host SurfaceID). This paint will not be abandoned.
  */
-void ScintillaWin::FullPaintDC(HDC hdc) {
+void ScintillaWin::FullPaintSurface(SurfaceID sid) {
 	paintState = painting;
 	rcPaint = GetClientRectangle();
 	paintingAllText = true;
-	if (technology == SC_TECHNOLOGY_DEFAULT) {
-		AutoSurface surfaceWindow(hdc, this);
-		if (surfaceWindow) {
-			Paint(surfaceWindow, rcPaint);
-			surfaceWindow->Release();
-		}
-	} else {
-#if defined(USE_D2D)
-		EnsureRenderTarget(hdc);
-		AutoSurface surfaceWindow(pRenderTarget, this);
-		if (surfaceWindow) {
-			pRenderTarget->BeginDraw();
-			Paint(surfaceWindow, rcPaint);
-			surfaceWindow->Release();
-			HRESULT hr = pRenderTarget->EndDraw();
-			if (hr == D2DERR_RECREATE_TARGET) {
-				DropRenderTarget();
-			}
-		}
-#endif
-	}
+	PaintToSurface(sid, rcPaint, MainHWND(), false);
 	paintState = notPainting;
+}
+
+/**
+ * Run one paint pass through the registered SurfaceFactory. All backend setup,
+ * render target lifetime and cleanup stays inside the factory.
+ */
+void ScintillaWin::PaintToSurface(SurfaceID sid, const PRectangle &rcPaint, WindowID wid, bool allowAbandon) {
+	SurfaceFactory *pFac = Scintilla_GetSurfaceFactory();
+	if (!pFac)
+		return;
+	SurfaceID paintContext = pFac->BeginPaint(wid, sid, rcPaint);
+	if (paintContext) {
+		AutoSurface surfaceWindow(paintContext, this);
+		if (surfaceWindow) {
+			Paint(surfaceWindow, rcPaint);
+			surfaceWindow->Reset();
+		}
+	}
+	if (!pFac->EndPaint(wid, sid, paintContext) && allowAbandon) {
+		DropGraphics(false);
+		paintState = paintAbandoned;
+	}
 }
 
 static bool CompareDevCap(HDC hdc, HDC hOtherDC, int nIndex) {
@@ -3701,56 +3568,26 @@ LRESULT PASCAL ScintillaWin::CTWndProc(
 			} else if (iMessage == WM_PAINT) {
 				PAINTSTRUCT ps;
 				::BeginPaint(hWnd, &ps);
-				Surface *surfaceWindow = Surface::Allocate(sciThis->technology);
-				if (surfaceWindow) {
-#if defined(USE_D2D)
-					ID2D1HwndRenderTarget *pCTRenderTarget = 0;
-#endif
+				SurfaceFactory *pFac = Scintilla_GetSurfaceFactory();
+				if (pFac && pFac->GetTechnology() != SC_TECHNOLOGY_HOST) {
 					RECT rc;
-					GetClientRect(hWnd, &rc);
-					// Create a Direct2D render target.
-					if (sciThis->technology == SC_TECHNOLOGY_DEFAULT) {
-						surfaceWindow->Init(ps.hdc, (WindowID)hWnd);
-					} else {
-#if defined(USE_D2D)
-						D2D1_HWND_RENDER_TARGET_PROPERTIES dhrtp;
-						dhrtp.hwnd = hWnd;
-						dhrtp.pixelSize = D2D1::SizeU(rc.right - rc.left, rc.bottom - rc.top);
-						dhrtp.presentOptions = (sciThis->technology == SC_TECHNOLOGY_DIRECTWRITERETAIN) ?
-							D2D1_PRESENT_OPTIONS_RETAIN_CONTENTS : D2D1_PRESENT_OPTIONS_NONE;
-
-						D2D1_RENDER_TARGET_PROPERTIES drtp;
-						drtp.type = D2D1_RENDER_TARGET_TYPE_DEFAULT;
-						drtp.pixelFormat.format = DXGI_FORMAT_UNKNOWN;
-						drtp.pixelFormat.alphaMode = D2D1_ALPHA_MODE_UNKNOWN;
-						drtp.dpiX = 96.0;
-						drtp.dpiY = 96.0;
-						drtp.usage = D2D1_RENDER_TARGET_USAGE_NONE;
-						drtp.minLevel = D2D1_FEATURE_LEVEL_DEFAULT;
-
-						if (!SUCCEEDED(pD2DFactory->CreateHwndRenderTarget(drtp, dhrtp, &pCTRenderTarget))) {
-							surfaceWindow->Release();
-							delete surfaceWindow;
-							::EndPaint(hWnd, &ps);
-							return 0;
-						}
-						surfaceWindow->Init(pCTRenderTarget, hWnd);
-						pCTRenderTarget->BeginDraw();
-#endif
+					::GetClientRect(hWnd, &rc);
+					PRectangle rcPaint = PRectangle::FromInts(ps.rcPaint.left, ps.rcPaint.top,
+						ps.rcPaint.right, ps.rcPaint.bottom);
+					PRectangle rcClient = PRectangle::FromInts(rc.left, rc.top, rc.right, rc.bottom);
+					(void)rcClient;
+					SurfaceID paintContext = pFac->BeginPaint((WindowID)hWnd,
+						reinterpret_cast<SurfaceID>(ps.hdc), rcPaint);
+					Surface *surfaceWindow = paintContext ? pFac->AllocateSurface() : 0;
+					if (surfaceWindow) {
+						surfaceWindow->Init(paintContext, (WindowID)hWnd);
+						surfaceWindow->SetUnicodeMode(SC_CP_UTF8 == sciThis->ct.codePage);
+						surfaceWindow->SetDBCSMode(sciThis->ct.codePage);
+						sciThis->ct.PaintCT(surfaceWindow);
+						surfaceWindow->Reset();
+						delete surfaceWindow;
 					}
-					surfaceWindow->SetUnicodeMode(SC_CP_UTF8 == sciThis->ct.codePage);
-					surfaceWindow->SetDBCSMode(sciThis->ct.codePage);
-					sciThis->ct.PaintCT(surfaceWindow);
-#if defined(USE_D2D)
-					if (pCTRenderTarget)
-						pCTRenderTarget->EndDraw();
-#endif
-					surfaceWindow->Release();
-					delete surfaceWindow;
-#if defined(USE_D2D)
-					if (pCTRenderTarget)
-						pCTRenderTarget->Release();
-#endif
+					pFac->EndPaint((WindowID)hWnd, reinterpret_cast<SurfaceID>(ps.hdc), paintContext);
 				}
 				::EndPaint(hWnd, &ps);
 				return 0;
@@ -3816,6 +3653,14 @@ extern "C"
 #ifndef STATIC_BUILD
 __declspec(dllexport)
 #endif
+void *  Scintilla_CreateHeadlessSurface(ScintillaHeadlessHost *sciHost) {
+	return ScintillaWin::CreateHeadless(sciHost, true);
+}
+
+extern "C"
+#ifndef STATIC_BUILD
+__declspec(dllexport)
+#endif
 void  Scintilla_DestroyHeadless(void *sci) {
 	ScintillaWin::DestroyHeadless(static_cast<ScintillaWin *>(sci));
 }
@@ -3826,6 +3671,14 @@ __declspec(dllexport)
 #endif
 sptr_t  Scintilla_PaintHeadless(void *sci, HDC hdc, const RECT *rc) {
 	return static_cast<ScintillaWin *>(sci)->OnPaint(hdc, *rc);
+}
+
+extern "C"
+#ifndef STATIC_BUILD
+__declspec(dllexport)
+#endif
+sptr_t  Scintilla_PaintHeadlessSurface(void *sci, void *pSurfaceContext, const RECT *rc) {
+	return static_cast<ScintillaWin *>(sci)->OnPaintSurface(pSurfaceContext, *rc);
 }
 
 extern "C"
@@ -3896,19 +3749,19 @@ int Scintilla_RegisterClasses(void *hInstance) {
 	return result;
 }
 
-static int ResourcesRelease(bool fromDllMain) {
+static int ResourcesRelease() {
 	bool result = ScintillaWin::Unregister();
 	if (commctrl32) {
 		FreeLibrary(commctrl32);
 		commctrl32 = NULL;
 	}
-	Platform_Finalise(fromDllMain);
+	Platform_Finalise();
 	return result;
 }
 
 // This function is externally visible so it can be called from container when building statically.
 int Scintilla_ReleaseResources() {
-	return ResourcesRelease(false);
+	return ResourcesRelease();
 }
 
 #ifndef STATIC_BUILD
