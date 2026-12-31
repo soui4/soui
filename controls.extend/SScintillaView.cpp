@@ -216,6 +216,23 @@ LRESULT SScintillaView::SendEditor(unsigned int uMsg, WPARAM wParam, LPARAM lPar
     return static_cast<LRESULT>(Scintilla_DirectFunction(m_sci, uMsg, wParam, lParam));
 }
 
+void SScintillaView::SetWindowText(LPCTSTR pszText)
+{
+    if (pszText)
+    {
+        SStringA strUtf8 = S_CT2A(pszText, CP_UTF8);
+        SetEditorText(strUtf8.c_str());
+    }
+}
+
+void SScintillaView::SetWindowTextU8(const char *pszTextUtf8)
+{
+    if (pszTextUtf8)
+    {
+        SetEditorText(pszTextUtf8);
+    }
+}
+
 void SScintillaView::SetEditorText(const char *pSrc)
 {
     if (m_sci)
