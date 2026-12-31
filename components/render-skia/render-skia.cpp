@@ -958,10 +958,26 @@ HRESULT SRenderTarget_Skia::BitBlt(LPCRECT pRcDest, IRenderTarget *pRTSour, int 
     return S_OK;
 }
 
-HRESULT SRenderTarget_Skia::DrawText(LPCTSTR pszText, int cchLen, LPRECT pRc, UINT uFormat)
+HRESULT SRenderTarget_Skia::DrawTextA(LPCSTR pszText, int cchLen, LPRECT pRc, UINT uFormat)
 {
+    if (!pszText)
+        return E_INVALIDARG;
     if (cchLen < 0)
-        cchLen = (int)_tcslen(pszText);
+        cchLen = (int)strlen(pszText);
+#if defined(_WIN32)
+    const SStringW strW = S_CA2W(SStringA(pszText, cchLen), CP_ACP);
+#else
+    const SStringW strW = S_CA2W(SStringA(pszText, cchLen), CP_UTF8);
+#endif
+    return DrawTextW(strW, strW.GetLength(), pRc, uFormat);
+}
+
+HRESULT SRenderTarget_Skia::DrawTextW(LPCWSTR pszText, int cchLen, LPRECT pRc, UINT uFormat)
+{
+    if (!pszText)
+        return E_INVALIDARG;
+    if (cchLen < 0)
+        cchLen = (int)wcslen(pszText);
     if (cchLen == 0)
     {
         if (uFormat & DT_CALCRECT)
@@ -972,7 +988,7 @@ HRESULT SRenderTarget_Skia::DrawText(LPCTSTR pszText, int cchLen, LPRECT pRc, UI
         return S_OK;
     }
 
-    SStringW strW = S_CT2W(SStringT(pszText, cchLen));
+    SStringW strW(pszText, cchLen);
     SkPaint txtPaint = m_paint;
     SFont_Skia *pFont = m_curFont;
     txtPaint.setTypeface(pFont->GetFont());
@@ -1414,11 +1430,26 @@ HRESULT SRenderTarget_Skia::GetCurrentPositionEx(LPPOINT lpPoint)
     return S_OK;
 }
 
-HRESULT SRenderTarget_Skia::TextOut(int x, int y, LPCTSTR lpszString, int nCount)
+HRESULT SRenderTarget_Skia::TextOutA(int x, int y, LPCSTR lpszString, int nCount)
 {
+    if (!lpszString)
+        return E_INVALIDARG;
     if (nCount < 0)
-        nCount = (int)_tcslen(lpszString);
-    SStringW strW = S_CT2W(SStringT(lpszString, nCount));
+        nCount = (int)strlen(lpszString);
+#if defined(_WIN32)
+    const SStringW strW = S_CA2W(SStringA(lpszString, nCount), CP_ACP);
+#else
+    const SStringW strW = S_CA2W(SStringA(lpszString, nCount), CP_UTF8);
+#endif
+    return TextOutW(x, y, strW, strW.GetLength());
+}
+
+HRESULT SRenderTarget_Skia::TextOutW(int x, int y, LPCWSTR lpszString, int nCount)
+{
+    if (!lpszString)
+        return E_INVALIDARG;
+    if (nCount < 0)
+        nCount = (int)wcslen(lpszString);
     SkPaint txtPaint = m_paint;
     txtPaint.setStyle(SkPaint::kStrokeAndFill_Style);
     txtPaint.setTypeface(m_curFont->GetFont());
@@ -1449,7 +1480,7 @@ HRESULT SRenderTarget_Skia::TextOut(int x, int y, LPCTSTR lpszString, int nCount
     }
     fy += -(bUseAllHeight?metrics.fTop:metrics.fAscent);
     //fy += -metrics.fTop;
-    m_SkCanvas->drawText((LPCWSTR)strW, strW.GetLength() * sizeof(WCHAR), fx, fy, txtPaint);
+    m_SkCanvas->drawText((LPCWSTR)lpszString, (size_t)nCount * sizeof(WCHAR), fx, fy, txtPaint);
     if (m_curFont->LogFont()->lfEscapement != 0)
     {
         m_SkCanvas->setMatrix(oldMtx);
@@ -3814,10 +3845,10 @@ void SPath_Skia::addString(LPCTSTR pszText, int nLen, float x, float y, const IF
 
     SkPath path;
 #ifdef _UNICODE
-    paint.getTextPath(pszText, nLen * 2, 0.0f, 0.0f, &path);
+    paint.getTextPath(pszText, nLen * (int)sizeof(WCHAR), 0.0f, 0.0f, &path);
 #else
     SStringW str = S_CT2W(SStringT(pszText, nLen));
-    paint.getTextPath((LPCWSTR)str, str.GetLength() * 2, 0.0f, 0.0f, &path);
+    paint.getTextPath((LPCWSTR)str, str.GetLength() * (int)sizeof(WCHAR), 0.0f, 0.0f, &path);
 #endif
     SkRect rcBound = path.getBounds();
     path.offset(-rcBound.fLeft, -rcBound.fTop);

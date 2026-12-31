@@ -469,8 +469,11 @@ extern "C" {
 #define IRenderTarget_GetClipBox(This, prc) \
     ((This)->lpVtbl->GetClipBox(This, prc))
 
-#define IRenderTarget_DrawText(This, pszText, cchLen, pRc, uFormat) \
-    ((This)->lpVtbl->DrawText(This, pszText, cchLen, pRc, uFormat))
+#define IRenderTarget_DrawTextA(This, pszText, cchLen, pRc, uFormat) \
+    ((This)->lpVtbl->DrawTextA(This, pszText, cchLen, pRc, uFormat))
+
+#define IRenderTarget_DrawTextW(This, pszText, cchLen, pRc, uFormat) \
+    ((This)->lpVtbl->DrawTextW(This, pszText, cchLen, pRc, uFormat))
 
 #define IRenderTarget_MeasureTextA(This, pszText, cchLen, psz) \
     ((This)->lpVtbl->MeasureTextA(This, pszText, cchLen, psz))
@@ -481,8 +484,20 @@ extern "C" {
 #define IRenderTarget_GetFontMetrics(This, ptm) \
     ((This)->lpVtbl->GetFontMetrics(This, ptm))
 
-#define IRenderTarget_TextOut(This, x, y, lpszString, nCount) \
-    ((This)->lpVtbl->TextOut(This, x, y, lpszString, nCount))
+#define IRenderTarget_TextOutA(This, x, y, lpszString, nCount) \
+    ((This)->lpVtbl->TextOutA(This, x, y, lpszString, nCount))
+
+#define IRenderTarget_TextOutW(This, x, y, lpszString, nCount) \
+    ((This)->lpVtbl->TextOutW(This, x, y, lpszString, nCount))
+
+// 旧代码按 TCHAR 选择 W/A 版（C API 自身没有系统的 TCHAR 宏，需要显式提供）。
+#if defined(UNICODE) || defined(_UNICODE)
+#define IRenderTarget_DrawText IRenderTarget_DrawTextW
+#define IRenderTarget_TextOut IRenderTarget_TextOutW
+#else
+#define IRenderTarget_DrawText IRenderTarget_DrawTextA
+#define IRenderTarget_TextOut IRenderTarget_TextOutA
+#endif
 
 #define IRenderTarget_DrawRectangle(This, pRect) \
     ((This)->lpVtbl->DrawRectangle(This, pRect))
@@ -938,11 +953,13 @@ SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IRenderTarget_SaveClip(soui_IRenderTar
 SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IRenderTarget_RestoreClip(soui_IRenderTarget *self, soui_int32 nState);
 SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IRenderTarget_GetClipRegion(soui_IRenderTarget *self, soui_IRegionS ** ppRegion);
 SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IRenderTarget_GetClipBox(soui_IRenderTarget *self, soui_rect * prc);
-SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IRenderTarget_DrawText(soui_IRenderTarget *self, const char * pszText, soui_int32 cchLen, soui_rect * pRc, soui_uint32 uFormat);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IRenderTarget_DrawTextA(soui_IRenderTarget *self, const char * pszText, soui_int32 cchLen, soui_rect * pRc, soui_uint32 uFormat);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IRenderTarget_DrawTextW(soui_IRenderTarget *self, const char * pszText, soui_int32 cchLen, soui_rect * pRc, soui_uint32 uFormat);
 SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IRenderTarget_MeasureTextA(soui_IRenderTarget *self, const char * pszText, soui_int32 cchLen, soui_size * psz);
 SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IRenderTarget_MeasureTextW(soui_IRenderTarget *self, const char * pszText, soui_int32 cchLen, soui_size * psz);
 SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IRenderTarget_GetFontMetrics(soui_IRenderTarget *self, void * ptm);
-SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IRenderTarget_TextOut(soui_IRenderTarget *self, soui_int32 x, soui_int32 y, const char * lpszString, soui_int32 nCount);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IRenderTarget_TextOutA(soui_IRenderTarget *self, soui_int32 x, soui_int32 y, const char * lpszString, soui_int32 nCount);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IRenderTarget_TextOutW(soui_IRenderTarget *self, soui_int32 x, soui_int32 y, const char * lpszString, soui_int32 nCount);
 SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IRenderTarget_DrawRectangle(soui_IRenderTarget *self, const soui_rect * pRect);
 SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IRenderTarget_FillRectangle(soui_IRenderTarget *self, const soui_rect * pRect);
 SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IRenderTarget_FillSolidRect(soui_IRenderTarget *self, const soui_rect * pRect, soui_uint32 cr);

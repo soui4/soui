@@ -1698,14 +1698,25 @@ DECLARE_INTERFACE_(IRenderTarget, IObjRef)
     STDMETHOD_(HRESULT, GetClipBox)(THIS_ LPRECT prc) PURE;
 
     /**
-     * @brief Draw text within a rectangle.
-     * @param pszText Text to draw.
-     * @param cchLen Length of the text.
+     * @brief Draw text within a rectangle, ANSI version.
+     * @param pszText Text to draw, encoded in the local ANSI code page (CP_ACP); on
+     *                POSIX/wasm builds the bytes are interpreted as UTF-8.
+     * @param cchLen Length of pszText in bytes. If negative, computed via strlen.
      * @param pRc Rectangle defining the drawing area.
      * @param uFormat Text formatting options.
      * @return HRESULT indicating success or failure.
      */
-    STDMETHOD_(HRESULT, DrawText)(THIS_ LPCTSTR pszText, int cchLen, LPRECT pRc, UINT uFormat) PURE;
+    STDMETHOD_(HRESULT, DrawTextA)(THIS_ LPCSTR pszText, int cchLen, LPRECT pRc, UINT uFormat) PURE;
+
+    /**
+     * @brief Draw text within a rectangle, wide version.
+     * @param pszText Text to draw, in WCHAR units (UTF-16 on Windows, UTF-32 on POSIX).
+     * @param cchLen Length of pszText in WCHAR. If negative, computed via wcslen.
+     * @param pRc Rectangle defining the drawing area.
+     * @param uFormat Text formatting options.
+     * @return HRESULT indicating success or failure.
+     */
+    STDMETHOD_(HRESULT, DrawTextW)(THIS_ LPCWSTR pszText, int cchLen, LPRECT pRc, UINT uFormat) PURE;
 
     /**
      * @brief Measure the size of the raw text (no mnemonic/prefix parsing), ANSI version.
@@ -1733,14 +1744,25 @@ DECLARE_INTERFACE_(IRenderTarget, IObjRef)
     STDMETHOD_(HRESULT, GetFontMetrics)(THIS_ TEXTMETRIC * ptm) PURE;
 
     /**
-     * @brief Output text at a specified position.
+     * @brief Output text at a specified position, ANSI version.
      * @param x X-coordinate of the text position.
      * @param y Y-coordinate of the text position.
-     * @param lpszString Text to output.
-     * @param nCount Number of characters to output.
+     * @param lpszString Text to output, encoded in the local ANSI code page (CP_ACP);
+     *                   on POSIX/wasm builds the bytes are interpreted as UTF-8.
+     * @param nCount Length of lpszString in bytes. If negative, computed via strlen.
      * @return HRESULT indicating success or failure.
      */
-    STDMETHOD_(HRESULT, TextOut)(THIS_ int x, int y, LPCTSTR lpszString, int nCount) PURE;
+    STDMETHOD_(HRESULT, TextOutA)(THIS_ int x, int y, LPCSTR lpszString, int nCount) PURE;
+
+    /**
+     * @brief Output text at a specified position, wide version.
+     * @param x X-coordinate of the text position.
+     * @param y Y-coordinate of the text position.
+     * @param lpszString Text to output, in WCHAR units (UTF-16 on Windows, UTF-32 on POSIX).
+     * @param nCount Length of lpszString in WCHAR. If negative, computed via wcslen.
+     * @return HRESULT indicating success or failure.
+     */
+    STDMETHOD_(HRESULT, TextOutW)(THIS_ int x, int y, LPCWSTR lpszString, int nCount) PURE;
 
     /**
      * @brief Draw a rectangle outline.
@@ -2261,6 +2283,22 @@ DECLARE_INTERFACE_(IRenderTarget, IObjRef)
 #else
 #define MeasureText MeasureTextA
 #define MeasureTextEx MeasureTextExA
+#endif
+// DrawText/TextOut 的 TCHAR 映射沿用平台宏（windows.h / swinx gdi.h 已按 UNICODE
+// 定义为 DrawTextW/A、TextOutW/A），旧调用点无需修改；平台头尚未提供时这里补齐。
+#ifndef DrawText
+#ifdef UNICODE
+#define DrawText DrawTextW
+#else
+#define DrawText DrawTextA
+#endif
+#endif
+#ifndef TextOut
+#ifdef UNICODE
+#define TextOut TextOutW
+#else
+#define TextOut TextOutA
+#endif
 #endif
 
 /**

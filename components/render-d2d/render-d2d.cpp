@@ -1502,9 +1502,24 @@ HRESULT SRenderTarget_D2D::BitBlt(LPCRECT pRcDest, IRenderTarget *pRTSour, int x
     return S_OK;
 }
 
-HRESULT SRenderTarget_D2D::DrawText(LPCTSTR pszText, int cchLen, LPRECT pRc, UINT uFormat)
+HRESULT SRenderTarget_D2D::DrawTextA(LPCSTR pszText, int cchLen, LPRECT pRc, UINT uFormat)
 {
-    SStringW wstr = S_CT2W(SStringT(pszText, cchLen));
+    if (!pszText)
+        return E_INVALIDARG;
+    if (cchLen < 0)
+        cchLen = (int)strlen(pszText);
+    // A 版输入为本机 ANSI 代码页（CP_ACP）字节串，DirectWrite 只接受 UTF-16。
+    const SStringW wstr = S_CA2W(SStringA(pszText, cchLen), CP_ACP);
+    return DrawTextW(wstr, wstr.GetLength(), pRc, uFormat);
+}
+
+HRESULT SRenderTarget_D2D::DrawTextW(LPCWSTR pszText, int cchLen, LPRECT pRc, UINT uFormat)
+{
+    if (!pszText)
+        return E_INVALIDARG;
+    if (cchLen < 0)
+        cchLen = (int)wcslen(pszText);
+    SStringW wstr(pszText, cchLen);
     ID2D1Factory *pFac = toD2DFac(m_pRenderFactory);
     IDWriteFactory *pWriteFac = toD2DWriteFac(m_pRenderFactory);
     SFont_D2D *pFont = m_curFont;
@@ -2037,13 +2052,24 @@ HRESULT SRenderTarget_D2D::GetCurrentPositionEx(LPPOINT lpPoint)
     return S_OK;
 }
 
-HRESULT SRenderTarget_D2D::TextOut(int x, int y, LPCTSTR lpszString, int nCount)
+HRESULT SRenderTarget_D2D::TextOutA(int x, int y, LPCSTR lpszString, int nCount)
 {
+    if (!lpszString)
+        return E_INVALIDARG;
     if (nCount < 0)
-        nCount = (int)_tcslen(lpszString);
-    // 优化: 减少MeasureText调用，使用更大的初始矩形
-    RECT rc = { x, y, x + 10000, y + 10000 };
-    return DrawText(lpszString, nCount, &rc, DT_LEFT | DT_SINGLELINE);
+        nCount = (int)strlen(lpszString);
+    const SStringW wstr = S_CA2W(SStringA(lpszString, nCount), CP_ACP);
+    return TextOutW(x, y, wstr, wstr.GetLength());
+}
+
+HRESULT SRenderTarget_D2D::TextOutW(int x, int y, LPCWSTR lpszString, int nCount)
+{
+    if (!lpszString)
+        return E_INVALIDARG;
+    if (nCount < 0)
+        nCount = (int)wcslen(lpszString);
+    RECT rc = { x, y, x + 1000000, y + 1000000 };
+    return DrawTextW(lpszString, nCount, &rc, DT_LEFT | DT_SINGLELINE);
 }
 
 HRESULT SRenderTarget_D2D::DrawIconEx(int xLeft, int yTop, HICON hIcon, int cxWidth, int cyWidth, UINT diFlags)

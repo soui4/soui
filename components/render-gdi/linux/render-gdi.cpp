@@ -865,11 +865,13 @@ HRESULT SRenderTarget_GDI::BitBlt(LPCRECT pRcDest, IRenderTarget *pRTSour, int x
     return S_OK;
 }
 
-HRESULT SRenderTarget_GDI::DrawText(LPCTSTR pszText, int cchLen, LPRECT pRc, UINT uFormat)
+HRESULT SRenderTarget_GDI::DrawTextA(LPCSTR pszText, int cchLen, LPRECT pRc, UINT uFormat)
 {
+    if (!pszText)
+        return E_INVALIDARG;
     if (uFormat & DT_CALCRECT)
     {
-        int nRet = ::DrawText(m_hdc, pszText, cchLen, pRc, uFormat);
+        int nRet = ::DrawTextA(m_hdc, pszText, cchLen, pRc, uFormat);
         if (!nRet)
         {
             pRc->right = pRc->left;
@@ -881,10 +883,29 @@ HRESULT SRenderTarget_GDI::DrawText(LPCTSTR pszText, int cchLen, LPRECT pRc, UIN
     if (cchLen == 0)
         return S_OK;
 
+    ::DrawTextA(m_hdc, pszText, cchLen, pRc, uFormat);
+    return S_OK;
+}
+
+HRESULT SRenderTarget_GDI::DrawTextW(LPCWSTR pszText, int cchLen, LPRECT pRc, UINT uFormat)
+{
+    if (!pszText)
+        return E_INVALIDARG;
+    if (uFormat & DT_CALCRECT)
     {
-        ::DrawText(m_hdc, pszText, cchLen, pRc, uFormat);
+        int nRet = ::DrawTextW(m_hdc, pszText, cchLen, pRc, uFormat);
+        if (!nRet)
+        {
+            pRc->right = pRc->left;
+            pRc->bottom = pRc->top;
+        }
+        return S_OK;
     }
 
+    if (cchLen == 0)
+        return S_OK;
+
+    ::DrawTextW(m_hdc, pszText, cchLen, pRc, uFormat);
     return S_OK;
 }
 
@@ -1164,12 +1185,14 @@ HRESULT SRenderTarget_GDI::GetCurrentPositionEx(LPPOINT lpPoint)
     return S_OK;
 }
 
-HRESULT SRenderTarget_GDI::TextOut(int x, int y, LPCTSTR lpszString, int nCount)
+HRESULT SRenderTarget_GDI::TextOutA(int x, int y, LPCSTR lpszString, int nCount)
 {
+    if (!lpszString)
+        return E_INVALIDARG;
     if (nCount < 0)
-        nCount = _tcslen(lpszString);
+        nCount = (int)strlen(lpszString);
     SIZE sz;
-    MeasureText(lpszString, nCount, &sz);
+    MeasureTextA(lpszString, nCount, &sz);
     int escape = m_curFont->LogFont()->lfEscapement;
     if (escape != 0)
     {
@@ -1204,12 +1227,64 @@ HRESULT SRenderTarget_GDI::TextOut(int x, int y, LPCTSTR lpszString, int nCount)
             }
             rc = rc2;
         }
-        ::TextOut(m_hdc, x, y, lpszString, nCount);
+        ::TextOutA(m_hdc, x, y, lpszString, nCount);
     }
     else
     {
         RECT rc = { x, y, x + sz.cx, y + sz.cy };
-        ::TextOut(m_hdc, x, y, lpszString, nCount);
+        ::TextOutA(m_hdc, x, y, lpszString, nCount);
+    }
+    return S_OK;
+}
+
+HRESULT SRenderTarget_GDI::TextOutW(int x, int y, LPCWSTR lpszString, int nCount)
+{
+    if (!lpszString)
+        return E_INVALIDARG;
+    if (nCount < 0)
+        nCount = (int)wcslen(lpszString);
+    SIZE sz;
+    MeasureTextW(lpszString, nCount, &sz);
+    int escape = m_curFont->LogFont()->lfEscapement;
+    if (escape != 0)
+    {
+        // calc bound rect
+        RECT rc;
+        if (escape == 900)
+        {
+            RECT rc2 = { x, y - sz.cx, x + sz.cy, y };
+            rc = rc2;
+        }
+        else if (escape == 1800)
+        {
+            RECT rc2 = { x - sz.cx, y - sz.cy, x, y };
+            rc = rc2;
+        }
+        else if (escape == 2700)
+        {
+            RECT rc2 = { x - sz.cy, y, x, y + sz.cx };
+            rc = rc2;
+        }
+        else
+        {
+            RECT rc2 = { 0, 0, 0, 0 };
+            if (m_curBmp)
+            {
+                rc2.right = (LONG)m_curBmp->Width();
+                rc2.bottom = (LONG)m_curBmp->Height();
+            }
+            else if (m_hWnd)
+            {
+                ::GetClientRect(m_hWnd, &rc2);
+            }
+            rc = rc2;
+        }
+        ::TextOutW(m_hdc, x, y, lpszString, nCount);
+    }
+    else
+    {
+        RECT rc = { x, y, x + sz.cx, y + sz.cy };
+        ::TextOutW(m_hdc, x, y, lpszString, nCount);
     }
     return S_OK;
 }

@@ -304,3 +304,63 @@ TEST(scintilla_surface, multibyte_line_end_caret_matches_text_width)
                     static_cast<double>(xAfterTail - xAfterEmoji), 1.0) << "backend=" << backend;
     }
 }
+
+TEST(scintilla_surface, draw_text_aw_versions)
+{
+    // 绘制链路 A/W：ASCII 下两版 DT_CALCRECT 结果一致且都能实际绘制；CJK 与
+    // 非 BMP 字符在 W 版（Windows UTF-16 代理对 / POSIX UTF-32）与 A 版
+    // （Windows CP_ACP / POSIX UTF-8）下都能正常返回。
+    for (int backend = 0; backend < 3; ++backend)
+    {
+        ScintillaSurfaceTestApp app(backend);
+        if (!app.ok())
+            continue;
+
+        SAutoRefPtr<IRenderTarget> pRT;
+        ASSERT_TRUE(app.renderFactory->CreateRenderTarget(&pRT, 240, 100)) << "backend=" << backend;
+        SAutoRefPtr<IFontS> pFont;
+        LOGFONT lf;
+        memset(&lf, 0, sizeof(lf));
+        lf.lfHeight = -16;
+        _tcscpy(lf.lfFaceName, _T("Arial"));
+        ASSERT_TRUE(app.renderFactory->CreateFont(&pFont, &lf)) << "backend=" << backend;
+        pRT->SelectObject(pFont);
+
+        const UINT uCalc = DT_LEFT | DT_TOP | DT_SINGLELINE | DT_CALCRECT;
+        RECT rcA = { 0, 0, 0, 0 };
+        RECT rcW = { 0, 0, 0, 0 };
+        ASSERT_EQ(S_OK, pRT->DrawTextA("left", 4, &rcA, uCalc)) << "backend=" << backend;
+        ASSERT_EQ(S_OK, pRT->DrawTextW(L"left", 4, &rcW, uCalc)) << "backend=" << backend;
+        EXPECT_GT(rcA.right - rcA.left, 0) << "backend=" << backend;
+        EXPECT_EQ(rcA.right - rcA.left, rcW.right - rcW.left) << "backend=" << backend;
+        EXPECT_EQ(rcA.bottom - rcA.top, rcW.bottom - rcW.top) << "backend=" << backend;
+
+        const RECT rcDraw = { 0, 0, 160, 24 };
+        RECT rc1 = rcDraw;
+        RECT rc2 = rcDraw;
+        EXPECT_EQ(S_OK, pRT->DrawTextA("left", 4, &rc1, DT_LEFT | DT_TOP | DT_SINGLELINE)) << "backend=" << backend;
+        EXPECT_EQ(S_OK, pRT->DrawTextW(L"left", 4, &rc2, DT_LEFT | DT_TOP | DT_SINGLELINE)) << "backend=" << backend;
+
+        // A 版输入在 Windows 为 CP_ACP 字节、POSIX 为 UTF-8 字节。
+        const SStringW cjk = S_CA2W(SStringA("\xE4\xB8\xAD\xE6\x96\x87"), CP_UTF8);
+        const SStringA cjkA = S_CW2A(cjk, CP_ACP);
+        EXPECT_EQ(S_OK, pRT->TextOutA(4, 4, cjkA, cjkA.GetLength())) << "backend=" << backend;
+        EXPECT_EQ(S_OK, pRT->TextOutW(4, 4, cjk, cjk.GetLength())) << "backend=" << backend;
+        RECT rc3 = rcDraw;
+        EXPECT_EQ(S_OK, pRT->DrawTextW(cjk, cjk.GetLength(), &rc3, DT_LEFT | DT_TOP | DT_SINGLELINE)) << "backend=" << backend;
+
+        // 非 BMP 字符：W 版 Windows 为 UTF-16 代理对、POSIX 为 UTF-32 码点。
+        SStringW emoji;
+        emoji.AppendChar(L'x');
+#if defined(_WIN32)
+        emoji.AppendChar((wchar_t)0xD83D);
+        emoji.AppendChar((wchar_t)0xDE00);
+#else
+        emoji.AppendChar((wchar_t)0x1F600);
+#endif
+        emoji.AppendChar(L'y');
+        EXPECT_EQ(S_OK, pRT->TextOutW(4, 30, emoji, emoji.GetLength())) << "backend=" << backend;
+        RECT rc4 = rcDraw;
+        EXPECT_EQ(S_OK, pRT->DrawTextW(emoji, emoji.GetLength(), &rc4, DT_LEFT | DT_TOP | DT_SINGLELINE)) << "backend=" << backend;
+    }
+}

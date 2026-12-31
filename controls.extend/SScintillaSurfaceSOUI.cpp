@@ -36,53 +36,6 @@ static int UTF8CharBytes(unsigned char lead)
     return 1;
 }
 
-#if defined(_WIN32) && !defined(_UNICODE)
-// UTF-8 -> 本机 ANSI 代码页。Windows 的 WideCharToMultiByte 会把一个 UTF-16
-// 代理对（非 BMP 字符）拆成两个 '?'，导致 Scintilla 的 1 个字符对应 2 个
-// TCHAR，MeasureWidths 的字符映射整体错位；这里先在 UTF-16 层把代理对和
-// 孤立代理压成单个 '?'，再做整串批量转换。
-static SStringT ConvertUtf8ToAnsi(const char *s, int len)
-{
-    if (len <= 0)
-        return SStringT();
-    if (::GetACP() == CP_UTF8)
-        return SStringT(s, len);
-    const SStringW wstr = S_CA2W(SStringA(s, len), CP_UTF8);
-    const int nWide = wstr.GetLength();
-    if (nWide <= 0)
-        return SStringT(s, len); // 非法 UTF-8：保留原字节，避免丢内容
-    const WCHAR *pw = wstr;
-    for (int i = 0; i < nWide; ++i)
-    {
-        if (pw[i] >= 0xD800 && pw[i] <= 0xDFFF)
-        {
-            SStringW mapped;
-            for (int k = 0; k < nWide;)
-            {
-                const WCHAR ch = pw[k];
-                if (ch >= 0xD800 && ch <= 0xDBFF && k + 1 < nWide &&
-                    pw[k + 1] >= 0xDC00 && pw[k + 1] <= 0xDFFF)
-                {
-                    mapped.AppendChar(L'?');
-                    k += 2;
-                }
-                else if (ch >= 0xD800 && ch <= 0xDFFF)
-                {
-                    mapped.AppendChar(L'?');
-                    ++k;
-                }
-                else
-                {
-                    mapped.AppendChar(ch);
-                    ++k;
-                }
-            }
-            return S_CW2A(mapped, ::GetACP());
-        }
-    }
-    return S_CW2A(wstr, ::GetACP());
-}
-#endif
 
 } // namespace
 
@@ -203,38 +156,26 @@ class SurfaceSOUI : public ::Surface {
         m_bMetricsValid = true;
     }
 
-    SStringT ConvertText(const char *s, int len) const
+    SStringW ConvertTextW(const char *s, int len) const
     {
-#if defined(_UNICODE)
+        // Scintilla 在 UTF-8 模式下给的是 UTF-8 字节；旧代码页模式下给的是
+        // m_codePage 字节（0 表示单字节，按 CP_ACP 处理）。统一转成宽串交给
+        // W 版测量/绘制：Windows 为 UTF-16（非 BMP 字符是代理对、按 1 个
+        // Unicode 字符计），POSIX 为 UTF-32。
         const UINT cp = m_unicodeMode ? CP_UTF8 : (m_codePage ? m_codePage : CP_ACP);
         return S_CA2W(SStringA(s, len), cp);
-#elif defined(_WIN32)
-        // Windows ANSI(MBCS) 构建的 TCHAR 是 ACP 字节串，渲染后端按 ACP 解释
-        // LPCTSTR；Scintilla 在 UTF-8 模式下给的是 UTF-8 字节，必须先转 ACP，
-        // 否则中文/emoji 会被按 ACP 误解码，宽度与光标全部错位。
-        if (m_unicodeMode)
-            return ConvertUtf8ToAnsi(s, len);
-        const UINT cp = m_codePage ? m_codePage : CP_ACP;
-        return S_CA2T(SStringA(s, len), cp);
-#else
-        // POSIX / wasm 的 TCHAR 串本身按 UTF-8 使用，可直接返回。
-        if (m_unicodeMode)
-            return SStringT(s, len);
-        const UINT cp = m_codePage ? m_codePage : CP_ACP;
-        return S_CA2T(SStringA(s, len), cp);
-#endif
     }
 
     void DrawTextCommon(::PRectangle rc, ::Font &font_, ::XYPOSITION ybase, const char *s, int len, UINT fuOptions)
     {
         if (!SetFont(font_) || !s || len <= 0)
             return;
-        SStringT strT = ConvertText(s, len);
-        if (strT.IsEmpty())
+        const SStringW strW = ConvertTextW(s, len);
+        if (strW.IsEmpty())
             return;
         UpdateMetrics();
         CRect rcw = SOUIRect(rc);
-        // SOUI 的 TextOut 使用 TA_TOP，而 Scintilla 传入的是 baseline，
+        // SOUI 的 TextOutW 使用 TA_TOP，而 Scintilla 传入的是 baseline，
         // 减去当前字体的 ascent 即可对齐到同一基线（GDI / Skia 一致）。
         const int x = (int)rc.left;
         const int y = (int)ybase - (int)m_tm.tmAscent;
@@ -246,7 +187,7 @@ class SurfaceSOUI : public ::Surface {
             m_pRT->PushClipRect(&rcw, RGN_AND);
             ++m_nClipPushes;
         }
-        m_pRT->TextOut(x, y, strT, strT.GetLength());
+        m_pRT->TextOutW(x, y, strW, strW.GetLength());
         if (bClipped)
         {
             m_pRT->PopClip();
@@ -595,17 +536,17 @@ public:
         if (!SetFont(font_) || !s || len <= 0)
             return;
 
-        // 整段转换成 TCHAR 序列后一次测量。MeasureTextEx 按 Unicode 字符输出
-        // 累计结束位置（每个字符一项），与 Scintilla 的输入字符一一对应，
-        // 无需在 TCHAR 跨度与输入字节之间来回映射。
-        const SStringT text = ConvertText(s, len);
+        // 整段转换成宽串后一次测量。W 版 MeasureTextEx 按 Unicode 字符（码点）
+        // 输出累计结束位置（代理对算一个字符），与 Scintilla 的输入字符一一对应，
+        // 无需在 WCHAR 跨度与输入字节之间来回映射。
+        const SStringW text = ConvertTextW(s, len);
         if (text.IsEmpty())
             return;
 
-        // pDx 缓冲区需容纳 text 的 TCHAR 数；实际写入的字符数不大于源字节数。
+        // pDx 缓冲区需容纳 text 的 WCHAR 数；实际写入的字符数不大于 WCHAR 数。
         std::vector<int> dx((size_t)text.GetLength(), 0);
         int nChars = 0;
-        if (FAILED(m_pRT->MeasureTextEx(text, text.GetLength(), &dx[0], NULL, &nChars)) || nChars <= 0)
+        if (FAILED(m_pRT->MeasureTextExW(text, text.GetLength(), &dx[0], NULL, &nChars)) || nChars <= 0)
             return;
 
         int bytePos = 0;
@@ -617,8 +558,8 @@ public:
                 ? UTF8CharBytes((unsigned char)s[bytePos])
                 : ::Platform::DBCSCharLength(m_codePage, s + bytePos);
             const int step = (nBytes >= 1 && bytePos + nBytes <= len) ? nBytes : 1;
-            // 一个 Scintilla 字符对应 MeasureTextEx 的一个字符；转换异常丢失
-            // 字符时沿用上一个结束位置，保持 positions 单调。
+            // 一个 Scintilla 字符对应 MeasureTextExW 的一个 Unicode 字符；
+            // 转换异常丢失字符时沿用上一个结束位置，保持 positions 单调。
             if (charIndex < nChars)
                 lastX = dx[charIndex++];
             for (int b = 0; b < step && bytePos + b < len; ++b)
@@ -631,9 +572,9 @@ public:
     {
         if (!SetFont(font_) || !s || len <= 0)
             return 0;
-        SStringT strT = ConvertText(s, len);
+        const SStringW strW = ConvertTextW(s, len);
         SIZE sz = { 0, 0 };
-        m_pRT->MeasureText(strT, strT.GetLength(), &sz);
+        m_pRT->MeasureTextW(strW, strW.GetLength(), &sz);
         return (XYPOSITION)sz.cx;
     }
 
