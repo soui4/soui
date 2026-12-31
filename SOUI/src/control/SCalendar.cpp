@@ -764,6 +764,12 @@ void SCalendar::OnPaintMonth(IRenderTarget *pRT)
 {
     SPainter painter;
     BeforePaint(pRT, painter);
+    // Each day owns its own selected/hover text color. The window-level
+    // pressed text color must not tint the whole date grid while a day is
+    // being clicked.
+    COLORREF crNormalText = GetStyle().GetTextColor(0);
+    if (crNormalText != CR_INVALID)
+        pRT->SetTextColor(crNormalText);
 
     CRect rcClient;
     GetClientRect(&rcClient);
@@ -799,6 +805,9 @@ void SCalendar::OnPaintYearDecadeCentury(IRenderTarget *pRT)
 {
     SPainter painter;
     BeforePaint(pRT, painter);
+    COLORREF crNormalText = GetStyle().GetTextColor(0);
+    if (crNormalText != CR_INVALID)
+        pRT->SetTextColor(crNormalText);
 
     CRect rcClient;
     GetClientRect(&rcClient);
