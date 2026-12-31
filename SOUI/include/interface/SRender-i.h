@@ -1708,13 +1708,22 @@ DECLARE_INTERFACE_(IRenderTarget, IObjRef)
     STDMETHOD_(HRESULT, DrawText)(THIS_ LPCTSTR pszText, int cchLen, LPRECT pRc, UINT uFormat) PURE;
 
     /**
-     * @brief Measure the size of the raw text (no mnemonic/prefix parsing).
-     * @param pszText Text to measure.
-     * @param cchLen Length of the text in TCHAR. If negative, computed via _tcslen.
+     * @brief Measure the size of the raw text (no mnemonic/prefix parsing), ANSI version.
+     * @param pszText Text to measure, encoded in the local ANSI code page (CP_ACP).
+     * @param cchLen Length of pszText in bytes. If negative, computed via strlen.
      * @param psz Optional pointer to receive the measured size.
      * @return HRESULT indicating success or failure.
      */
-    STDMETHOD_(HRESULT, MeasureText)(THIS_ LPCTSTR pszText, int cchLen, SIZE *psz) PURE;
+    STDMETHOD_(HRESULT, MeasureTextA)(THIS_ LPCSTR pszText, int cchLen, SIZE *psz) PURE;
+
+    /**
+     * @brief Measure the size of the raw text (no mnemonic/prefix parsing), wide version.
+     * @param pszText Text to measure, in WCHAR units (UTF-16 on Windows, UTF-32 on POSIX).
+     * @param cchLen Length of pszText in WCHAR. If negative, computed via wcslen.
+     * @param psz Optional pointer to receive the measured size.
+     * @return HRESULT indicating success or failure.
+     */
+    STDMETHOD_(HRESULT, MeasureTextW)(THIS_ LPCWSTR pszText, int cchLen, SIZE *psz) PURE;
 
     /**
      * @brief Get font metrics of the currently selected font.
@@ -2212,21 +2221,47 @@ DECLARE_INTERFACE_(IRenderTarget, IObjRef)
     STDMETHOD_(HRESULT, DrawSVG)(THIS_ ISvgObj * pSvg, LPCRECT pRect, LPCRECT prcSrc DEF_VAL(NULL), BYTE byAlpha DEF_VAL(0xFF)) PURE;
 
     /**
-     * @brief Measure text and output the cumulative width of each character.
-     * @param pszText Text to measure.
-     * @param cchLen Length of the text in TCHAR. If negative, computed via _tcslen.
+     * @brief Measure text and output the cumulative width of each character, ANSI version.
+     * @param pszText Text to measure, encoded in the local ANSI code page (CP_ACP).
+     * @param cchLen Length of pszText in bytes. If negative, computed via strlen.
      * @param pDx Optional array receiving the cumulative end position of each
      *            character (Unicode code point) in text order. A character may
-     *            occupy several TCHARs (UTF-8 sequence, UTF-16 surrogate pair,
-     *            DBCS pair), so the buffer must have room for at least cchLen
-     *            INTs while only the first *pCharCount entries are written.
+     *            occupy several input units (multi-byte ANSI sequence), so the
+     *            buffer must have room for at least cchLen INTs while only the
+     *            first *pCharCount entries are written.
      * @param psz Optional pointer to receive the total measured size.
      * @param pCharCount Optional pointer receiving the number of characters
      *                   written to pDx (always <= cchLen).
      * @return HRESULT indicating success or failure.
      */
-    STDMETHOD_(HRESULT, MeasureTextEx)(THIS_ LPCTSTR pszText, int cchLen, int *pDx, SIZE *psz, int *pCharCount DEF_VAL(NULL)) PURE;
+    STDMETHOD_(HRESULT, MeasureTextExA)(THIS_ LPCSTR pszText, int cchLen, int *pDx, SIZE *psz, int *pCharCount DEF_VAL(NULL)) PURE;
+
+    /**
+     * @brief Measure text and output the cumulative width of each character, wide version.
+     * @param pszText Text to measure, in WCHAR units (UTF-16 on Windows, UTF-32 on POSIX).
+     * @param cchLen Length of pszText in WCHAR. If negative, computed via wcslen.
+     * @param pDx Optional array receiving the cumulative end position of each
+     *            character (Unicode code point) in text order. A character may
+     *            occupy several WCHARs (UTF-16 surrogate pair), so the buffer
+     *            must have room for at least cchLen INTs while only the first
+     *            *pCharCount entries are written.
+     * @param psz Optional pointer to receive the total measured size.
+     * @param pCharCount Optional pointer receiving the number of characters
+     *                   written to pDx (always <= cchLen).
+     * @return HRESULT indicating success or failure.
+     */
+    STDMETHOD_(HRESULT, MeasureTextExW)(THIS_ LPCWSTR pszText, int cchLen, int *pDx, SIZE *psz, int *pCharCount DEF_VAL(NULL)) PURE;
 };
+
+// 旧调用点用 MeasureText/MeasureTextEx 按 TCHAR 编译：Unicode 构建走 W 版，
+// ANSI/MBCS 构建走 A 版（输入按本机 ANSI 代码页 CP_ACP 解释）。
+#ifdef UNICODE
+#define MeasureText MeasureTextW
+#define MeasureTextEx MeasureTextExW
+#else
+#define MeasureText MeasureTextA
+#define MeasureTextEx MeasureTextExA
+#endif
 
 /**
  * @struct     IRenderFactory

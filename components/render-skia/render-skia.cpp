@@ -1048,64 +1048,10 @@ HRESULT SRenderTarget_Skia::DrawText(LPCTSTR pszText, int cchLen, LPRECT pRc, UI
     return S_OK;
 }
 
-HRESULT SRenderTarget_Skia::MeasureText(LPCTSTR pszText, int cchLen, SIZE *psz)
+// MeasureTextExA/W 设置好文本编码与指针后的公共测量实现。
+static HRESULT MeasureText_Skia(SkPaint &txtPaint, const void *pText, size_t cbText,
+    int nWidthsCap, int cchOut, int *pDx, SIZE *psz, int *pCharCount)
 {
-    return MeasureTextEx(pszText, cchLen, NULL, psz, NULL);
-}
-
-HRESULT SRenderTarget_Skia::MeasureTextEx(LPCTSTR pszText, int cchLen, int *pDx, SIZE *psz, int *pCharCount)
-{
-    if (pCharCount)
-        *pCharCount = 0;
-    if (cchLen < 0)
-        cchLen = (int)_tcslen(pszText);
-
-    SkPaint txtPaint = m_paint;
-    txtPaint.setTypeface(m_curFont->GetFont());
-    txtPaint.setTextSize(SkIntToScalar(abs(m_curFont->TextSize())));
-
-    if (cchLen <= 0)
-    {
-        if (psz)
-        {
-            psz->cx = 0;
-            psz->cy = (int)GetTextHeight_Skia(txtPaint);
-        }
-        return S_OK;
-    }
-
-    // getTextWidths 直接返回每个 Unicode 字符的 advance，正对 MeasureTextEx
-    // 的逐字符输出：本地副本按 TCHAR 的编码喂文本，不再先转成 wchar_t 再
-    // 把 code point 宽度摊回 TCHAR 下标。
-    const void *pText = pszText;
-    size_t cbText = 0;
-    int nWidthsCap = cchLen;
-#if defined(_UNICODE)
-    // TCHAR 就是 wchar_t，编码与 m_paint 初始化时一致（UTF-16 / UTF-32）。
-    cbText = (size_t)cchLen * sizeof(TCHAR);
-#elif defined(_WIN32)
-    // Windows ANSI 构建的 TCHAR 是本地代码页字节，Skia 只认 Unicode 编码。
-    const SStringW strW = S_CT2W(SStringT(pszText, cchLen));
-    const int nWide = strW.GetLength();
-    if (nWide <= 0)
-    {
-        if (psz)
-        {
-            psz->cx = 0;
-            psz->cy = (int)GetTextHeight_Skia(txtPaint);
-        }
-        return S_OK;
-    }
-    pText = (const wchar_t *)strW;
-    cbText = (size_t)nWide * sizeof(wchar_t);
-    if (nWide > nWidthsCap)
-        nWidthsCap = nWide;
-#else
-    // POSIX / wasm 非 Unicode 构建的 TCHAR 串是 UTF-8，Skia 可直接测量。
-    txtPaint.setTextEncoding(SkPaint::kUTF8_TextEncoding);
-    cbText = (size_t)cchLen;
-#endif
-
     // getTextWidths 与 measureText 使用同一套 glyphCacheProc / advance /
     // SkAutoKern 调整（见 third-part/skia/src/core/SkPaint.cpp），逐字符
     // advance 累加就是整串总宽；MeasureText 与 MeasureTextEx 共用这一条
@@ -1123,17 +1069,98 @@ HRESULT SRenderTarget_Skia::MeasureTextEx(LPCTSTR pszText, int cchLen, int *pDx,
     for (int i = 0; i < count && i < nWidthsCap; ++i)
     {
         acc += widths[i];
-        if (pDx && i < cchLen)
+        if (pDx && i < cchOut)
             pDx[i] = (int)acc;
     }
     if (pCharCount)
-        *pCharCount = count < cchLen ? count : cchLen;
+        *pCharCount = count < cchOut ? count : cchOut;
     if (psz)
     {
         psz->cx = (int)acc;
         psz->cy = (int)GetTextHeight_Skia(txtPaint);
     }
     return S_OK;
+}
+
+HRESULT SRenderTarget_Skia::MeasureTextA(LPCSTR pszText, int cchLen, SIZE *psz)
+{
+    return MeasureTextExA(pszText, cchLen, NULL, psz, NULL);
+}
+
+HRESULT SRenderTarget_Skia::MeasureTextW(LPCWSTR pszText, int cchLen, SIZE *psz)
+{
+    return MeasureTextExW(pszText, cchLen, NULL, psz, NULL);
+}
+
+HRESULT SRenderTarget_Skia::MeasureTextExA(LPCSTR pszText, int cchLen, int *pDx, SIZE *psz, int *pCharCount)
+{
+    if (pCharCount)
+        *pCharCount = 0;
+    if (cchLen < 0)
+        cchLen = (int)strlen(pszText);
+
+    SkPaint txtPaint = m_paint;
+    txtPaint.setTypeface(m_curFont->GetFont());
+    txtPaint.setTextSize(SkIntToScalar(abs(m_curFont->TextSize())));
+
+    if (cchLen <= 0)
+    {
+        if (psz)
+        {
+            psz->cx = 0;
+            psz->cy = (int)GetTextHeight_Skia(txtPaint);
+        }
+        return S_OK;
+    }
+
+#if defined(_WIN32)
+    // Windows 的 A 版输入是本机 ANSI 代码页（CP_ACP）字节串，Skia 只认 Unicode，
+    // 转成 UTF-16 后复用 W 版；pDx 仍按 Unicode 字符输出。
+    const SStringW strW = S_CA2W(SStringA(pszText, cchLen), CP_ACP);
+    const int nWide = strW.GetLength();
+    if (nWide <= 0)
+    {
+        if (psz)
+        {
+            psz->cx = 0;
+            psz->cy = (int)GetTextHeight_Skia(txtPaint);
+        }
+        return S_OK;
+    }
+    return MeasureText_Skia(txtPaint, (const wchar_t *)strW, (size_t)nWide * sizeof(wchar_t),
+        nWide > cchLen ? nWide : cchLen, cchLen, pDx, psz, pCharCount);
+#else
+    // POSIX / wasm 的 A 版输入即 UTF-8 字节串，Skia 可直接测量。
+    txtPaint.setTextEncoding(SkPaint::kUTF8_TextEncoding);
+    return MeasureText_Skia(txtPaint, pszText, (size_t)cchLen, cchLen, cchLen, pDx, psz, pCharCount);
+#endif
+}
+
+HRESULT SRenderTarget_Skia::MeasureTextExW(LPCWSTR pszText, int cchLen, int *pDx, SIZE *psz, int *pCharCount)
+{
+    if (pCharCount)
+        *pCharCount = 0;
+    if (cchLen < 0)
+        cchLen = (int)wcslen(pszText);
+
+    SkPaint txtPaint = m_paint;
+    txtPaint.setTypeface(m_curFont->GetFont());
+    txtPaint.setTextSize(SkIntToScalar(abs(m_curFont->TextSize())));
+
+    if (cchLen <= 0)
+    {
+        if (psz)
+        {
+            psz->cx = 0;
+            psz->cy = (int)GetTextHeight_Skia(txtPaint);
+        }
+        return S_OK;
+    }
+
+    // W 版直接把 WCHAR 喂给 Skia：Windows 为 UTF-16、POSIX 为 UTF-32，
+    // 与 m_paint 按 WCHAR_SIZE 初始化的编码一致，无需中间转换。
+    return MeasureText_Skia(txtPaint, pszText, (size_t)cchLen * sizeof(WCHAR),
+        cchLen, cchLen, pDx, psz, pCharCount);
 }
 
 HRESULT SRenderTarget_Skia::GetFontMetrics(TEXTMETRIC *ptm)

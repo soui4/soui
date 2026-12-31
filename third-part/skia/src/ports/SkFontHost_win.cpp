@@ -2646,7 +2646,7 @@ static bool FontHasCharacter2(HDC hdc, const LOGFONT &lf, WCHAR ch)
     HFONT hOldFont = (HFONT)::SelectObject(hdc, hFont);
 
     WORD glyphIndex = 0;
-    BOOL result = ::GetGlyphIndices(hdc, &ch, 1, &glyphIndex, GGI_MARK_NONEXISTING_GLYPHS);
+    BOOL result = ::GetGlyphIndicesW(hdc, &ch, 1, &glyphIndex, GGI_MARK_NONEXISTING_GLYPHS);
 
     ::SelectObject(hdc, hOldFont);
     ::DeleteObject(hFont);

@@ -36,6 +36,54 @@ static int UTF8CharBytes(unsigned char lead)
     return 1;
 }
 
+#if defined(_WIN32) && !defined(_UNICODE)
+// UTF-8 -> 本机 ANSI 代码页。Windows 的 WideCharToMultiByte 会把一个 UTF-16
+// 代理对（非 BMP 字符）拆成两个 '?'，导致 Scintilla 的 1 个字符对应 2 个
+// TCHAR，MeasureWidths 的字符映射整体错位；这里先在 UTF-16 层把代理对和
+// 孤立代理压成单个 '?'，再做整串批量转换。
+static SStringT ConvertUtf8ToAnsi(const char *s, int len)
+{
+    if (len <= 0)
+        return SStringT();
+    if (::GetACP() == CP_UTF8)
+        return SStringT(s, len);
+    const SStringW wstr = S_CA2W(SStringA(s, len), CP_UTF8);
+    const int nWide = wstr.GetLength();
+    if (nWide <= 0)
+        return SStringT(s, len); // 非法 UTF-8：保留原字节，避免丢内容
+    const WCHAR *pw = wstr;
+    for (int i = 0; i < nWide; ++i)
+    {
+        if (pw[i] >= 0xD800 && pw[i] <= 0xDFFF)
+        {
+            SStringW mapped;
+            for (int k = 0; k < nWide;)
+            {
+                const WCHAR ch = pw[k];
+                if (ch >= 0xD800 && ch <= 0xDBFF && k + 1 < nWide &&
+                    pw[k + 1] >= 0xDC00 && pw[k + 1] <= 0xDFFF)
+                {
+                    mapped.AppendChar(L'?');
+                    k += 2;
+                }
+                else if (ch >= 0xD800 && ch <= 0xDFFF)
+                {
+                    mapped.AppendChar(L'?');
+                    ++k;
+                }
+                else
+                {
+                    mapped.AppendChar(ch);
+                    ++k;
+                }
+            }
+            return S_CW2A(mapped, ::GetACP());
+        }
+    }
+    return S_CW2A(wstr, ::GetACP());
+}
+#endif
+
 } // namespace
 
 class SurfaceSOUI : public ::Surface {
@@ -157,8 +205,24 @@ class SurfaceSOUI : public ::Surface {
 
     SStringT ConvertText(const char *s, int len) const
     {
-        int cp = m_unicodeMode ? CP_UTF8 : m_codePage;
+#if defined(_UNICODE)
+        const UINT cp = m_unicodeMode ? CP_UTF8 : (m_codePage ? m_codePage : CP_ACP);
+        return S_CA2W(SStringA(s, len), cp);
+#elif defined(_WIN32)
+        // Windows ANSI(MBCS) 构建的 TCHAR 是 ACP 字节串，渲染后端按 ACP 解释
+        // LPCTSTR；Scintilla 在 UTF-8 模式下给的是 UTF-8 字节，必须先转 ACP，
+        // 否则中文/emoji 会被按 ACP 误解码，宽度与光标全部错位。
+        if (m_unicodeMode)
+            return ConvertUtf8ToAnsi(s, len);
+        const UINT cp = m_codePage ? m_codePage : CP_ACP;
         return S_CA2T(SStringA(s, len), cp);
+#else
+        // POSIX / wasm 的 TCHAR 串本身按 UTF-8 使用，可直接返回。
+        if (m_unicodeMode)
+            return SStringT(s, len);
+        const UINT cp = m_codePage ? m_codePage : CP_ACP;
+        return S_CA2T(SStringA(s, len), cp);
+#endif
     }
 
     void DrawTextCommon(::PRectangle rc, ::Font &font_, ::XYPOSITION ybase, const char *s, int len, UINT fuOptions)

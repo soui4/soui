@@ -176,6 +176,66 @@ TEST(scintilla_surface, measure_text_ex_returns_dx_for_every_character)
     }
 }
 
+TEST(scintilla_surface, measure_text_ex_aw_versions)
+{
+    // 显式 A/W 接口：A 版按 CP_ACP 字节（POSIX 下为 UTF-8）解释，W 版按 WCHAR
+    // 解释；ASCII 文本两版结果一致，W 版对 UTF-16 代理对按一个字符计。
+    for (int backend = 0; backend < 3; ++backend)
+    {
+        ScintillaSurfaceTestApp app(backend);
+        if (!app.ok())
+            continue;
+
+        SAutoRefPtr<IRenderTarget> pRT;
+        ASSERT_TRUE(app.renderFactory->CreateRenderTarget(&pRT, 240, 100));
+        SAutoRefPtr<IFontS> pFont;
+        LOGFONT lf;
+        memset(&lf, 0, sizeof(lf));
+        lf.lfHeight = -16;
+        _tcscpy(lf.lfFaceName, _T("Arial"));
+        ASSERT_TRUE(app.renderFactory->CreateFont(&pFont, &lf));
+        pRT->SelectObject(pFont);
+
+        const char *ascii = "left";
+        std::vector<int> dxA(4, 0);
+        int nCharsA = 0;
+        SIZE szA = { 0, 0 };
+        ASSERT_EQ(S_OK, pRT->MeasureTextExA(ascii, 4, &dxA[0], &szA, &nCharsA)) << "backend=" << backend;
+        EXPECT_EQ(4, nCharsA) << "backend=" << backend;
+        EXPECT_EQ(szA.cx, dxA[3]) << "backend=" << backend;
+
+        const SStringW wideAscii(L"left");
+        std::vector<int> dxW(4, 0);
+        int nCharsW = 0;
+        SIZE szW = { 0, 0 };
+        ASSERT_EQ(S_OK, pRT->MeasureTextExW(wideAscii, 4, &dxW[0], &szW, &nCharsW)) << "backend=" << backend;
+        EXPECT_EQ(4, nCharsW) << "backend=" << backend;
+        EXPECT_EQ(szA.cx, szW.cx) << "backend=" << backend;
+        for (int i = 0; i < 4; ++i)
+            EXPECT_EQ(dxA[(size_t)i], dxW[(size_t)i]) << "backend=" << backend << " i=" << i;
+
+        // 代理对（非 BMP）在 W 版里必须算一个字符。
+        SStringW wideEmoji;
+        wideEmoji.AppendChar(L'x');
+#if defined(_WIN32)
+        wideEmoji.AppendChar((wchar_t)0xD83D);
+        wideEmoji.AppendChar((wchar_t)0xDE00);
+#else
+        wideEmoji.AppendChar((wchar_t)0x1F600);
+#endif
+        wideEmoji.AppendChar(L'y');
+        const int emojiLen = wideEmoji.GetLength();
+        std::vector<int> dxE((size_t)emojiLen, 0);
+        SIZE szE = { 0, 0 };
+        int nCharsE = 0;
+        ASSERT_EQ(S_OK, pRT->MeasureTextExW(wideEmoji, emojiLen, &dxE[0], &szE, &nCharsE)) << "backend=" << backend;
+        EXPECT_EQ(3, nCharsE) << "backend=" << backend;
+        EXPECT_EQ(szE.cx, dxE[2]) << "backend=" << backend;
+        EXPECT_GT(dxE[1], dxE[0]) << "backend=" << backend;
+        EXPECT_GT(dxE[2], dxE[1]) << "backend=" << backend;
+    }
+}
+
 TEST(scintilla_surface, multibyte_line_end_caret_matches_text_width)
 {
     // demo 中复现问题的文本：`"<tab>3<tab>“”$left`

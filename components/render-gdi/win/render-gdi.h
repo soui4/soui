@@ -477,8 +477,10 @@ public:
 	STDMETHOD_(HRESULT,GetClipBox)(THIS_ LPRECT prc) OVERRIDE;
 
 	STDMETHOD_(HRESULT,DrawText)(THIS_ LPCTSTR pszText,int cchLen,LPRECT pRc,UINT uFormat) OVERRIDE;
-	STDMETHOD_(HRESULT,MeasureText)(THIS_ LPCTSTR pszText,int cchLen, SIZE *psz) OVERRIDE;
-	STDMETHOD_(HRESULT,MeasureTextEx)(THIS_ LPCTSTR pszText,int cchLen,int *pDx, SIZE *psz, int *pCharCount) OVERRIDE;
+	STDMETHOD_(HRESULT,MeasureTextA)(THIS_ LPCSTR pszText,int cchLen, SIZE *psz) OVERRIDE;
+	STDMETHOD_(HRESULT,MeasureTextW)(THIS_ LPCWSTR pszText,int cchLen, SIZE *psz) OVERRIDE;
+	STDMETHOD_(HRESULT,MeasureTextExA)(THIS_ LPCSTR pszText,int cchLen,int *pDx, SIZE *psz, int *pCharCount) OVERRIDE;
+	STDMETHOD_(HRESULT,MeasureTextExW)(THIS_ LPCWSTR pszText,int cchLen,int *pDx, SIZE *psz, int *pCharCount) OVERRIDE;
 	STDMETHOD_(HRESULT,GetFontMetrics)(THIS_ TEXTMETRIC *ptm) OVERRIDE;
 	STDMETHOD_(HRESULT,TextOut)(THIS_ int x,int y, LPCTSTR lpszString,int nCount) OVERRIDE;
 
