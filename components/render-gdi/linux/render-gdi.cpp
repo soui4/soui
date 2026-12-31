@@ -888,13 +888,46 @@ HRESULT SRenderTarget_GDI::DrawText(LPCTSTR pszText, int cchLen, LPRECT pRc, UIN
     return S_OK;
 }
 
-HRESULT SRenderTarget_GDI::MeasureText(LPCTSTR pszText, int cchLen, SIZE *psz)
+// 返回 pszText[index] 起始的一个 Unicode 字符占用的 TCHAR 数。
+// 非 Unicode 的 POSIX 构建里 TCHAR 串是 UTF-8；Unicode 构建里 TCHAR 是
+// wchar_t（macOS/Linux 为 UTF-32，个别平台为 UTF-16 代理对）。
+static int GdiTCharSpan(LPCTSTR pszText, int index, int len)
 {
-    return MeasureTextEx(pszText, cchLen, NULL, psz);
+#if defined(_UNICODE) && defined(WCHAR_SIZE) && WCHAR_SIZE == 2
+    const unsigned int ch = (unsigned int)(unsigned short)pszText[index];
+    if (ch >= 0xD800 && ch <= 0xDBFF && index + 1 < len)
+    {
+        const unsigned int low = (unsigned int)(unsigned short)pszText[index + 1];
+        if (low >= 0xDC00 && low <= 0xDFFF)
+            return 2;
+    }
+    return 1;
+#elif defined(_UNICODE)
+    return 1; // UTF-32：一个 TCHAR 就是一个 Unicode 字符
+#else
+    const unsigned char lead = (unsigned char)pszText[index];
+    if (lead < 0x80)
+        return 1;
+    int span = 1;
+    if ((lead & 0xE0) == 0xC0)
+        span = 2;
+    else if ((lead & 0xF0) == 0xE0)
+        span = 3;
+    else if ((lead & 0xF8) == 0xF0)
+        span = 4;
+    return index + span <= len ? span : 1;
+#endif
 }
 
-HRESULT SRenderTarget_GDI::MeasureTextEx(LPCTSTR pszText, int cchLen, int *pDx, SIZE *psz)
+HRESULT SRenderTarget_GDI::MeasureText(LPCTSTR pszText, int cchLen, SIZE *psz)
 {
+    return MeasureTextEx(pszText, cchLen, NULL, psz, NULL);
+}
+
+HRESULT SRenderTarget_GDI::MeasureTextEx(LPCTSTR pszText, int cchLen, int *pDx, SIZE *psz, int *pCharCount)
+{
+    if (pCharCount)
+        *pCharCount = 0;
     if (cchLen < 0)
         cchLen = (int)_tcslen(pszText);
     if (cchLen <= 0)
@@ -908,12 +941,38 @@ HRESULT SRenderTarget_GDI::MeasureTextEx(LPCTSTR pszText, int cchLen, int *pDx, 
     {
         if (psz)
             ::GetTextExtentPoint32(m_hdc, pszText, cchLen, psz);
+        if (pCharCount)
+        {
+            int nChars = 0;
+            for (int i = 0; i < cchLen;)
+            {
+                int span = GdiTCharSpan(pszText, i, cchLen);
+                if (span < 1 || i + span > cchLen)
+                    span = 1;
+                i += span;
+                ++nChars;
+            }
+            *pCharCount = nChars;
+        }
         return S_OK;
     }
     SIZE sz = { 0, 0 };
     // nMaxExtent 取足够大，确保所有字符的累计宽度都写入 pDx
     if (!::GetTextExtentExPoint(m_hdc, pszText, cchLen, 0x7FFFFFFF, NULL, pDx, &sz))
         return E_FAIL;
+    // lpDx 按 TCHAR 索引，这里就地压缩为每个 Unicode 字符一项：只保留该字符
+    // 最后一个 TCHAR 的累计结束位置（多字节编码的中间 TCHAR/代理对高项丢弃）。
+    int nChars = 0;
+    for (int i = 0; i < cchLen;)
+    {
+        int span = GdiTCharSpan(pszText, i, cchLen);
+        if (span < 1 || i + span > cchLen)
+            span = 1;
+        pDx[nChars++] = pDx[i + span - 1];
+        i += span;
+    }
+    if (pCharCount)
+        *pCharCount = nChars;
     if (psz)
         *psz = sz;
     return S_OK;

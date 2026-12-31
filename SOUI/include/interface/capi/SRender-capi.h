@@ -637,6 +637,9 @@ extern "C" {
 #define IRenderTarget_DrawSVG(This, pSvg, pRect, prcSrc, byAlpha) \
     ((This)->lpVtbl->DrawSVG(This, pSvg, pRect, prcSrc, byAlpha))
 
+#define IRenderTarget_MeasureTextEx(This, pszText, cchLen, pDx, psz, pCharCount) \
+    ((This)->lpVtbl->MeasureTextEx(This, pszText, cchLen, pDx, psz, pCharCount))
+
 /** IRenderFactory C API Macros */
 #define IRenderFactory_AddRef(This) \
     ((This)->lpVtbl->AddRef(This))
@@ -683,6 +686,10 @@ extern "C" {
 #define IRenderFactory_GetDefFont(This) \
     ((This)->lpVtbl->GetDefFont(This))
 
+
+#define IRenderFactory_Name(This) \
+    ((This)->lpVtbl->Name(This))
+    
 #ifdef __cplusplus
 }
 #endif
@@ -981,7 +988,7 @@ SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IRenderTarget_GetAntiAlias(soui_IRenderT
 SOUI_CAPI void SOUI_CAPI_CALL soui_IRenderTarget_SetImageFilter(soui_IRenderTarget *self, soui_IImageFilter * pImageEffect);
 SOUI_CAPI soui_IImageFilter * SOUI_CAPI_CALL soui_IRenderTarget_GetImageFilter(soui_IRenderTarget *self);
 SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IRenderTarget_DrawSVG(soui_IRenderTarget *self, soui_ISvgObj * pSvg, const soui_rect * pRect, const soui_rect * prcSrc, soui_uint8 byAlpha);
-SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IRenderTarget_MeasureTextEx(soui_IRenderTarget *self, const char * pszText, soui_int32 cchLen, soui_int32 * pDx, soui_size * psz);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IRenderTarget_MeasureTextEx(soui_IRenderTarget *self, const char * pszText, soui_int32 cchLen, soui_int32 * pDx, soui_size * psz, soui_int32 * pCharCount);
 
 /* ===== ISvgObj ===== */
 SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_ISvgObj_AddRef(soui_ISvgObj *self);

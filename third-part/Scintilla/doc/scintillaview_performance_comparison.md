@@ -28,20 +28,20 @@ Release / MinGW x64 / -O2 实测（中位数，同一轮次连续采集，master
 `IRenderTarget` 在 vtable 末尾追加：
 
 ```cpp
-STDMETHOD_(HRESULT, MeasureTextEx)(THIS_ LPCTSTR pszText, int cchLen, int *pDx, SIZE *psz) PURE;
+STDMETHOD_(HRESULT, MeasureTextEx)(THIS_ LPCTSTR pszText, int cchLen, int *pDx, SIZE *psz, int *pCharCount = NULL) PURE;
 ```
 
-`pDx[i]` 输出第 `i` 个字符的累计结束宽度，与 GDI `GetTextExtentExPoint` 的 `lpDx` 语义一致；`pDx` 与 `psz` 均可为 `NULL`。C API 同步生成 `soui_IRenderTarget_MeasureTextEx`。
+`pDx[i]` 输出第 `i` 个 Unicode 字符的累计结束宽度，`pCharCount` 返回实际字符数（≤ `cchLen`）；`pDx` 缓冲区容量按 `cchLen` 项要求，`pDx`、`psz`、`pCharCount` 均可为 `NULL`。C API 同步生成 `soui_IRenderTarget_MeasureTextEx`。
 
 三个渲染后端实现：
 
 | 后端 | 文件 | 逐字符宽度来源 |
 | --- | --- | --- |
-| GDI（Windows 原生 / swinx） | `components/render-gdi/{win,linux}/render-gdi.cpp` | `::GetTextExtentExPoint`，`nMaxExtent=0x7FFFFFFF` |
-| Skia | `components/render-skia/render-skia.cpp` | `SkPaint::getTextWidths`，逐字符 advance 累加即总宽（与 `measureText` 同源，无需二次测量） |
-| D2D | `components/render-d2d/render-d2d.cpp` | 同一个 `IDWriteTextLayout` 上 `GetMetrics` 取总宽/行高、`GetClusterMetrics` 按 cluster 分摊（无需再建 layout 调 `MeasureText`） |
+| GDI（Windows 原生 / swinx） | `components/render-gdi/{win,linux}/render-gdi.cpp` | `::GetTextExtentExPoint`，`nMaxExtent=0x7FFFFFFF`，再按字符压缩 `lpDx` |
+| Skia | `components/render-skia/render-skia.cpp` | 直接对 TCHAR 文本按对应编码调用 `SkPaint::getTextWidths`，逐字符 advance 累加即总宽（与 `measureText` 同源，无需二次测量，也无需转成宽串） |
+| D2D | `components/render-d2d/render-d2d.cpp` | 同一个 `IDWriteTextLayout` 上 `GetMetrics` 取总宽/行高、`GetClusterMetrics` 按 cluster 内字符数分摊（无需再建 layout 调 `MeasureText`） |
 
-`controls.extend/SScintillaSurfaceSOUI.cpp` 的 `MeasureWidths`：一次把 UTF-8/DBCS 输入转成 `TCHAR` 序列并记录每个 `TCHAR` 覆盖的字节跨度，**一次** `MeasureTextEx` 取回所有累计位置，再按字节跨度回填 `positions`。既避免了逐字符前缀 `MeasureText`，也不在 `SurfaceSOUI` 侧维护任何字符宽度缓存（字形缓存由 `IRenderTarget` 后端内部负责）。
+`controls.extend/SScintillaSurfaceSOUI.cpp` 的 `MeasureWidths`：整段 UTF-8/DBCS 一次转成 `TCHAR`，**一次** `MeasureTextEx` 取回逐字符累计位置，再按源字节字符边界回填 `positions`；不再维护 TCHAR 跨度映射。既避免了逐字符前缀 `MeasureText`，也不在 `SurfaceSOUI` 侧维护任何字符宽度缓存（字形缓存由 `IRenderTarget` 后端内部负责）。
 
 80 字符行微基准（Release median，同轮次）：
 

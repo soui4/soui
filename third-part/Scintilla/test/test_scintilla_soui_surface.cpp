@@ -338,14 +338,22 @@ TEST(scintilla_soui_surface, measure_text_ex_matches_measure_text_on_gdi_skia_d2
             SStringT str = S_CA2T(SStringA(samples[s]), CP_UTF8);
             const int len = str.GetLength();
             std::vector<int> dx(len, 0);
+            int nChars = 0;
             SIZE sz = { 0, 0 }, szEx = { 0, 0 };
-            EXPECT_EQ(S_OK, pRT->MeasureTextEx(str, len, &dx[0], &szEx));
+            EXPECT_EQ(S_OK, pRT->MeasureTextEx(str, len, &dx[0], &szEx, &nChars));
             EXPECT_EQ(S_OK, pRT->MeasureText(str, len, &sz));
             EXPECT_EQ(sz.cx, szEx.cx);
+            int expectedChars = 0;
+            for (const char *p = samples[s]; *p; ++p)
+            {
+                if (((unsigned char)*p & 0xC0) != 0x80)
+                    ++expectedChars;
+            }
+            EXPECT_EQ(expectedChars, nChars);
             EXPECT_GT(dx[0], 0);
-            for (int i = 1; i < len; ++i)
+            for (int i = 1; i < nChars; ++i)
                 EXPECT_GE(dx[i], dx[i - 1]);
-            EXPECT_EQ(sz.cx, dx[len - 1]);
+            EXPECT_EQ(sz.cx, dx[nChars - 1]);
         }
 
         // MeasureText 必须测量原始文本，不能像 DrawText 那样把 '&' 当助记符剥离
@@ -362,7 +370,9 @@ TEST(scintilla_soui_surface, measure_text_ex_matches_measure_text_on_gdi_skia_d2
         EXPECT_EQ(szEmpty.cx, szEmptyEx.cx);
         EXPECT_EQ(szEmpty.cy, szEmptyEx.cy);
         std::vector<int> dxOne(1, 0);
-        EXPECT_EQ(S_OK, pRT->MeasureTextEx(_T("A"), 1, &dxOne[0], NULL));
+        int nOne = 0;
+        EXPECT_EQ(S_OK, pRT->MeasureTextEx(_T("A"), 1, &dxOne[0], NULL, &nOne));
+        EXPECT_EQ(1, nOne);
         EXPECT_EQ(S_OK, pRT->MeasureText(_T("A"), 1, &szEmpty));
         EXPECT_EQ(szEmpty.cx, dxOne[0]);
     }

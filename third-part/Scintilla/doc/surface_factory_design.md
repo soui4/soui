@@ -213,18 +213,18 @@ D2D 专用符号与 `d2d1.h` / `dwrite.h` 完全隔离在本编译单元，`Plat
 // 修正前：写入单字符宽度，Scintilla 期望累计结束位置 → 字符重叠
 positions[i + k] = sz.cx - prevWidth;
 // 当前：一次转换整段文本，一次 MeasureTextEx 返回每个字符的累计结束位置
-m_pRT->MeasureTextEx(&chars[0], (int)chars.size(), &dx[0], NULL);
+m_pRT->MeasureTextEx(text, text.GetLength(), &dx[0], NULL, &nChars);
 ```
 
-`IRenderTarget::MeasureTextEx(LPCTSTR pszText, int cchLen, int *pDx, SIZE *psz)` 追加在 `IRenderTarget` vtable 末尾，语义与 GDI `GetTextExtentExPoint` 的 `lpDx` 一致：`pDx[i]` 是第 `i` 个字符的累计结束宽度，`pDx` 与 `psz` 均可为 `NULL`。三个渲染后端都把 `MeasureText` 统一委托给 `MeasureTextEx(pszText, cchLen, NULL, psz)`，两者共享同一条原始文本测量路径，保证 `cchLen < 0`、空串与 `psz == NULL` 的口径一致，且不会像 D2D `DrawText(DT_CALCRECT)` 那样把 `&` 当助记符剥离。各后端实现：
+`IRenderTarget::MeasureTextEx(LPCTSTR pszText, int cchLen, int *pDx, SIZE *psz, int *pCharCount = NULL)` 追加在 `IRenderTarget` vtable 末尾：`pDx` 按 Unicode 字符（code point）给出每个字符的累计结束宽度，`pCharCount` 返回实际写出的字符数（≤ `cchLen`）。因为一个字符可能占多个 TCHAR（UTF-8 多字节、UTF-16 代理对、DBCS 双字节），`pDx` 缓冲区容量仍按 `cchLen` 项要求，但只有前 `*pCharCount` 项有效；`pDx`、`psz`、`pCharCount` 均可为 `NULL`。按字符而非 TCHAR 输出后，Skia 的 `getTextWidths` 等逐字符结果可直接写入 `pDx`，调用方 `MeasureWidths` 也无需在 TCHAR 跨度与输入字节之间来回换算。三个渲染后端都把 `MeasureText` 统一委托给 `MeasureTextEx(pszText, cchLen, NULL, psz)`，两者共享同一条原始文本测量路径，保证 `cchLen < 0`、空串与 `psz == NULL` 的口径一致，且不会像 D2D `DrawText(DT_CALCRECT)` 那样把 `&` 当助记符剥离。各后端实现：
 
 | 后端 | 实现 | 逐字符宽度来源 |
 | --- | --- | --- |
-| GDI（Windows 原生 / swinx） | `components/render-gdi/{win,linux}/render-gdi.cpp` | `::GetTextExtentExPoint`，`nMaxExtent=0x7FFFFFFF` 保证写满全部字符 |
-| Skia | `components/render-skia/render-skia.cpp` | `SkPaint::getTextWidths` 一次取回所有 unichar 的 advance，逐字符累加即整串总宽（与 `measureText` 同源同 kerning 规则，无需二次测量） |
-| D2D | `components/render-d2d/render-d2d.cpp` | 同一个 `IDWriteTextLayout` 上 `GetMetrics` 取总宽/行高、`GetClusterMetrics` 按 cluster 字符数分摊得到累计位置（无需再建 layout 调 `MeasureText`） |
+| GDI（Windows 原生 / swinx） | `components/render-gdi/{win,linux}/render-gdi.cpp` | `::GetTextExtentExPoint` 取每 TCHAR 的 `lpDx`（`nMaxExtent=0x7FFFFFFF`），再就地压缩为每字符取最后一个 TCHAR 的累计值 |
+| Skia | `components/render-skia/render-skia.cpp` | 直接在 TCHAR 文本上按对应编码（UTF-8/UTF-16/UTF-32）调用 `SkPaint::getTextWidths`，一次取回逐字符 advance，逐字符累加即整串总宽（与 `measureText` 同源同 kerning 规则，无需二次测量） |
+| D2D | `components/render-d2d/render-d2d.cpp` | 同一个 `IDWriteTextLayout` 上 `GetMetrics` 取总宽/行高、`GetClusterMetrics` 按 cluster 内 Unicode 字符数（代理对算 1 个）分摊得到累计位置（无需再建 layout 调 `MeasureText`） |
 
-`SurfaceSOUI::MeasureWidths` 一次转换整段 UTF-8/DBCS，一次 `MeasureTextEx` 取回所有累计位置，再按字节跨度回填 `positions`，不再逐字符前缀调用 `MeasureText`，也不在 `SurfaceSOUI` 侧维护字符宽度缓存。回归用例 `measure_widths_returns_cumulative_positions` 与 `measure_text_ex_matches_measure_text_on_gdi_skia_d2d` 验证 UTF-8 中文 3 字节、英文 1 字节映射及三个后端 `pDx` 与 `MeasureText` 的一致性。
+`SurfaceSOUI::MeasureWidths` 一次把整段 UTF-8/DBCS 转成 TCHAR 文本，一次 `MeasureTextEx` 取回逐字符累计位置，再按源字节字符边界把 `dx[字符序号]` 回填到 `positions`，不再逐字符前缀调用 `MeasureText`，不需要记录/换算 TCHAR 跨度，也不在 `SurfaceSOUI` 侧维护字符宽度缓存。回归用例 `measure_widths_returns_cumulative_positions` 与 `measure_text_ex_matches_measure_text_on_gdi_skia_d2d` 验证 UTF-8 中文 3 字节、英文 1 字节映射及三个后端 `pDx` 与 `MeasureText` 的一致性。
 
 ### 6.2 `SurfaceFactorySOUI` 与 headless 入口
 

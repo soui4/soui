@@ -236,8 +236,8 @@ endif()
 # ---------------------------------------------------------------------------
 # 6. 依赖与链接
 # ---------------------------------------------------------------------------
-add_dependencies(fun_test gtest soui4 Scintilla ${COM_LIBS})
-target_link_libraries(fun_test gtest soui4 Scintilla)
+add_dependencies(fun_test gtest soui4 Scintilla ExtendCtrls ${COM_LIBS})
+target_link_libraries(fun_test gtest soui4 Scintilla ExtendCtrls)
 if(CMAKE_SYSTEM_NAME MATCHES "Windows")
     # Windows 宿主直接跑真实 Win32 API，只需要带上系统资源与系统库。
     # 后面这几个 .lib 是 swinx 在其它平台上自己实现的那批 Win32 入口在 Windows 上的

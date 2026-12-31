@@ -1050,11 +1050,13 @@ HRESULT SRenderTarget_Skia::DrawText(LPCTSTR pszText, int cchLen, LPRECT pRc, UI
 
 HRESULT SRenderTarget_Skia::MeasureText(LPCTSTR pszText, int cchLen, SIZE *psz)
 {
-    return MeasureTextEx(pszText, cchLen, NULL, psz);
+    return MeasureTextEx(pszText, cchLen, NULL, psz, NULL);
 }
 
-HRESULT SRenderTarget_Skia::MeasureTextEx(LPCTSTR pszText, int cchLen, int *pDx, SIZE *psz)
+HRESULT SRenderTarget_Skia::MeasureTextEx(LPCTSTR pszText, int cchLen, int *pDx, SIZE *psz, int *pCharCount)
 {
+    if (pCharCount)
+        *pCharCount = 0;
     if (cchLen < 0)
         cchLen = (int)_tcslen(pszText);
 
@@ -1072,9 +1074,20 @@ HRESULT SRenderTarget_Skia::MeasureTextEx(LPCTSTR pszText, int cchLen, int *pDx,
         return S_OK;
     }
 
-    SStringW strW = S_CT2W(SStringT(pszText, cchLen));
-    const int nChars = strW.GetLength();
-    if (nChars <= 0)
+    // getTextWidths 直接返回每个 Unicode 字符的 advance，正对 MeasureTextEx
+    // 的逐字符输出：本地副本按 TCHAR 的编码喂文本，不再先转成 wchar_t 再
+    // 把 code point 宽度摊回 TCHAR 下标。
+    const void *pText = pszText;
+    size_t cbText = 0;
+    int nWidthsCap = cchLen;
+#if defined(_UNICODE)
+    // TCHAR 就是 wchar_t，编码与 m_paint 初始化时一致（UTF-16 / UTF-32）。
+    cbText = (size_t)cchLen * sizeof(TCHAR);
+#elif defined(_WIN32)
+    // Windows ANSI 构建的 TCHAR 是本地代码页字节，Skia 只认 Unicode 编码。
+    const SStringW strW = S_CT2W(SStringT(pszText, cchLen));
+    const int nWide = strW.GetLength();
+    if (nWide <= 0)
     {
         if (psz)
         {
@@ -1083,6 +1096,15 @@ HRESULT SRenderTarget_Skia::MeasureTextEx(LPCTSTR pszText, int cchLen, int *pDx,
         }
         return S_OK;
     }
+    pText = (const wchar_t *)strW;
+    cbText = (size_t)nWide * sizeof(wchar_t);
+    if (nWide > nWidthsCap)
+        nWidthsCap = nWide;
+#else
+    // POSIX / wasm 非 Unicode 构建的 TCHAR 串是 UTF-8，Skia 可直接测量。
+    txtPaint.setTextEncoding(SkPaint::kUTF8_TextEncoding);
+    cbText = (size_t)cchLen;
+#endif
 
     // getTextWidths 与 measureText 使用同一套 glyphCacheProc / advance /
     // SkAutoKern 调整（见 third-part/skia/src/core/SkPaint.cpp），逐字符
@@ -1091,21 +1113,21 @@ HRESULT SRenderTarget_Skia::MeasureTextEx(LPCTSTR pszText, int cchLen, int *pDx,
     SkScalar stackWidths[64];
     std::vector<SkScalar> heapWidths;
     SkScalar *widths = stackWidths;
-    if (nChars > (int)(sizeof(stackWidths) / sizeof(stackWidths[0])))
+    if (nWidthsCap > (int)(sizeof(stackWidths) / sizeof(stackWidths[0])))
     {
-        heapWidths.resize(nChars, 0);
+        heapWidths.resize((size_t)nWidthsCap, 0);
         widths = &heapWidths[0];
     }
-    const int count = txtPaint.getTextWidths(
-        strW, nChars * sizeof(wchar_t), widths);
+    const int count = txtPaint.getTextWidths(pText, cbText, widths);
     double acc = 0.0;
-    for (int i = 0; i < nChars; ++i)
+    for (int i = 0; i < count && i < nWidthsCap; ++i)
     {
-        if (i < count)
-            acc += widths[i];
-        if (pDx)
+        acc += widths[i];
+        if (pDx && i < cchLen)
             pDx[i] = (int)acc;
     }
+    if (pCharCount)
+        *pCharCount = count < cchLen ? count : cchLen;
     if (psz)
     {
         psz->cx = (int)acc;

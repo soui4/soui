@@ -2215,13 +2215,17 @@ DECLARE_INTERFACE_(IRenderTarget, IObjRef)
      * @brief Measure text and output the cumulative width of each character.
      * @param pszText Text to measure.
      * @param cchLen Length of the text in TCHAR. If negative, computed via _tcslen.
-     * @param pDx Optional array of cchLen INTs receiving the cumulative end
-     *            position of each character (same semantics as GDI
-     *            GetTextExtentExPoint's lpDx).
+     * @param pDx Optional array receiving the cumulative end position of each
+     *            character (Unicode code point) in text order. A character may
+     *            occupy several TCHARs (UTF-8 sequence, UTF-16 surrogate pair,
+     *            DBCS pair), so the buffer must have room for at least cchLen
+     *            INTs while only the first *pCharCount entries are written.
      * @param psz Optional pointer to receive the total measured size.
+     * @param pCharCount Optional pointer receiving the number of characters
+     *                   written to pDx (always <= cchLen).
      * @return HRESULT indicating success or failure.
      */
-    STDMETHOD_(HRESULT, MeasureTextEx)(THIS_ LPCTSTR pszText, int cchLen, int *pDx, SIZE *psz) PURE;
+    STDMETHOD_(HRESULT, MeasureTextEx)(THIS_ LPCTSTR pszText, int cchLen, int *pDx, SIZE *psz, int *pCharCount DEF_VAL(NULL)) PURE;
 };
 
 /**

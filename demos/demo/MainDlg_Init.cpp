@@ -27,7 +27,7 @@
 #include "trayicon/SShellTray.h"
 #include "CAdapter.h"
 #include "CDropTarget.h"
-#include "skin/SetSkinWnd2.h"
+#include <SScintillaView.h>
 
 #if defined(_WIN32) && !defined(SOUI_EDIT_LITE) && !defined(__MINGW32__)
 //由 MainDlg_RichEdit.cpp 提供:创建 GIF 表情数据源的回调
@@ -119,6 +119,8 @@ LRESULT CMainDlg::OnInitDialog( HWND hWnd, LPARAM lParam )
 	//SOUI 3.0 属性动画演示(logo 旋转+飘心)
 	InitSoui3Animation();
 
+	SScintillaView *pScintillaView = FindChildByName2<SScintillaView>(L"edit_scintilla");
+	pScintillaView->SetWindowText(_T("\"	3	“”$left"));
     return 0;
 }
 

@@ -492,7 +492,7 @@ void RunMicroBenchmarks(BenchApp &app, IRenderTarget *pRT, RenderBackend backend
         {
             int dx[128];
             SIZE sz = { 0, 0 };
-            pRT->MeasureTextEx(strT, strT.GetLength(), dx, &sz);
+            pRT->MeasureTextEx(strT, strT.GetLength(), dx, &sz, NULL);
         }
         exPointEx.push_back(NowUs() - t0);
 

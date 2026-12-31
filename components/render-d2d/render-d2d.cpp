@@ -1653,13 +1653,35 @@ HRESULT SRenderTarget_D2D::DrawText(LPCTSTR pszText, int cchLen, LPRECT pRc, UIN
     return S_OK;
 }
 
-HRESULT SRenderTarget_D2D::MeasureText(LPCTSTR pszText, int cchLen, SIZE *psz)
+// DirectWrite 的 cluster 长度与 pszText 下标都以 UTF-16 码元计；统计其中
+// Unicode 字符数（代理对按 1 个字符算）。
+static int D2DCountChars(LPCTSTR pszText, int start, int units)
 {
-    return MeasureTextEx(pszText, cchLen, NULL, psz);
+    int count = 0;
+    for (int i = 0; i < units;)
+    {
+        const unsigned int ch = (unsigned int)(unsigned short)pszText[start + i];
+        if (ch >= 0xD800 && ch <= 0xDBFF && i + 1 < units)
+        {
+            const unsigned int low = (unsigned int)(unsigned short)pszText[start + i + 1];
+            if (low >= 0xDC00 && low <= 0xDFFF)
+                ++i;
+        }
+        ++i;
+        ++count;
+    }
+    return count;
 }
 
-HRESULT SRenderTarget_D2D::MeasureTextEx(LPCTSTR pszText, int cchLen, int *pDx, SIZE *psz)
+HRESULT SRenderTarget_D2D::MeasureText(LPCTSTR pszText, int cchLen, SIZE *psz)
 {
+    return MeasureTextEx(pszText, cchLen, NULL, psz, NULL);
+}
+
+HRESULT SRenderTarget_D2D::MeasureTextEx(LPCTSTR pszText, int cchLen, int *pDx, SIZE *psz, int *pCharCount)
+{
+    if (pCharCount)
+        *pCharCount = 0;
     if (cchLen < 0)
         cchLen = (int)_tcslen(pszText);
 
@@ -1687,7 +1709,13 @@ HRESULT SRenderTarget_D2D::MeasureTextEx(LPCTSTR pszText, int cchLen, int *pDx, 
         psz->cx = totalWidth;
         psz->cy = (int)ceil(metrics.height);
     }
-    if (!pDx || cchLen <= 0)
+    if (!pDx)
+    {
+        if (pCharCount && cchLen > 0 && pszText)
+            *pCharCount = D2DCountChars(pszText, 0, cchLen);
+        return S_OK;
+    }
+    if (cchLen <= 0)
         return S_OK;
 
     UINT32 cClusters = 0;
@@ -1701,22 +1729,40 @@ HRESULT SRenderTarget_D2D::MeasureTextEx(LPCTSTR pszText, int cchLen, int *pDx, 
     if (FAILED(hr) || cActual == 0)
         return E_FAIL;
 
-    // DirectWrite 的 cluster 宽度已含 shaping/kerning，按 cluster 内字符数分摊
-    // 得到每个 UTF-16 代码单元的累计结束位置（同 GDI GetTextExtentExPoint 的 lpDx）。
+    // DirectWrite 的 cluster 宽度已含 shaping/kerning。按 cluster 内的 Unicode
+    // 字符数分摊（代理对算一个字符），直接得到每个字符的累计结束位置。
     double acc = 0.0;
-    int charPos = 0;
-    for (UINT32 c = 0; c < cActual && charPos < cchLen; ++c)
+    int nOut = 0;
+    int textPos = 0;
+    for (UINT32 c = 0; c < cActual && textPos < cchLen; ++c)
     {
-        const int n = (int)clusters[c].length;
-        const double step = clusters[c].width / (n > 0 ? n : 1);
-        for (int k = 0; k < n && charPos < cchLen; ++k)
+        int units = (int)clusters[c].length;
+        if (units <= 0)
+            continue;
+        if (textPos + units > cchLen)
+            units = cchLen - textPos;
+        const int nChars = D2DCountChars(pszText, textPos, units);
+        textPos += units;
+        if (nChars <= 0)
+            continue;
+        const double step = clusters[c].width / nChars;
+        for (int k = 0; k < nChars; ++k)
         {
             acc += step;
-            pDx[charPos++] = (int)acc;
+            pDx[nOut++] = (int)acc;
         }
     }
-    for (; charPos < cchLen; ++charPos)
-        pDx[charPos] = (int)acc;
+    // 控制字符等可能不产生 cluster，尾部字符按当前累计宽度补齐。
+    if (textPos < cchLen)
+    {
+        const int nTail = D2DCountChars(pszText, textPos, cchLen - textPos);
+        for (int k = 0; k < nTail; ++k)
+            pDx[nOut++] = (int)acc;
+    }
+    if (pCharCount)
+        *pCharCount = nOut;
+    if (nOut <= 0)
+        return E_FAIL;
 
     // 与 layout 报告的总宽对齐，避免 cluster 累加的浮点误差导致光标/选区错位
     if (acc > 0.0 && totalWidth > 0)
@@ -1724,11 +1770,11 @@ HRESULT SRenderTarget_D2D::MeasureTextEx(LPCTSTR pszText, int cchLen, int *pDx, 
         const double scale = (double)totalWidth / acc;
         if (fabs(scale - 1.0) > 1e-6)
         {
-            for (int i = 0; i < cchLen; ++i)
+            for (int i = 0; i < nOut; ++i)
                 pDx[i] = (int)(pDx[i] * scale);
         }
     }
-    pDx[cchLen - 1] = totalWidth;
+    pDx[nOut - 1] = totalWidth;
     return S_OK;
 }
 

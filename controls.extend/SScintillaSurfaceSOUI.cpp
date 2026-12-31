@@ -531,41 +531,35 @@ public:
         if (!SetFont(font_) || !s || len <= 0)
             return;
 
-        // 一次把 UTF-8/DBCS 转换为 TCHAR 序列，并记录每个 TCHAR 覆盖的原始字节跨度。
-        std::vector<TCHAR> chars;
-        std::vector<int> steps;
-        chars.reserve(len);
-        steps.reserve(len);
-        int i = 0;
-        while (i < len)
-        {
-            const int nBytes = m_unicodeMode
-                ? UTF8CharBytes((unsigned char)s[i])
-                : ::Platform::DBCSCharLength(m_codePage, s + i);
-            const int step = (nBytes >= 1 && i + nBytes <= len) ? nBytes : 1;
-            const SStringT one = ConvertText(s + i, step);
-            for (int t = 0; t < one.GetLength(); ++t)
-            {
-                chars.push_back(one[t]);
-                steps.push_back(step);
-            }
-            i += step;
-        }
-        if (chars.empty())
+        // 整段转换成 TCHAR 序列后一次测量。MeasureTextEx 按 Unicode 字符输出
+        // 累计结束位置（每个字符一项），与 Scintilla 的输入字符一一对应，
+        // 无需在 TCHAR 跨度与输入字节之间来回映射。
+        const SStringT text = ConvertText(s, len);
+        if (text.IsEmpty())
             return;
 
-        // IRenderTarget::MeasureTextEx 一次返回每个字符的累计结束位置
-        // （同 GDI GetTextExtentExPoint 的 lpDx），避免逐前缀调用 MeasureText。
-        std::vector<int> dx(chars.size(), 0);
-        if (FAILED(m_pRT->MeasureTextEx(&chars[0], (int)chars.size(), &dx[0], NULL)))
+        // pDx 缓冲区需容纳 text 的 TCHAR 数；实际写入的字符数不大于源字节数。
+        std::vector<int> dx((size_t)text.GetLength(), 0);
+        int nChars = 0;
+        if (FAILED(m_pRT->MeasureTextEx(text, text.GetLength(), &dx[0], NULL, &nChars)) || nChars <= 0)
             return;
 
         int bytePos = 0;
-        for (size_t k = 0; k < chars.size(); ++k)
+        int charIndex = 0;
+        int lastX = 0;
+        while (bytePos < len)
         {
-            for (int b = 0; b < steps[k] && bytePos + b < len; ++b)
-                positions[bytePos + b] = (::XYPOSITION)dx[k];
-            bytePos += steps[k];
+            const int nBytes = m_unicodeMode
+                ? UTF8CharBytes((unsigned char)s[bytePos])
+                : ::Platform::DBCSCharLength(m_codePage, s + bytePos);
+            const int step = (nBytes >= 1 && bytePos + nBytes <= len) ? nBytes : 1;
+            // 一个 Scintilla 字符对应 MeasureTextEx 的一个字符；转换异常丢失
+            // 字符时沿用上一个结束位置，保持 positions 单调。
+            if (charIndex < nChars)
+                lastX = dx[charIndex++];
+            for (int b = 0; b < step && bytePos + b < len; ++b)
+                positions[bytePos + b] = (::XYPOSITION)lastX;
+            bytePos += step;
         }
     }
 
