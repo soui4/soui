@@ -1,7 +1,82 @@
 ﻿#include "souistd.h"
 #include "control/SSliderBar.h"
 #include "animation/SInterpolatorImpl.h"
+#include <core/Svg.h>
+#include <math.h>
 SNSBEGIN
+
+namespace
+{
+static float SliderClamp01(float f)
+{
+    if (f < 0.0f)
+        return 0.0f;
+    if (f > 1.0f)
+        return 1.0f;
+    return f;
+}
+
+class SSliderBezierInterpolator : public SInterpolatorBase {
+  public:
+    SSliderBezierInterpolator(float x1, float y1, float x2, float y2)
+        : m_fX1(x1)
+        , m_fY1(y1)
+        , m_fX2(x2)
+        , m_fY2(y2)
+    {
+    }
+
+    STDMETHOD_(float, getInterpolation)(THIS_ float input) SCONST OVERRIDE
+    {
+        if (input <= 0.0f)
+            return 0.0f;
+        if (input >= 1.0f)
+            return 1.0f;
+        float fLower = 0.0f;
+        float fUpper = 1.0f;
+        for (int i = 0; i < 24; ++i)
+        {
+            float fT = (fLower + fUpper) * 0.5f;
+            float fU = 1.0f - fT;
+            float fX = 3.0f * fU * fU * fT * m_fX1 + 3.0f * fU * fT * fT * m_fX2 + fT * fT * fT;
+            if (fX < input)
+                fLower = fT;
+            else
+                fUpper = fT;
+        }
+        float fT = (fLower + fUpper) * 0.5f;
+        float fU = 1.0f - fT;
+        return 3.0f * fU * fU * fT * m_fY1 + 3.0f * fU * fT * fT * m_fY2 + fT * fT * fT;
+    }
+
+  private:
+    float m_fX1;
+    float m_fY1;
+    float m_fX2;
+    float m_fY2;
+};
+
+static COLORREF SliderBlendColor(COLORREF from, COLORREF to, float fWeight)
+{
+    fWeight = SliderClamp01(fWeight);
+    int r = (int)(GetRValue(from) + (GetRValue(to) - GetRValue(from)) * fWeight + 0.5f);
+    int g = (int)(GetGValue(from) + (GetGValue(to) - GetGValue(from)) * fWeight + 0.5f);
+    int b = (int)(GetBValue(from) + (GetBValue(to) - GetBValue(from)) * fWeight + 0.5f);
+    if (r < 0)
+        r = 0;
+    else if (r > 255)
+        r = 255;
+    if (g < 0)
+        g = 0;
+    else if (g > 255)
+        g = 255;
+    if (b < 0)
+        b = 0;
+    else if (b > 255)
+        b = 255;
+    return RGBA(r, g, b, 255);
+}
+} // namespace
 
 #define TIMERID_NOTIFY1 1
 #define TIMERID_DELAY1  2
@@ -19,6 +94,20 @@ SSliderBar::SSliderBar()
     , m_crSep(RGBA(0, 0, 0, 255))
     , m_byThumbAlphaAni(0)
     , m_bEnableAnimate(TRUE)
+    , m_crThumbBg(CR_INVALID)
+    , m_crThumbBorder(CR_INVALID)
+    , m_crThumbNormal(CR_INVALID)
+    , m_crThumbHover(CR_INVALID)
+    , m_crThumbPressed(CR_INVALID)
+    , m_crThumbDisabled(CR_INVALID)
+    , m_fThumbDotRadius(5.0f)
+    , m_fThumbDotHoverRadius(6.0f)
+    , m_fThumbDotPressedRadius(4.0f)
+    , m_fThumbHoverProgress(0.0f)
+    , m_fThumbHoverTarget(0.0f)
+    , m_fThumbPressProgress(0.0f)
+    , m_fThumbPressTarget(0.0f)
+    , m_bThumbPressed(FALSE)
 {
     m_evtSet.addEvent(EVENTID(EventSliderPos));
     m_evtSet.addEvent(EVENTID(EventSliderValueTip));
@@ -29,6 +118,16 @@ SSliderBar::SSliderBar()
     m_valueAni->setDuration(100);
     m_valueAni->addUpdateListener(this);
     m_valueAni->addListener(this);
+
+    SAutoRefPtr<IInterpolator> pCurve(new SSliderBezierInterpolator(0.1f, 0.9f, 0.2f, 1.0f), FALSE);
+    m_thumbHoverAni.Attach(new SFloatAnimator());
+    m_thumbHoverAni->setDuration(180);
+    m_thumbHoverAni->setInterpolator(pCurve);
+    m_thumbHoverAni->addUpdateListener(this);
+    m_thumbPressAni.Attach(new SFloatAnimator());
+    m_thumbPressAni->setDuration(150);
+    m_thumbPressAni->setInterpolator(pCurve);
+    m_thumbPressAni->addUpdateListener(this);
 }
 
 SSliderBar::~SSliderBar()
@@ -80,13 +179,10 @@ SSliderBar::RANGE SSliderBar::_GetPartRange(int nLength, int nThumbSize, BOOL bT
         rRet.value2 -= nHalfThumb;
         break;
     case SC_SELECT:
-        rRet.value1 = 0;
-        rRet.value2 = (int)nSelect;
-        if (bThumbInRail)
-        {
-            rRet.value1 += nHalfThumb;
-        }
-        rRet.value2 += nHalfThumb;
+        // 与轨道起点对齐：轨道从 halfThumb 开始铺设，选中条也从 halfThumb
+        // 开始；否则 thumbInRail 时选中条会与轨道错开半个滑块宽度。
+        rRet.value1 = nHalfThumb;
+        rRet.value2 = (int)nSelect + nHalfThumb;
         break;
     case SC_THUMB:
         rRet.value1 = (int)nSelect;
@@ -136,25 +232,9 @@ void SSliderBar::DrawRail(IRenderTarget *pRT, const CRect &rcClient)
 {
     if (!m_bDrawRail || !m_pSkinBg)
         return;
-    // 轨道背景铺满整个控件长度（而不是只画在滑块中心可移动的区间）：
-    // 否则滑块拖到最大值时，圆形滑块会有一半突出在轨道端点之外。
-    CRect rcRail = rcClient;
-    SIZE szRail = m_pSkinBg->GetSkinSize();
-    SIZE szThumb = { 0, 0 };
-    if (m_pSkinThumb)
-        szThumb = m_pSkinThumb->GetSkinSize();
-    if (IsVertical())
-    {
-        int nSliderSize = smax(szThumb.cx, szRail.cx);
-        rcRail.DeflateRect((rcClient.Width() - nSliderSize) / 2, 0);
-        rcRail.DeflateRect((nSliderSize - szRail.cx) / 2, 0);
-    }
-    else
-    {
-        int nSliderSize = smax(szThumb.cy, szRail.cy);
-        rcRail.DeflateRect(0, (rcClient.Height() - nSliderSize) / 2);
-        rcRail.DeflateRect(0, (nSliderSize - szRail.cy) / 2);
-    }
+    // 轨道只铺在滑块中心可移动的区间内（两端各缩进半个滑块）：滑块位于
+    // 最小/最大值时，轨道端点落在滑块中心下方，不会从圆形滑块外侧露出来。
+    CRect rcRail = GetPartRect(rcClient, SC_RAIL);
     m_pSkinBg->DrawByState(pRT, rcRail, WndState_Normal);
 }
 
@@ -202,6 +282,11 @@ void SSliderBar::DrawOthers(IRenderTarget *pRT, const CRect &rcClient)
         dwState |= WndState_PushDown;
     else if ((dwState & WndState_PushDown) && m_uHtPrev != SC_THUMB)
         dwState &= ~WndState_PushDown;
+    if (HasVectorThumb())
+    {
+        DrawVectorThumb(pRT, rcThumb, dwState);
+        return;
+    }
 
     if ((dwState & WndState_Disable) || (dwState & WndState_PushDown))
     {
@@ -224,9 +309,129 @@ void SSliderBar::DrawOthers(IRenderTarget *pRT, const CRect &rcClient)
     }
 }
 
+BOOL SSliderBar::HasVectorThumb() const
+{
+    return m_crThumbBg != CR_INVALID && m_crThumbBorder != CR_INVALID && m_crThumbNormal != CR_INVALID
+           && m_crThumbHover != CR_INVALID && m_crThumbPressed != CR_INVALID && m_crThumbDisabled != CR_INVALID;
+}
+
+void SSliderBar::DrawVectorThumb(IRenderTarget *pRT, const CRect &rcThumb, DWORD dwState)
+{
+    if (!pRT || rcThumb.Width() <= 0 || rcThumb.Height() <= 0)
+        return;
+    const BOOL bDisabled = (dwState & WndState_Disable) ? TRUE : FALSE;
+    COLORREF crInner;
+    float fRadius;
+    if (bDisabled)
+    {
+        crInner = m_crThumbDisabled;
+        fRadius = m_fThumbDotRadius;
+    }
+    else
+    {
+        const float fHover = SliderClamp01(m_fThumbHoverProgress);
+        const float fPress = SliderClamp01(m_fThumbPressProgress);
+        crInner = SliderBlendColor(SliderBlendColor(m_crThumbNormal, m_crThumbHover, fHover), m_crThumbPressed, fPress);
+        const float fHoverRadius = m_fThumbDotRadius + (m_fThumbDotHoverRadius - m_fThumbDotRadius) * fHover;
+        fRadius = fHoverRadius + (m_fThumbDotPressedRadius - fHoverRadius) * fPress;
+    }
+    SStringA strSvg;
+    strSvg.Format(
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\">"
+        "<circle cx=\"12\" cy=\"12\" r=\"10\" fill=\"#%02X%02X%02X\" stroke=\"#%02X%02X%02X\" stroke-width=\"1\"/>"
+        "<circle cx=\"12\" cy=\"12\" r=\"%.3f\" fill=\"#%02X%02X%02X\"/></svg>",
+        GetRValue(m_crThumbBg),
+        GetGValue(m_crThumbBg),
+        GetBValue(m_crThumbBg),
+        GetRValue(m_crThumbBorder),
+        GetGValue(m_crThumbBorder),
+        GetBValue(m_crThumbBorder),
+        fRadius,
+        GetRValue(crInner),
+        GetGValue(crInner),
+        GetBValue(crInner));
+    char *pszSvg = strSvg.GetBuffer(0);
+    SAutoRefPtr<ISvgObj> pSvg(CreateSvgObj(pszSvg), FALSE);
+    if (pSvg)
+        pRT->DrawSVG(pSvg, &rcThumb);
+}
+
+void SSliderBar::StartThumbHoverAnimation(float fTarget)
+{
+    if (!m_thumbHoverAni)
+        return;
+    fTarget = SliderClamp01(fTarget);
+    if (fabs(m_fThumbHoverTarget - fTarget) < 0.0001f)
+        return;
+    m_fThumbHoverTarget = fTarget;
+    float fFrom = SliderClamp01(m_fThumbHoverProgress);
+    if (m_thumbHoverAni->isRunning())
+    {
+        fFrom = SliderClamp01(m_thumbHoverAni->getValue());
+        m_thumbHoverAni->end();
+    }
+    m_fThumbHoverProgress = fFrom;
+    if (fabs(fTarget - fFrom) < 0.0001f || !GetContainer())
+    {
+        m_fThumbHoverProgress = fTarget;
+        Invalidate();
+        return;
+    }
+    m_thumbHoverAni->setRange(fFrom, fTarget);
+    m_thumbHoverAni->start(GetContainer());
+}
+
+void SSliderBar::StartThumbPressAnimation(float fTarget)
+{
+    if (!m_thumbPressAni)
+        return;
+    fTarget = SliderClamp01(fTarget);
+    if (fabs(m_fThumbPressTarget - fTarget) < 0.0001f)
+        return;
+    m_fThumbPressTarget = fTarget;
+    float fFrom = SliderClamp01(m_fThumbPressProgress);
+    if (m_thumbPressAni->isRunning())
+    {
+        fFrom = SliderClamp01(m_thumbPressAni->getValue());
+        m_thumbPressAni->end();
+    }
+    m_fThumbPressProgress = fFrom;
+    if (fabs(fTarget - fFrom) < 0.0001f || !GetContainer())
+    {
+        m_fThumbPressProgress = fTarget;
+        Invalidate();
+        return;
+    }
+    m_thumbPressAni->setRange(fFrom, fTarget);
+    m_thumbPressAni->start(GetContainer());
+}
+
+void SSliderBar::StopThumbAnimations()
+{
+    if (m_thumbHoverAni && m_thumbHoverAni->isRunning())
+        m_thumbHoverAni->end();
+    if (m_thumbPressAni && m_thumbPressAni->isRunning())
+        m_thumbPressAni->end();
+    m_fThumbHoverProgress = 0.0f;
+    m_fThumbHoverTarget = 0.0f;
+    m_fThumbPressProgress = 0.0f;
+    m_fThumbPressTarget = 0.0f;
+    m_bThumbPressed = FALSE;
+}
+
 void SSliderBar::OnLButtonUp(UINT nFlags, CPoint point)
 {
+    const BOOL bInside = GetClientRect().PtInRect(point) ? TRUE : FALSE;
     ReleaseCapture();
+    if (m_bThumbPressed)
+    {
+        m_bThumbPressed = FALSE;
+        if (HasVectorThumb())
+        {
+            StartThumbPressAnimation(0.0f);
+            StartThumbHoverAnimation(bInside ? 1.0f : 0.0f);
+        }
+    }
     if (m_bDrag)
     {
         m_bDrag = FALSE;
@@ -246,12 +451,27 @@ BOOL SSliderBar::CancelCaptureMode(int reason)
 {
     if (CANCEL_REASON_IS_SCROLL(reason) && m_bDrag)
         return FALSE;
+    if (m_bThumbPressed)
+    {
+        m_bThumbPressed = FALSE;
+        if (HasVectorThumb())
+        {
+            StartThumbPressAnimation(0.0f);
+            StartThumbHoverAnimation(0.0f);
+        }
+    }
     return __baseCls::CancelCaptureMode(reason);
 }
 
 void SSliderBar::OnLButtonDown(UINT nFlags, CPoint point)
 {
     SetCapture();
+    if (HasVectorThumb())
+    {
+        m_bThumbPressed = TRUE;
+        StartThumbHoverAnimation(1.0f);
+        StartThumbPressAnimation(1.0f);
+    }
     UINT uHit = HitTest(point);
     if (uHit == SC_THUMB)
     {
@@ -334,6 +554,11 @@ void SSliderBar::OnMouseHover(UINT uHitTest, CPoint point)
     if (m_bDrag)
         return;
     m_uHtPrev = HitTest(point);
+    if (HasVectorThumb())
+    {
+        StartThumbHoverAnimation(1.0f);
+        return;
+    }
     if (m_byThumbAlphaAni >= 255)
         return;
     // 从当前 hover alpha 接着补间到完全不透明，快速切回时不会闪断
@@ -347,6 +572,11 @@ void SSliderBar::OnMouseLeave()
     if (m_bDrag)
         return;
     m_uHtPrev = SC_NULL;
+    if (HasVectorThumb())
+    {
+        StartThumbHoverAnimation(0.0f);
+        return;
+    }
     if (m_byThumbAlphaAni == 0)
         return;
     // 从当前 alpha 补间回 0（normal 帧），而不是重置回固定值跳变
@@ -468,6 +698,7 @@ void SSliderBar::OnContainerChanged(ISwndContainer *pOldContainer, ISwndContaine
         m_thumbAni->end();
         m_valueAni->end();
     }
+    StopThumbAnimations();
     __baseCls::OnContainerChanged(pOldContainer, pNewContainer);
 }
 
@@ -526,12 +757,40 @@ void SSliderBar::onAnimationUpdate(IValueAnimator *p)
         CRect rcThumb = GetPartRect2(SC_THUMB);
         InvalidateRect(rcThumb);
     }
+    else if (p == m_thumbHoverAni)
+    {
+        float fProgress = SliderClamp01(m_thumbHoverAni->getValue());
+        if (fabs(fProgress - m_fThumbHoverProgress) < 0.0001f)
+            return;
+        m_fThumbHoverProgress = fProgress;
+        CRect rcThumb = GetPartRect2(SC_THUMB);
+        InvalidateRect(rcThumb);
+    }
+    else if (p == m_thumbPressAni)
+    {
+        float fProgress = SliderClamp01(m_thumbPressAni->getValue());
+        if (fabs(fProgress - m_fThumbPressProgress) < 0.0001f)
+            return;
+        m_fThumbPressProgress = fProgress;
+        CRect rcThumb = GetPartRect2(SC_THUMB);
+        InvalidateRect(rcThumb);
+    }
 }
 
 void SSliderBar::OnDestroy()
 {
     m_thumbAni->end();
     m_valueAni->end();
+    if (m_thumbHoverAni)
+    {
+        m_thumbHoverAni->removeUpdateListener(this);
+        m_thumbHoverAni->end();
+    }
+    if (m_thumbPressAni)
+    {
+        m_thumbPressAni->removeUpdateListener(this);
+        m_thumbPressAni->end();
+    }
     __baseCls::OnDestroy();
 }
 

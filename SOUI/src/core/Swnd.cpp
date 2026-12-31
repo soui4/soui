@@ -3025,7 +3025,30 @@ void SWindow::OnEnable(BOOL bEnable, UINT nStatus)
 void SWindow::OnLButtonDown(UINT nFlags, CPoint pt)
 {
     if (m_bFocusable)
+    {
         SetFocus();
+    }
+    else if (GetContainer())
+    {
+        // Clicking a non-focusable surface leaves the previously focused
+        // control (for example an edit) and cancels its input state.
+        SWND hFocus = GetContainer()->GetFocus();
+        SWindow *pFocus = hFocus ? SWindowMgr::GetWindow(hFocus) : NULL;
+        if (pFocus)
+        {
+            BOOL bKeepFocus = FALSE;
+            for (SWindow *p = this; p; p = p->GetParent())
+            {
+                if (p == pFocus)
+                {
+                    bKeepFocus = TRUE;
+                    break;
+                }
+            }
+            if (!bKeepFocus)
+                GetContainer()->OnSetSwndFocus(0);
+        }
+    }
     SetCapture();
     ModifyState(WndState_PushDown, 0, TRUE);
 }
@@ -4067,26 +4090,26 @@ BOOL SWindow::CreateCaret(HBITMAP pBmp, int nWid, int nHeight)
     if (!GetContainer())
         return FALSE;
     if (!m_caret)
-    {
         m_caret.Attach(new SCaret(GetContainer()));
-        SStringW strCaret;
-        EventGetCaret evt(this);
-        evt.strCaret = &strCaret;
-        FireEvent(&evt);
-        SXmlNode xmlCaret;
-        SXmlDoc xmlDoc;
-        if (!strCaret.IsEmpty())
-        {
-            if (xmlDoc.load_buffer_inplace(strCaret.GetBuffer(), strCaret.GetLength() * sizeof(wchar_t), xml_parse_default, sizeof(wchar_t) == 2 ? enc_utf16 : enc_utf32))
-                xmlCaret = xmlDoc.root().child(L"caret");
-            strCaret.ReleaseBuffer();
-        }
-        if (!xmlCaret)
-        {
-            xmlCaret = GETUIDEF->GetUiDef()->GetCaretInfo();
-        }
-        m_caret->InitFromXml(&xmlCaret);
+    // Re-apply the caret definition on every creation so theme-referenced
+    // colours (for example @color/fluent_text) follow the active theme.
+    SStringW strCaret;
+    EventGetCaret evt(this);
+    evt.strCaret = &strCaret;
+    FireEvent(&evt);
+    SXmlNode xmlCaret;
+    SXmlDoc xmlDoc;
+    if (!strCaret.IsEmpty())
+    {
+        if (xmlDoc.load_buffer_inplace(strCaret.GetBuffer(), strCaret.GetLength() * sizeof(wchar_t), xml_parse_default, sizeof(wchar_t) == 2 ? enc_utf16 : enc_utf32))
+            xmlCaret = xmlDoc.root().child(L"caret");
+        strCaret.ReleaseBuffer();
     }
+    if (!xmlCaret)
+    {
+        xmlCaret = GETUIDEF->GetUiDef()->GetCaretInfo();
+    }
+    m_caret->InitFromXml(&xmlCaret);
     return m_caret->Init(pBmp, nWid, nHeight);
 }
 

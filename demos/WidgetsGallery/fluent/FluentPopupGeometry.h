@@ -125,18 +125,20 @@ inline Rect Fit(const Rect &rect, const Rect &work)
     return Rect(x, y, x + width, y + height);
 }
 
-inline Placement PlaceCombo(const Rect &owner, int requestedHeight, const Rect &work, int scale)
+inline Placement PlaceCombo(const Rect &owner, int requestedHeight, const Rect &work, int scale, bool coverOwner = false)
 {
     const Insets shadow = Shadow(scale);
-    const int below = Max(1, work.bottom - owner.bottom + shadow.top);
-    const int above = Max(1, owner.top - work.top + shadow.bottom);
+    const int anchorTop = coverOwner ? owner.top : owner.bottom;
+    const int anchorBottom = coverOwner ? owner.bottom : owner.top;
+    const int below = Max(1, work.bottom - anchorTop + shadow.top);
+    const int above = Max(1, anchorBottom - work.top + shadow.bottom);
     const bool down = OpensDown(requestedHeight, below, above);
     // The framework already counted root padding in requestedHeight. Width is
     // rebuilt from the owner every time, including while filtering a live list.
     const int height = Min(Max(1, requestedHeight), down ? below : above);
     const int width = Max(1, owner.Width()) + shadow.left + shadow.right;
     const int x = owner.left - shadow.left;
-    const int y = down ? owner.bottom - shadow.top : owner.top - height + shadow.bottom;
+    const int y = down ? anchorTop - shadow.top : anchorBottom - height + shadow.bottom;
     return Placement(Fit(Rect(x, y, x + width, y + height), work), down, true, 0.0f, down ? -EnterDistanceDp : EnterDistanceDp);
 }
 

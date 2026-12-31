@@ -13,6 +13,7 @@
 #define _SWITCH_H_
 
 #include <core/SWnd.h>
+#include <valueAnimator/SValueAnimator.h>
 
 SNSBEGIN
 
@@ -88,6 +89,16 @@ class SSwitch
 
     void OnScaleChanged(int scale) override;
 
+    /**
+     * @brief Cancels an active drag when capture is taken away.
+     */
+    BOOL CancelCaptureMode(int reason) override;
+
+    /**
+     * @brief Stops animations when the control moves to another container.
+     */
+    void OnContainerChanged(ISwndContainer *pOldContainer, ISwndContainer *pNewContainer) override;
+
   protected: /**< Message handling, similar to WTL and MFC */
     /**
      * @brief Handles the paint event.
@@ -96,11 +107,36 @@ class SSwitch
     void OnPaint(IRenderTarget *pRT);
 
     /**
-     * @brief Handles the left mouse button up event.
+     * @brief Handles the left mouse button down event and starts a drag.
+     */
+    void OnLButtonDown(UINT nFlags, CPoint point);
+
+    /**
+     * @brief Handles mouse movement while the thumb is being dragged.
+     */
+    void OnMouseMove(UINT nFlags, CPoint point);
+
+    /**
+     * @brief Handles the left mouse button up event and finishes or toggles.
      * @param nFlags Flags associated with the mouse event.
      * @param point The position of the mouse cursor.
      */
     void OnLButtonUp(UINT nFlags, CPoint point);
+
+    /**
+     * @brief Handles the mouse hover event and starts the thumb grow animation.
+     */
+    void OnMouseHover(UINT nFlags, CPoint ptPos);
+
+    /**
+     * @brief Handles the mouse leave event and starts the thumb shrink animation.
+     */
+    void OnMouseLeave();
+
+    /**
+     * @brief Stops animators owned by the control during destruction.
+     */
+    void OnDestroy();
 
     /**
      * @brief Handles the timer used to defer a queued toggle to the next frame.
@@ -118,7 +154,13 @@ class SSwitch
     /** SOUI control message map */
     SOUI_MSG_MAP_BEGIN()
         MSG_WM_PAINT_EX(OnPaint)      /**< Window paint message. */
+        MSG_WM_LBUTTONDOWN(OnLButtonDown) /**< Left mouse button down message. */
+        MSG_WM_LBUTTONDBLCLK(OnLButtonDown) /**< Treat double click as a fresh press. */
+        MSG_WM_MOUSEMOVE(OnMouseMove) /**< Mouse move message. */
         MSG_WM_LBUTTONUP(OnLButtonUp) /**< Left mouse button up message. */
+        MSG_WM_MOUSEHOVER(OnMouseHover) /**< Mouse hover message. */
+        MSG_WM_MOUSELEAVE(OnMouseLeave) /**< Mouse leave message. */
+        MSG_WM_DESTROY(OnDestroy)     /**< Window destroy message. */
         MSG_WM_TIMER_EX(OnTimer)      /**< Deferred queued toggle timer. */
         MSG_WM_KEYDOWN(OnKeyDown)     /**< Key down message. */
     SOUI_MSG_MAP_END()
@@ -147,6 +189,10 @@ class SSwitch
         ATTR_SKIN(L"skinforce", m_pSkinForce, TRUE)                      /**< Skin object for the forced state. */
         ATTR_CUSTOM(L"animator", OnAttrAnimator)                         /**< Custom animator attribute. */
         ATTR_CUSTOM(L"checked", OnAttrCheck)                             /**< Custom checked attribute. */
+        ATTR_FLOAT(L"hoverScale", m_fHoverScale, FALSE)                  /**< Thumb scale at full hover. */
+        ATTR_BOOL(L"trackStates", m_bTrackStates, FALSE)                 /**< Whether the track skin supplies state frames. */
+        ATTR_COLOR(L"thumbColor", m_crThumbColor, TRUE)                  /**< Unchecked thumb colour for overscroll clipping. */
+        ATTR_COLOR(L"thumbCheckedColor", m_crThumbCheckedColor, TRUE)    /**< Checked thumb colour for overscroll clipping. */
         ATTR_CHAIN_PTR_PREFIX(m_animator, 0, SAttrChainPrefix::ANIMATOR) /**< Chain attributes to animator. */
     SOUI_ATTRS_END()
 
@@ -157,8 +203,109 @@ class SSwitch
      */
     void DoToggle();
 
-    SAutoRefPtr<IValueAnimator> m_animator; /**< Animator for the switch. */
-    BOOL m_bPendingToggle;                  /**< 动画期间最多积压一次 toggle 事件。 */
+    /**
+     * @brief Animates the thumb from a given visual fraction to a checked state.
+     */
+    void StartToggle(float fFrom, BOOL bToChecked);
+
+    /**
+     * @brief Starts the short colour fade used while a toggle slide runs.
+     */
+    void StartColorTransition(BOOL bFromChecked, BOOL bToChecked, BOOL bFromPressed);
+
+    /**
+     * @brief Starts or reverses the eased hover grow animation.
+     */
+    void StartHoverAnimation(float fTarget);
+
+    /**
+     * @brief Starts or reverses the pressed pill width animation.
+     */
+    void StartPressAnimation(float fTarget);
+
+    /**
+     * @brief Cancels the pressed pill width state immediately.
+     */
+    void ResetPressAnimation();
+
+    /**
+     * @brief Draws the track, including hover/pressed/checked colour transitions.
+     */
+    void DrawTrack(IRenderTarget *pRT, const CRect &rcWnd, DWORD dwState);
+
+    /**
+     * @brief Draws one checked colour of the track with hover blending.
+     */
+    void DrawTrackSingle(IRenderTarget *pRT, const CRect &rcWnd, BOOL bChecked, DWORD dwState);
+
+    /**
+     * @brief Draws a specific track skin state with alpha.
+     */
+    void DrawTrackState(IRenderTarget *pRT, const CRect &rcWnd, DWORD dwState, BYTE byAlpha);
+
+    /**
+     * @brief Draws the thumb, including its faster colour transition.
+     */
+    void DrawThumb(IRenderTarget *pRT, const CRect &rcWnd, const CRect &rcDst, DWORD dwState);
+
+    /**
+     * @brief Draws the smoothly clipped thumb when dragged past a track edge.
+     */
+    BOOL DrawOverscrollThumb(IRenderTarget *pRT, const CRect &rcWnd, const CRect &rcDst, float fFraction, DWORD dwState);
+
+    /**
+     * @brief Draws one checked colour of the thumb with the current hover/capsule geometry.
+     */
+    void DrawThumbByChecked(IRenderTarget *pRT, const CRect &rcDst, DWORD dwState, BOOL bChecked, BYTE byAlpha);
+
+    /**
+     * @brief Whether a checked-colour transition is running during a slide.
+     */
+    BOOL IsColorChangeActive() const;
+
+    /**
+     * @brief Returns the colour transition weight in [0, 1].
+     */
+    float GetColorWeight() const;
+
+    /**
+     * @brief Returns the eased hover grow progress in [0, 1].
+     */
+    float GetHoverFraction() const;
+
+    /**
+     * @brief Returns the current thumb travel fraction in [0, 1].
+     */
+    float GetThumbFraction() const;
+
+    /**
+     * @brief Maps a pointer position to a clamped thumb travel fraction.
+     */
+    float CalculateDragFraction(CPoint pt) const;
+
+    COLORREF m_crThumbColor;                     /**< Unchecked thumb colour for overscroll clipping. */
+    COLORREF m_crThumbCheckedColor;              /**< Checked thumb colour for overscroll clipping. */
+    SAutoRefPtr<IValueAnimator> m_animator;      /**< Animator for the switch slide. */
+    SAutoRefPtr<SFloatAnimator> m_hoverAnimator; /**< Eased thumb hover animator. */
+    SAutoRefPtr<SFloatAnimator> m_colorAnimator; /**< Faster checked-colour fade animator. */
+    SAutoRefPtr<SFloatAnimator> m_pressAnimator; /**< Pressed pill width animator. */
+    float m_fHoverScale;                         /**< Relative thumb scale at full hover (1 = unchanged). */
+    float m_fHoverProgress;                      /**< Current eased hover progress in [0, 1]. */
+    float m_fHoverTarget;                        /**< Target hover progress (0 or 1). */
+    float m_fColorProgress;                      /**< Current checked-colour fade progress in [0, 1]. */
+    float m_fPressProgress;                      /**< Current pressed width progress in [0, 1]. */
+    float m_fPressTarget;                        /**< Target pressed width progress (0 or 1). */
+    float m_fToggleFrom;                         /**< Toggle slide start travel fraction. */
+    float m_fToggleTo;                           /**< Toggle slide end travel fraction (0 or 1). */
+    float m_fDragFraction;                       /**< Current drag travel fraction. */
+    CPoint m_ptDragStart;                        /**< Pointer position when dragging started. */
+    int m_nDragOffset;                           /**< Pointer offset from the thumb center during drag. */
+    BOOL m_bTrackStates;                         /**< Whether optional track state frames are used. */
+    BOOL m_bTogglePressed;                       /**< Keep the pressed capsule shape while the thumb slides. */
+    BOOL m_bColorFromPressed;                    /**< Start the colour fade from the pressed appearance. */
+    BOOL m_bDragging;                            /**< Whether a drag interaction is active. */
+    BOOL m_bDragMoved;                           /**< Whether the drag exceeded the click threshold. */
+    BOOL m_bPendingToggle;                       /**< 动画期间最多积压一次 toggle 事件。 */
 };
 
 SNSEND

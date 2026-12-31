@@ -194,6 +194,9 @@ class SOUI_EXP SRebar : public SWindow {
      */
     bool SetBandOrder(const SArray<SStringT> &titles);
 
+    /** Keep cached band rectangles aligned when a scroll view pans this subtree. */
+    STDMETHOD_(void, OffsetWindow)(THIS_ int dx, int dy) OVERRIDE;
+
   protected:
     /** Message handling methods */
     void OnPaint(IRenderTarget *pRT);
@@ -208,6 +211,7 @@ class SOUI_EXP SRebar : public SWindow {
     virtual BOOL OnSetCursor(const CPoint &pt) OVERRIDE;
     /** Override methods */
     virtual BOOL CreateChildren(SXmlNode xmlNode) OVERRIDE;
+    virtual void OnScaleChanged(int scale) OVERRIDE;
     STDMETHOD_(void, GetDesiredSize)(THIS_ SIZE *pSize, int nParentWid, int nParentHei) OVERRIDE;
 
     virtual BOOL CancelCaptureMode(int reason) override;

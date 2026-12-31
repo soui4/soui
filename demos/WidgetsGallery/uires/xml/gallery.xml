@@ -11,13 +11,13 @@
       <text text="SOUI Widgets Gallery" font="size:14dp,bold:1" extend_left="5dp" />
       <window size="0,0" weight="1" />
       <text text="Fluent Design" class="meta" margin="0,0,12dp,0" font="size:14dp,bold:1" />
-      <imgbtn name="fluent_theme_toggle" id="65000" skin="fluent_btn_icon_theme" size="40dp,32dp" tip="Switch light / dark theme" focusable="1" />
-      <imgbtn name="btn_min" skin="_skin.sys.btn.minimize" size="46dp,40dp" tip="Minimize" />
-      <window size="46dp,40dp">
-        <imgbtn name="btn_max" skin="_skin.sys.btn.maximize" pos="0,0" size="46dp,40dp" tip="Maximize" />
-        <imgbtn name="btn_restore" skin="_skin.sys.btn.restore" pos="0,0" size="46dp,40dp" show="0" tip="Restore" />
+      <imgbtn name="fluent_theme_toggle" id="65000" skin="fluent_btn_icon_theme" size="46dp,48dp" tip="Switch light / dark theme" focusable="1" />
+      <imgbtn name="btn_min" skin="_skin.sys.btn.minimize" size="46dp,48dp" tip="Minimize" />
+      <window size="46dp,48dp">
+        <imgbtn name="btn_max" skin="_skin.sys.btn.maximize" pos="0,0" size="46dp,48dp" tip="Maximize" />
+        <imgbtn name="btn_restore" skin="_skin.sys.btn.restore" pos="0,0" size="46dp,48dp" show="0" tip="Restore" />
       </window>
-      <imgbtn name="btn_close" skin="_skin.sys.btn.close" size="46dp,40dp" tip="Close" />
+      <imgbtn name="btn_close" skin="_skin.sys.btn.close" size="46dp,48dp" tip="Close" />
     </caption>
     <window size="-2,0" weight="1" layout="hbox">
       <window name="gallery_sidebar" size="228dp,-2" colorBkgnd="@color/gallery_sidebar" layout="vbox" padding="12dp,20dp,12dp,18dp" interval="16dp">
@@ -250,9 +250,9 @@
                 <text text="Animated switch" class="section_title" />
                 <text text="SSwitch  /  &lt;switch&gt;  /  gallery_switch_track + thumb" class="meta" />
                 <window size="-2,32dp" layout="hbox" gravity="center" interval="14dp">
-                  <switch name="sample_switch" size="44dp,24dp" checked="1" tip="Enable sync" />
+                  <switch name="sample_switch" size="46dp,21dp" checked="1" tip="Enable sync" />
                   <text name="switch_feedback" text="Sync is on" />
-                  <switch name="sample_switch_off" size="44dp,24dp" tip="Secondary switch" />
+                  <switch name="sample_switch_off" size="46dp,21dp" tip="Secondary switch" />
                 </window>
               </window>
               <window class="gallery_card">
@@ -356,11 +356,11 @@
               <window class="gallery_card">
                 <text text="Choose a font" class="section_title" />
                 <text text="An easy-to-scan list with the same Fluent surface as the input." class="meta" />
-                <combobox name="sample_combo" size="320dp,36dp" dropdown="1" dropHeight="172dp" curSel="0" autoFitDropBtn="0" animateTime="200" dotted="0">
+                <combobox name="sample_combo" size="320dp,32dp" dropdown="1" dropHeight="172dp" curSel="0" autoFitDropBtn="0" animateTime="200" dotted="0">
                   <dropdownStyle translucent="1">
                     <root colorBkgnd="@color/fluent_card_bg" />
                   </dropdownStyle>
-                  <liststyle itemHeight="36dp" text-x="12dp" />
+                  <liststyle itemHeight="32dp" text-x="20dp" itemSkin="gallery_combo_item" />
                   <items>
                     <item text="Segoe UI" />
                     <item text="Noto Sans" />
@@ -372,12 +372,12 @@
               <window class="gallery_card">
                 <text text="Template-backed combo" class="section_title" />
                 <text text="SComboView  /  &lt;comboview&gt;  /  fluent_edit + virtual item template" class="meta" />
-                <comboview name="sample_comboview" size="320dp,36dp" dropDown="1" dropHeight="240dp" id_text="1" autoFitDropBtn="0" animateTime="200" drawFocusRect="1">
+                <comboview name="sample_comboview" size="320dp,32dp" dropDown="1" dropHeight="240dp" id_text="1" autoFitDropBtn="0" animateTime="200" drawFocusRect="0">
                   <dropdownStyle translucent="1">
                     <root colorBkgnd="@color/fluent_card_bg" />
                   </dropdownStyle>
                   <listStyle colorBkgnd="@color/fluent_card_bg" hotTrack="1">
-                    <template itemHeight="48dp" height="48dp" skin="_skin.sys.list.item" colorBkgnd="@color/fluent_card_bg" layout="vbox" padding="12dp,5dp,12dp,5dp" interval="2dp">
+                    <template itemHeight="48dp" height="48dp" skin="gallery_combo_item" colorBkgnd="@color/fluent_card_bg" layout="vbox" padding="20dp,5dp,12dp,5dp" interval="2dp">
                       <text id="1" text="Collection" font="size:14dp,bold:1" />
                       <text id="2" text="Details" colorText="@color/fluent_text_secondary" font="size:12dp" />
                     </template>
@@ -411,18 +411,18 @@
               <window class="gallery_card">
                 <text text="Editable ComboBox" class="section_title" />
                 <text text="Choose from the list or enter your own value." class="meta" />
-                <combobox name="sample_combo_edit" size="320dp,36dp" dropdown="0" dropHeight="172dp" curSel="0" autoFitDropBtn="0" animateTime="0" dotted="0">
+                <combobox name="sample_combo_edit" size="320dp,32dp" dropdown="0" dropHeight="172dp" curSel="0" autoFitDropBtn="0" animateTime="0" dotted="0">
                   <dropdownStyle translucent="1">
                     <root colorBkgnd="@color/fluent_card_bg" />
                   </dropdownStyle>
-                  <liststyle itemHeight="36dp" text-x="12dp" />
+                  <liststyle itemHeight="32dp" text-x="20dp" itemSkin="gallery_combo_item" />
                   <items>
                     <item text="Segoe UI" />
                     <item text="Noto Sans" />
                     <item text="Inter" />
                     <item text="Source Sans 3" />
                   </items>
-                  <editStyle name="sample_comboedit" skin="" ncSkin="" colorText="@color/fluent_text" padding="2dp,0,2dp,0" />
+                  <editStyle name="sample_comboedit" skin="" ncSkin="" colorText="@color/fluent_text" padding="12dp,0,12dp,0" />
                 </combobox>
               </window>
               <window class="gallery_card">
@@ -448,7 +448,7 @@
                 <window size="-2,-1" layout="hbox" gravity="center" interval="12dp">
                   <text text="Standard" font="size:15dp,bold:1" />
                   <window size="0,0" weight="1" />
-                  <text text="25%" name="progress_standard_label" colorText="@color/fluent_accent" font="size:16dp,bold:1" />
+                  <text text="25%" name="progress_standard_label" colorText="@color/fluent_accent" font="size:16dp,bold:1" size="96dp,24dp" textAlign="right" />
                 </window>
                 <text text="A simple, determinate indicator." class="meta" />
                 <progress name="progress_standard" size="-2,16dp" range="0,100" value="25" posSkin="gallery_progress_blue" bkgndSkin="gallery_progress_track" />
@@ -457,7 +457,7 @@
                 <window size="-2,-1" layout="hbox" gravity="center" interval="12dp">
                   <text text="With percentage" font="size:15dp,bold:1" />
                   <window size="0,0" weight="1" />
-                  <text text="60%" name="progress_success_label" colorText="@color/fluent_text" font="size:16dp,bold:1" />
+                  <text text="60%" name="progress_success_label" colorText="@color/fluent_text" font="size:16dp,bold:1" size="96dp,24dp" textAlign="right" />
                 </window>
                 <text text="A meaningful color and a label that updates with the value." class="meta" />
                 <progress name="progress_success" size="-2,22dp" range="0,100" value="60" posSkin="gallery_progress_green" showText="1" colorText="@color/fluent_on_accent" />
@@ -466,7 +466,7 @@
                 <window size="-2,-1" layout="hbox" gravity="center" interval="12dp">
                   <text text="Rounded indicator" font="size:15dp,bold:1" />
                   <window size="0,0" weight="1" />
-                  <text text="90%" name="progress_pill_label" colorText="@color/fluent_text" font="size:16dp,bold:1" />
+                  <text text="90%" name="progress_pill_label" colorText="@color/fluent_text" font="size:16dp,bold:1" size="96dp,24dp" textAlign="right" />
                 </window>
                 <text text="Soft ends with the same compact visual rhythm." class="meta" />
                 <progress name="progress_pill" size="-2,16dp" range="0,100" value="90" bkgndSkin="gallery_progress_track_pill" posSkin="gallery_progress_amber" />
@@ -475,7 +475,7 @@
                 <window size="-2,-1" layout="hbox" gravity="center" interval="12dp">
                   <text text="Custom range" font="size:15dp,bold:1" />
                   <window size="0,0" weight="1" />
-                  <text text="35 / 80" name="progress_custom_label" colorText="@color/fluent_text" font="size:16dp,bold:1" />
+                  <text text="35 / 80" name="progress_custom_label" colorText="@color/fluent_text" font="size:16dp,bold:1" size="96dp,24dp" textAlign="right" />
                 </window>
                 <text text="Range 20–80. Value 35 fills one quarter of the track." class="meta" />
                 <progress name="progress_custom" size="-2,16dp" range="20,80" value="35" posSkin="gallery_progress_purple" />
@@ -769,11 +769,11 @@
                 <text text="All gallery illustration and UI icons are vector resources; no generated bitmap artwork was needed." class="meta" size="0,-1" weight="1" />
               </window>
               <window class="gallery_card">
-                <text text="Animated image strip" class="section_title" />
-                <text text="SAnimateImgWnd  /  &lt;animateimg&gt;  /  gallery_spinner (12 SVG frames)" class="meta" />
+                <text text="Code-drawn spinner" class="section_title" />
+                <text text="GallerySpinner  /  &lt;animateimg&gt;  /  direct arc drawing  /  no SVG or bitmap frames" class="meta" />
                 <window size="-2,40dp" layout="hbox" gravity="center" interval="14dp">
-                  <animateimg name="sample_animateimg" skin="gallery_spinner" size="24dp,24dp" speed="90" autoStart="1" repeat="-1" />
-                  <text text="A deterministic vector animation, not a bitmap GIF." class="meta" />
+                  <animateimg name="sample_animateimg" size="24dp,24dp" colorTrack="@color/gallery_stroke" colorAccent="@color/fluent_accent" period="1000" />
+                  <text text="A track ring and rotating arc painted directly with theme color tokens." class="meta" />
                 </window>
               </window>
               <window class="gallery_card">
@@ -1072,19 +1072,23 @@
               </window>
               <window class="gallery_card">
                 <text text="Rebar bands" class="section_title" />
-                <text text="SRebar  /  &lt;rebar&gt;  /  themed grippers and hosted controls" class="meta" />
-                <galleryrebar name="sample_rebar" colorBkgnd="@color/fluent_card_bg" colorBorder="@color/gallery_stroke" size="-2,100dp" colorGripper="@color/gallery_stroke" colorGripperDot="@color/fluent_text_secondary">
+                <text text="SRebar  /  &lt;rebar&gt;  /  drag grips, resize dividers and hosted controls" class="meta" />
+                <galleryrebar name="sample_rebar" colorBkgnd="@color/fluent_card_bg" colorBorder="@color/gallery_stroke" size="-2,44dp" colorGripper="@color/fluent_fill_hover" colorGripperDot="@color/fluent_text_secondary">
                   <band title="Search" height="44" collapsible="1">
-                    <edit name="sample_rebar_edit" text="A resizable rebar band" size="260dp,36dp" />
+                    <window size="-1,36dp" layout="hbox" gravity="center" padding="12dp,0,12dp,0" interval="10dp">
+                      <text text="Search" />
+                      <edit name="sample_rebar_edit" text="A resizable rebar band" size="220dp,32dp" />
+                    </window>
                   </band>
                   <band title="Tools" height="44" collapsible="1">
-                    <window size="-2,36dp" layout="hbox" gravity="center" padding="12dp,0,12dp,0" interval="14dp">
+                    <window size="-1,36dp" layout="hbox" gravity="center" padding="12dp,0,12dp,0" interval="10dp">
                       <img skin="gallery_icon_layout" size="20dp,20dp" />
-                      <text text="A second hosted band" />
+                      <text text="Tools" />
+                      <text text="A second hosted band" class="meta" />
                     </window>
                   </band>
                 </galleryrebar>
-                <text text="Double-click the gripper to collapse a band." class="meta" size="-2,36dp" multiLines="1" wordBreak="1" />
+                <text text="Dotted left grips reorder or collapse a band; the right divider resizes it." class="meta" size="-2,36dp" multiLines="1" wordBreak="1" />
               </window>
               <text name="commands_feedback" text="Ready for a command." class="meta" size="-2,36dp" />
             </scrollview>

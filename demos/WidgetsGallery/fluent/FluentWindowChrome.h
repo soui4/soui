@@ -1,4 +1,5 @@
 #pragma once
+#include <SApp.h>
 #include <core/SHostWnd.h>
 #include <core/SWndStyle.h>
 #include <res.mgr/SUiDef.h>
@@ -22,6 +23,186 @@ inline CRect ExpandForWindowShadow(CRect content, const CRect &gutter)
     content.bottom += gutter.bottom;
     return content;
 }
+
+// A non-layered host cannot carry per-pixel alpha through BitBlt. Clip its
+// client surface to the same rounded card geometry the SVG skin draws so the
+// GDI window corners really show the content behind it instead of black.
+inline void ApplyRoundedWindowRegion(SHostWnd &host)
+{
+#ifdef _WIN32
+    if (!host.IsWindow() || !host.GetRoot())
+        return;
+    const int scale = host.GetRoot()->GetScale() > 0 ? host.GetRoot()->GetScale() : 100;
+    // gallery_card draws a 1px stroke just inside a rect with rx=8, so the
+    // visible outer diameter is 17 source pixels; the 9-patch corner cell is
+    // scaled as a whole.
+    int diameter = MulDiv(17, scale, 100);
+    if (diameter < 2)
+        diameter = 5;
+    const CRect client = host.GetClientRect();
+    const CRect window = host.GetWindowRect();
+    if (client.Width() <= 0 || client.Height() <= 0)
+    {
+        host.SetWindowRgn(NULL, FALSE);
+        return;
+    }
+    POINT clientOrigin = { 0, 0 };
+    host.ClientToScreen(&clientOrigin);
+    const int left = clientOrigin.x - window.left;
+    const int top = clientOrigin.y - window.top;
+    // CreateRoundRectRgn takes exclusive right/bottom edges; match the client
+    // extent so the clip does not shift inward and cut the SVG border arc.
+    HRGN region = ::CreateRoundRectRgn(left, top, left + client.Width(), top + client.Height(), diameter, diameter);
+    if (region && !::SetWindowRgn(host.m_hWnd, region, TRUE))
+        ::DeleteObject(region); // The system owns the region after success.
+#endif
+}
+
+// Non-layered hosts cannot carry a per-pixel-alpha shadow in the same HWND.
+// Present the Fluent shadow skin in a click-through layered companion window
+// kept directly behind the opaque dialog. The center fill matches gallery_card.
+class NonLayeredShadow
+{
+  public:
+    NonLayeredShadow()
+        : m_width(0)
+        , m_height(0)
+        , m_scale(0)
+    {
+#ifdef _WIN32
+        m_hwnd = NULL;
+#endif
+    }
+    ~NonLayeredShadow()
+    {
+        Destroy();
+    }
+
+    bool Initialize()
+    {
+#ifdef _WIN32
+        if (m_hwnd)
+            return true;
+        WNDCLASSEXW wc = { sizeof(WNDCLASSEXW) };
+        wc.lpfnWndProc = ShadowProc;
+        wc.hInstance = ::GetModuleHandleW(NULL);
+        wc.lpszClassName = ClassName();
+        ::RegisterClassExW(&wc); // A repeated registration returns zero; the class is still usable.
+        m_hwnd = ::CreateWindowExW(
+            WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE,
+            ClassName(), L"", WS_POPUP, 0, 0, 1, 1, NULL, NULL, wc.hInstance, NULL);
+        return m_hwnd != NULL;
+#else
+        return false;
+#endif
+    }
+
+    bool Valid() const
+    {
+#ifdef _WIN32
+        return m_hwnd != NULL && ::IsWindow(m_hwnd);
+#else
+        return false;
+#endif
+    }
+
+    void Hide()
+    {
+#ifdef _WIN32
+        if (m_hwnd)
+            ::ShowWindow(m_hwnd, SW_HIDE);
+#endif
+    }
+
+    void Destroy()
+    {
+#ifdef _WIN32
+        if (m_hwnd)
+        {
+            ::DestroyWindow(m_hwnd);
+            m_hwnd = NULL;
+        }
+#endif
+        m_target = NULL;
+        m_skin = NULL;
+        m_width = m_height = m_scale = 0;
+    }
+
+    bool Sync(SHostWnd &host, bool show)
+    {
+#ifdef _WIN32
+        if (!m_hwnd || !host.IsWindow() || !host.GetRoot())
+            return false;
+        const int scale = host.GetRoot()->GetScale() > 0 ? host.GetRoot()->GetScale() : 100;
+        const CRect outer = ExpandForWindowShadow(host.GetWindowRect(), WindowShadowGutter(scale));
+        if (outer.Width() <= 0 || outer.Height() <= 0)
+            return false;
+        SAutoRefPtr<ISkinObj> skin = GETSKIN(L"fluent_popup_shadow", scale);
+        if (!skin)
+            return false;
+        const bool rerender = !m_target || m_width != outer.Width() || m_height != outer.Height() || m_scale != scale || m_skin != skin;
+        if (rerender)
+        {
+            SAutoRefPtr<IRenderTarget> target;
+            if (!GETRENDERFACTORY || !GETRENDERFACTORY->CreateRenderTarget(&target, outer.Width(), outer.Height()))
+                return false;
+            CRect rc(0, 0, outer.Width(), outer.Height());
+            target->BeginDraw();
+            target->ClearRect(&rc, 0);
+            skin->DrawByIndex(target, &rc, 0);
+            target->EndDraw();
+            HDC hdc = target->GetDC(1);
+            if (!hdc)
+                return false;
+            POINT dst = { outer.left, outer.top };
+            SIZE size = { outer.Width(), outer.Height() };
+            POINT src = { 0, 0 };
+            BLENDFUNCTION blend = { AC_SRC_OVER, 0, 255, AC_SRC_ALPHA };
+            const BOOL updated = ::UpdateLayeredWindow(m_hwnd, NULL, &dst, &size, hdc, &src, 0, &blend, ULW_ALPHA);
+            target->ReleaseDC(hdc, NULL);
+            if (!updated)
+                return false;
+            m_target = target;
+            m_skin = skin;
+            m_width = outer.Width();
+            m_height = outer.Height();
+            m_scale = scale;
+        }
+        UINT flags = SWP_NOACTIVATE;
+        if (show)
+            flags |= SWP_SHOWWINDOW;
+        ::SetWindowPos(m_hwnd, host.m_hWnd, outer.left, outer.top, outer.Width(), outer.Height(), flags);
+        return true;
+#else
+        return false;
+#endif
+    }
+
+  private:
+    NonLayeredShadow(const NonLayeredShadow &);
+    NonLayeredShadow &operator=(const NonLayeredShadow &);
+
+#ifdef _WIN32
+    static LPCWSTR ClassName()
+    {
+        return L"SOUIWidgetsGalleryDialogShadow";
+    }
+    static LRESULT CALLBACK ShadowProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
+    {
+        if (uMsg == WM_NCHITTEST)
+            return HTTRANSPARENT;
+        if (uMsg == WM_MOUSEACTIVATE)
+            return MA_NOACTIVATE;
+        if (uMsg == WM_ERASEBKGND)
+            return 1;
+        return ::DefWindowProcW(hWnd, uMsg, wParam, lParam);
+    }
+    HWND m_hwnd;
+#endif
+    SAutoRefPtr<IRenderTarget> m_target;
+    SAutoRefPtr<ISkinObj> m_skin;
+    int m_width, m_height, m_scale;
+};
 
 // Pointer-to-member access preserves the actual layout units, including mixed
 // px/dp padding. There is no downcast of a base object to a fictitious subclass.
@@ -65,6 +246,7 @@ class WindowChrome {
     WindowChrome()
         : m_host(NULL)
         , m_root(NULL)
+        , m_content(NULL)
         , m_maximized(false)
         , m_busy(false)
         , m_bg(CR_INVALID)
@@ -93,6 +275,12 @@ class WindowChrome {
             return FALSE;
         m_host = &host;
         m_root = host.GetRoot();
+        // The layout's first child is the caption, and the last child owns the
+        // full-bleed body. Clip that body so its opaque backgrounds cannot
+        // paint square pixels over the skin's rounded bottom corners.
+        m_content = m_root->GetWindow(GSW_LASTCHILD);
+        if (m_content)
+            m_content->GetEventSet()->subscribeEvent(EventSwndSize::EventID, Subscriber(&WindowChrome::OnContentSize, this));
         m_previous = *host.GetMsgHandler();
         m_skinName.Empty();
         m_bgReference.Empty();
@@ -156,8 +344,61 @@ class WindowChrome {
         SStringW minimum;
         minimum.Format(L"%dpx,%dpx", m_minimum[0].toPixelSize(scale) + normalGutter.left + normalGutter.right, m_minimum[1].toPixelSize(scale) + normalGutter.top + normalGutter.bottom);
         m_host->GetHostAttr().SetAttribute(L"minsize", minimum, FALSE);
+        UpdateContentClip();
         m_root->Invalidate();
         m_busy = false;
+    }
+
+    // Clip the body's opaque backgrounds to the skin's bottom corner radius.
+    // Without this, the sidebar/canvas overwrite the rounded bottom pixels
+    // supplied by fluent_window_shadow (the caption already leaves them bare).
+    void UpdateContentClip()
+    {
+        if (!m_content)
+            return;
+        CRect rc = m_content->GetWindowRect();
+        if (rc.Width() <= 0 || rc.Height() <= 0)
+        {
+            m_content->SetWindowPath(NULL, FALSE);
+            return;
+        }
+        IRenderFactory *factory = GETRENDERFACTORY;
+        SAutoRefPtr<IPathS> path;
+        if (!factory || !factory->CreatePath(&path) || !path)
+            return;
+        int scale = m_content->GetScale();
+        if (scale <= 0)
+            scale = 100;
+        int radius = MulDiv(8, scale, 100);
+        int maxRadius = (rc.Width() < rc.Height() ? rc.Width() : rc.Height()) / 2;
+        if (radius > maxRadius)
+            radius = maxRadius;
+        const float w = (float)rc.Width();
+        const float h = (float)rc.Height();
+        if (radius <= 0)
+        {
+            path->addRect2(0.0f, 0.0f, w, h);
+        }
+        else
+        {
+            const float r = (float)radius;
+            const float k = 0.5522847498f * r;
+            path->moveTo(0.0f, 0.0f);
+            path->lineTo(w, 0.0f);
+            path->lineTo(w, h - r);
+            path->cubicTo(w, h - r + k, w - r + k, h, w - r, h);
+            path->lineTo(r, h);
+            path->cubicTo(r - k, h, 0.0f, h - r + k, 0.0f, h - r);
+            path->lineTo(0.0f, 0.0f);
+            path->close();
+        }
+        m_content->SetWindowPath(path, TRUE);
+    }
+
+    BOOL OnContentSize(IEvtArgs *)
+    {
+        UpdateContentClip();
+        return FALSE;
     }
 
     // A root destruction notification calls this with restoreAppearance=false:
@@ -172,6 +413,8 @@ class WindowChrome {
             host->SetMsgHandler(m_previous.fun, m_previous.ctx);
         if (restoreAppearance && m_root && ::IsWindow(host->m_hWnd))
         {
+            if (m_content)
+                m_content->SetWindowPath(NULL, FALSE);
             RestoreColors();
             m_root->SetAttribute(L"skin", m_skinName, FALSE);
             SStringW padding;
@@ -185,6 +428,11 @@ class WindowChrome {
             minimum.Format(L"%s,%s", m_minimum[0].toString().c_str(), m_minimum[1].toString().c_str());
             host->GetHostAttr().SetAttribute(L"minsize", minimum, FALSE);
             ResizeDecoration(false);
+        }
+        if (m_content)
+        {
+            m_content->GetEventSet()->unsubscribeEvent(EventSwndSize::EventID, Subscriber(&WindowChrome::OnContentSize, this));
+            m_content = NULL;
         }
         m_host = NULL;
         m_root = NULL;
@@ -250,6 +498,7 @@ class WindowChrome {
 
     SHostWnd *m_host;
     SWindow *m_root;
+    SWindow *m_content;
     MsgHandlerInfo m_previous;
     SLayoutSize m_padding[4], m_margin[4], m_minimum[2];
     SStringW m_skinName, m_bgReference, m_borderReference;

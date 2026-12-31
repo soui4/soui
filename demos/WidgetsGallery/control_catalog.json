@@ -263,7 +263,7 @@
       "category": "icons",
       "sample": "sample_animateimg",
       "scope": "live",
-      "style": "gallery_spinner",
+      "style": "programmatic arc / theme color tokens",
       "definition": "SOUI/include/control/SCmnCtrl.h"
     },
     {

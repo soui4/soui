@@ -102,6 +102,20 @@ namespace
         ISwndContainer *m_pContainer;
         int m_nArrowSize;
     };
+
+    class InspectableScrollBarHandler : public SScrollBarHandler
+    {
+      public:
+        InspectableScrollBarHandler(IScrollBarHost *pH, bool bVert)
+            : SScrollBarHandler(pH, bVert)
+        {
+        }
+
+        DWORD PartState(int iPart) const
+        {
+            return GetPartState(iPart);
+        }
+    };
 } // namespace
 
 TEST(soui_scrollbar_handler, thumb_min_size_uses_default_layout_unit)
@@ -141,4 +155,30 @@ TEST(soui_scrollbar_handler, drag_mapping_uses_min_size)
     ASSERT_TRUE(handler.OnMouseDown(CPoint(12, 20)));
     handler.OnMouseMove(CPoint(12, 30));
     EXPECT_EQ(27, host.m_nLastTrackPos); // 10 * 999 / 358
+}
+
+TEST(soui_scrollbar_handler, arrow_buttons_follow_scrollbar_hover_state)
+{
+    ScaledContainer container(100);
+    MockScrollBarHost host(&container, 12);
+    InspectableScrollBarHandler handler(&host, true);
+
+    EXPECT_EQ(SBST_NORMAL, handler.PartState(SB_LINEUP));
+    EXPECT_EQ(SBST_NORMAL, handler.PartState(SB_LINEDOWN));
+
+    // Hovering the thumb exposes both arrow buttons as part of the hovered scrollbar.
+    handler.OnMouseHover(CPoint(12, 20));
+    EXPECT_EQ(SBST_HOVER, handler.PartState(SB_LINEUP));
+    EXPECT_EQ(SBST_HOVER, handler.PartState(SB_LINEDOWN));
+    EXPECT_EQ(SBST_HOVER, handler.PartState(SB_THUMBTRACK));
+
+    handler.OnMouseLeave();
+    EXPECT_EQ(SBST_NORMAL, handler.PartState(SB_LINEUP));
+    EXPECT_EQ(SBST_NORMAL, handler.PartState(SB_LINEDOWN));
+
+    handler.OnMouseHover(CPoint(12, 4));
+    ASSERT_TRUE(handler.OnMouseDown(CPoint(12, 4)));
+    EXPECT_EQ(SBST_PUSHDOWN, handler.PartState(SB_LINEUP));
+    EXPECT_EQ(SBST_HOVER, handler.PartState(SB_LINEDOWN));
+    handler.OnMouseUp(CPoint(12, 4));
 }

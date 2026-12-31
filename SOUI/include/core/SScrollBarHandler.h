@@ -16,9 +16,13 @@ struct IScrollBarHost
         Timer_Wait = 100,
         Timer_Go = 101,
         Timer_WheelHide = 102,
+        Timer_HoverDelay = 104,
+        Timer_HoverDelayHorz = 105,
         kTime_Wait = 200,
         kTime_Go = 100,
         kTime_WheelHide = 2000,
+        kTime_HoverEnter = 50,
+        kTime_HoverLeave = 120,
     };
 
     /**
@@ -282,6 +286,26 @@ class SOUI_EXP SScrollBarHandler : public ITimelineHandler {
     DWORD GetPartState(int iPart) const;
 
     /**
+     * @brief Starts or reverses the hover expansion animation to match hit/click state.
+     */
+    void UpdateHoverAnimation();
+
+    /**
+     * @brief Runs the hover animation toward a target progress from the current value.
+     */
+    void StartHoverAnimation(float fTarget);
+
+    /**
+     * @brief Schedules a debounced hover animation target.
+     */
+    void ScheduleHoverAnimation(float fTarget, UINT uDelay);
+
+    /**
+     * @brief Cancels a pending debounced hover animation.
+     */
+    void CancelHoverPendingAnimation();
+
+    /**
      * @brief Gets the minimum thumb length in device pixels.
      * @return THUMB_MINSIZE scaled by the current UI scale.
      */
@@ -310,6 +334,13 @@ class SOUI_EXP SScrollBarHandler : public ITimelineHandler {
     CPoint m_ptClick;          /**< Click point */
     CPoint m_ptCursor;         /**< Cursor point */
     int m_nClickPos;           /**< Click position */
+    float m_fHoverProgress;    /**< Hover expansion progress */
+    float m_fHoverFrom;        /**< Hover expansion start progress */
+    float m_fHoverTarget;      /**< Hover expansion target progress */
+    DWORD m_dwHoverStart;      /**< Hover animation start tick */
+    BOOL m_bHoverAnimating;    /**< Whether the hover animation is running */
+    float m_fHoverPendingTarget; /**< Debounced hover animation target */
+    BOOL m_bHoverPending;      /**< Whether a debounced hover target is pending */
 };
 
 SNSEND

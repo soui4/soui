@@ -17,6 +17,52 @@
 
 SNSBEGIN
 
+namespace
+{
+/**
+ * @brief Cubic Bezier timing curve with implicit endpoints (0,0) and (1,1).
+ */
+class SCubicBezierInterpolator : public SInterpolatorBase {
+  public:
+    SCubicBezierInterpolator(float x1, float y1, float x2, float y2)
+        : m_fX1(x1)
+        , m_fY1(y1)
+        , m_fX2(x2)
+        , m_fY2(y2)
+    {
+    }
+
+    STDMETHOD_(float, getInterpolation)(THIS_ float input) SCONST OVERRIDE
+    {
+        if (input <= 0.0f)
+            return 0.0f;
+        if (input >= 1.0f)
+            return 1.0f;
+        float fLower = 0.0f;
+        float fUpper = 1.0f;
+        for (int i = 0; i < 24; ++i)
+        {
+            float fT = (fLower + fUpper) * 0.5f;
+            float fU = 1.0f - fT;
+            float fX = 3.0f * fU * fU * fT * m_fX1 + 3.0f * fU * fT * fT * m_fX2 + fT * fT * fT;
+            if (fX < input)
+                fLower = fT;
+            else
+                fUpper = fT;
+        }
+        float fT = (fLower + fUpper) * 0.5f;
+        float fU = 1.0f - fT;
+        return 3.0f * fU * fU * fT * m_fY1 + 3.0f * fU * fT * fT * m_fY2 + fT * fT * fT;
+    }
+
+  private:
+    float m_fX1;
+    float m_fY1;
+    float m_fX2;
+    float m_fY2;
+};
+} // namespace
+
 CRect SPanel::GetScrollBarRect(BOOL bVert) const
 {
     CRect rcSb;
@@ -109,6 +155,7 @@ ISwndContainer *SPanel::GetScrollBarContainer()
 
 void SPanel::OnScrollUpdateThumbTrack(BOOL bVert, int nPos)
 {
+    StopWheelAnimation();
     SScrollBarHandler &sbHandler = bVert ? m_sbVert : m_sbHorz;
     SCROLLINFO &si = bVert ? m_siVer : m_siHoz;
     CRect rcOldThumb = sbHandler.GetPartRect(SB_THUMBTRACK);
@@ -162,7 +209,11 @@ SPanel::SPanel()
     , m_wBarEnable(SSB_BOTH)
     , m_dwUpdateTime(0)
     , m_dwUpdateInterval(DEF_UPDATEINTERVAL)
-    , m_nScrollSpeed(10)
+    , m_nScrollSpeed(40)
+    , m_bSmoothScroll(FALSE)
+    , m_nWheelLines(5)
+    , m_fWheelTargetV(0.0f)
+    , m_fWheelTargetH(0.0f)
     , m_zDelta(0)
     , m_sbVert(this, true)
     , m_sbHorz(this, false)
@@ -261,6 +312,7 @@ void SPanel::SetScrollInfo(SCROLLINFO si, BOOL bVertical)
 
 BOOL SPanel::SetScrollPos(BOOL bVertical, int nNewPos, BOOL bRedraw)
 {
+    StopWheelAnimation();
     SCROLLINFO *psi = bVertical ? (&m_siVer) : (&m_siHoz);
 
     // make sure nNewPos is valid.
@@ -421,7 +473,15 @@ void SPanel::OnNcLButtonDown(UINT nFlags, CPoint point)
     // released. HandleMouseDrag() already cancels fling on client presses, so
     // the NC (scrollbar) path needs the same treatment.
     StopFlingAnimation();
+    StopWheelAnimation();
     CancelDragGesture();
+
+    if (GetContainer())
+    {
+        SWND hFocus = GetContainer()->GetFocus();
+        if (hFocus && hFocus != GetSwnd())
+            GetContainer()->OnSetSwndFocus(0);
+    }
 
     SetCapture();
     if (m_sbVert.OnMouseDown(point))
@@ -552,7 +612,7 @@ BOOL SPanel::OnMouseWheel(UINT nFlags, short zDelta, CPoint pt)
         nPixels = -zDelta;
     }
     else
-    { // 传统滚轮：delta 是 WHEEL_DELTA(120) 的倍数，一行 = scrollSpeed 像素
+    { // 传统滚轮：delta 是 WHEEL_DELTA(120) 的倍数，一行 = GetScrollLineSize() 像素
         m_zDelta += zDelta;
         int nLines = m_zDelta / WHEEL_DELTA;
         m_zDelta %= WHEEL_DELTA;
@@ -561,7 +621,10 @@ BOOL SPanel::OnMouseWheel(UINT nFlags, short zDelta, CPoint pt)
             int nLineSize = GetScrollLineSize(bVertScroll);
             if (nLineSize <= 0)
                 nLineSize = 1;
-            nPixels = -nLines * nLineSize;
+            int nLinesPerNotch = 1;
+            if (m_bSmoothScroll && m_nWheelLines > 0)
+                nLinesPerNotch = m_nWheelLines;
+            nPixels = -nLines * nLineSize * nLinesPerNotch;
         }
     }
 
@@ -570,18 +633,45 @@ BOOL SPanel::OnMouseWheel(UINT nFlags, short zDelta, CPoint pt)
     {
         SCROLLINFO *psi = bVertScroll ? (&m_siVer) : (&m_siHoz);
         int nOldPos = psi->nPos;
-        // SB_THUMBTRACK 表示"直接给目标位置"：一次位置变更、一次重排。
-        // 滚不动时 OnScroll 返回 FALSE（nPage 为 0 的情况也一样），余量继续往上传。
-        if (OnScroll(bVertScroll, SB_THUMBTRACK, nOldPos + nPixels))
+        int nLeft = 0;
+        if (m_bSmoothScroll && !bPrecise)
         {
-            // SB_THUMBTRACK 本身不刷新滑块，滚轮滚动时滑块也要跟着走。
-            OnScrollUpdatePart(bVertScroll, SB_THUMBTRACK);
-            bConsumed = TRUE;
+            StopFlingAnimation();
+            nOldPos = psi->nPos;
+            SFloatAnimator *pWheelAnimator = bVertScroll ? m_pWheelAnimatorV : m_pWheelAnimatorH;
+            float fOldTarget = bVertScroll ? m_fWheelTargetV : m_fWheelTargetH;
+            int nTargetBase = pWheelAnimator ? (int)floorf(fOldTarget + 0.5f) : nOldPos;
+            int nMaxPos = psi->nMax - (int)psi->nPage + 1;
+            if (nMaxPos < psi->nMin)
+                nMaxPos = psi->nMin;
+            int nNewTarget = nTargetBase + nPixels;
+            if (nNewTarget < psi->nMin)
+                nNewTarget = psi->nMin;
+            else if (nNewTarget > nMaxPos)
+                nNewTarget = nMaxPos;
+            int nApplied = nNewTarget - nTargetBase;
+            nLeft = nPixels - nApplied;
+            if (nApplied != 0)
+            {
+                StartWheelAnimation(bVertScroll, (float)nOldPos, (float)nNewTarget);
+                bConsumed = TRUE;
+            }
         }
-        // 到头了没滚完的余量继续传给父窗口：整条链都没人消费时宿主据此把滚轮
-        // 放行给外部环境（与逐行滚动时代的语义一致）。nLeft 是滚动位置单位，
-        // 转回 WM_MOUSEWHEEL 的 delta 同样要取反。
-        int nLeft = nOldPos + nPixels - psi->nPos;
+        else
+        {
+            if (m_bSmoothScroll)
+            {
+                StopWheelAnimation();
+                nOldPos = psi->nPos;
+            }
+            if (OnScroll(bVertScroll, SB_THUMBTRACK, nOldPos + nPixels))
+            {
+                OnScrollUpdatePart(bVertScroll, SB_THUMBTRACK);
+                bConsumed = TRUE;
+            }
+            nLeft = nOldPos + nPixels - psi->nPos;
+        }
+        // Forward the amount that this panel could not consume to an outer scroller.
         if (nLeft != 0)
         {
             if (bPrecise)
@@ -680,6 +770,14 @@ void SPanel::OnTimer(char cTimerID)
         m_sbVert.OnTimer(cTimerID);
         m_sbHorz.OnTimer(cTimerID);
     }
+    else if (cTimerID == IScrollBarHost::Timer_HoverDelay)
+    {
+        m_sbVert.OnTimer(cTimerID);
+    }
+    else if (cTimerID == IScrollBarHost::Timer_HoverDelayHorz)
+    {
+        m_sbHorz.OnTimer(cTimerID);
+    }
     else if (cTimerID == Timer_BandAutoScroll)
     {
         OnBandAutoScroll();
@@ -703,6 +801,7 @@ void SPanel::ClearDragState()
         OnNcLButtonUp(0, CPoint(-1, -1));
     }
     StopFlingAnimation();
+    StopWheelAnimation();
     EndRubberBandSel(TRUE);
     if (m_bDragPending || m_bDragScrolling)
         ReleaseCapture();
@@ -738,7 +837,12 @@ HRESULT SPanel::OnAttrScrollbarSkin(SStringW strValue, BOOL bLoading)
 
 int SPanel::GetScrollLineSize(BOOL bVertical)
 {
-    return m_nScrollSpeed;
+    // scrollSpeed 以 100% DPI 下的像素计，随窗口 DPI 缩放，
+    // 否则高 DPI 屏上滚轮和滚动条箭头的一行位移会相对内容越来越小。
+    int nScale = GetScale();
+    if (nScale <= 0)
+        nScale = 100;
+    return (m_nScrollSpeed * nScale + 50) / 100;
 }
 
 void SPanel::OnVScroll(UINT nSBCode, UINT nPos, HWND)
@@ -1027,7 +1131,10 @@ BOOL SScrollView::OnScroll(BOOL bVertical, UINT uCode, int nPos)
         if (ptOrigin != m_ptOrigin)
             SetViewOrigin(ptOrigin);
 
-        if (uCode == SB_THUMBTRACK)
+        // 只有用户实际拖动滚动条滑块时才同步强制刷新；滚轮复用
+        // SB_THUMBTRACK 定位，但每格都强制 Update() 会与 Invalidate 的
+        // 异步重绘叠加成两次绘制，造成滚轮滚动迟滞/卡顿。
+        if (uCode == SB_THUMBTRACK && m_dragSb != SSB_NULL)
             ScrollUpdate();
 
         EventScroll evt(this);
@@ -1286,9 +1393,11 @@ BOOL SPanel::HandleMouseDrag(UINT uMsg, WPARAM wParam, LPARAM lParam, LRESULT &l
     // is still consumed (no item click), but it feeds the detector so a
     // following drag goes through the very same touch slop / velocity path.
     BOOL bFlingRunning = (m_pFlingAnimatorV && m_pFlingAnimatorV->isRunning()) || (m_pFlingAnimatorH && m_pFlingAnimatorH->isRunning());
-    if (bFlingRunning && uMsg == WM_LBUTTONDOWN)
+    BOOL bWheelRunning = (m_pWheelAnimatorV != NULL) || (m_pWheelAnimatorH != NULL);
+    if ((bFlingRunning || bWheelRunning) && uMsg == WM_LBUTTONDOWN)
     {
         StopFlingAnimation();
+        StopWheelAnimation();
         m_bDragPending = FALSE;
         m_bDragScrolling = FALSE;
         m_bGestureFling = FALSE;
@@ -1302,13 +1411,13 @@ BOOL SPanel::HandleMouseDrag(UINT uMsg, WPARAM wParam, LPARAM lParam, LRESULT &l
     // can disappear while dragging, and the matching UP still has to be
     // consumed instead of turning into a click.
     if (!m_gesture.IsDown() && !m_bDragScrolling && !IsRubberBandSelEnabled() && !IsEnableDragMode())
-        return (uMsg == WM_LBUTTONDOWN && bFlingRunning) ? TRUE : FALSE;
+        return (uMsg == WM_LBUTTONDOWN && (bFlingRunning || bWheelRunning)) ? TRUE : FALSE;
 
     if (uMsg == WM_LBUTTONDOWN)
         PrepareGesture();
 
     BOOL bRet = m_gesture.OnTouchEvent(uMsg, wParam, lParam);
-    if (uMsg == WM_LBUTTONDOWN && bFlingRunning)
+    if (uMsg == WM_LBUTTONDOWN && (bFlingRunning || bWheelRunning))
         return TRUE;
     return bRet;
 }
@@ -1684,6 +1793,7 @@ void SPanel::OnDragClearItemCapture()
 void SPanel::StartFlingAnimation(float fVelocityX, float fVelocityY)
 {
     StopFlingAnimation();
+    StopWheelAnimation();
 
     int nVMin = 0, nVMax = 0, nHMin = 0, nHMax = 0;
     int nCurV = GetScrollPos(TRUE);
@@ -1771,6 +1881,68 @@ void SPanel::StopFlingAnimation()
     m_pFlingAnimatorH = NULL;
 }
 
+void SPanel::StartWheelAnimation(BOOL bVert, float fFrom, float fTo)
+{
+    SAutoRefPtr<SFloatAnimator> &pAnimator = bVert ? m_pWheelAnimatorV : m_pWheelAnimatorH;
+    float &fTarget = bVert ? m_fWheelTargetV : m_fWheelTargetH;
+    if (pAnimator)
+    {
+        SAutoRefPtr<SFloatAnimator> pOld = pAnimator;
+        float fCurrent = pOld->isRunning() ? pOld->getValue() : fFrom;
+        pOld->setRange(fCurrent, fCurrent);
+        pOld->end();
+        pAnimator = NULL;
+    }
+    fTarget = fTo;
+    if (fabs(fTo - fFrom) < 0.01f)
+    {
+        ScrollToPos(bVert, (int)floorf(fTo + 0.5f));
+        if (HasScrollBar(bVert))
+            OnScrollUpdatePart(bVert, SB_THUMBTRACK);
+        return;
+    }
+    const long kSmoothScrollDuration = 220;
+    SFloatAnimator *pNew = new SFloatAnimator();
+    pNew->setRange(fFrom, fTo);
+    pNew->setDuration(kSmoothScrollDuration);
+    // Fluent decelerate curve: quick initial response with a soft landing.
+    SAutoRefPtr<IInterpolator> pCurve(new SCubicBezierInterpolator(0.1f, 0.9f, 0.2f, 1.0f), FALSE);
+    pNew->setInterpolator(pCurve);
+    pNew->addUpdateListener(this);
+    pNew->addListener(this);
+    pAnimator.Attach(pNew);
+    ITimelineHandlersMgr *pTimeline = GetTimelineHandlersMgr();
+    if (!pTimeline)
+    {
+        ScrollToPos(bVert, (int)floorf(fTo + 0.5f));
+        if (HasScrollBar(bVert))
+            OnScrollUpdatePart(bVert, SB_THUMBTRACK);
+        pAnimator = NULL;
+        return;
+    }
+    pAnimator->start(pTimeline);
+}
+
+void SPanel::StopWheelAnimation()
+{
+    if (m_pWheelAnimatorV)
+    {
+        SAutoRefPtr<SFloatAnimator> pOld = m_pWheelAnimatorV;
+        float fCurrent = pOld->isRunning() ? pOld->getValue() : (float)m_siVer.nPos;
+        pOld->setRange(fCurrent, fCurrent);
+        pOld->end();
+        m_pWheelAnimatorV = NULL;
+    }
+    if (m_pWheelAnimatorH)
+    {
+        SAutoRefPtr<SFloatAnimator> pOld = m_pWheelAnimatorH;
+        float fCurrent = pOld->isRunning() ? pOld->getValue() : (float)m_siHoz.nPos;
+        pOld->setRange(fCurrent, fCurrent);
+        pOld->end();
+        m_pWheelAnimatorH = NULL;
+    }
+}
+
 void SPanel::onAnimationUpdate(IValueAnimator *pAnimator)
 {
     if (!IsVisible(TRUE))
@@ -1795,6 +1967,18 @@ void SPanel::onAnimationUpdate(IValueAnimator *pAnimator)
             OnScrollUpdatePart(FALSE, -1);
         OnFlingScroll();
     }
+    else if (pAnimator == m_pWheelAnimatorV)
+    {
+        ScrollToPos(TRUE, (int)floorf(m_pWheelAnimatorV->getValue() + 0.5f));
+        if (HasScrollBar(TRUE))
+            OnScrollUpdatePart(TRUE, SB_THUMBTRACK);
+    }
+    else if (pAnimator == m_pWheelAnimatorH)
+    {
+        ScrollToPos(FALSE, (int)floorf(m_pWheelAnimatorH->getValue() + 0.5f));
+        if (HasScrollBar(FALSE))
+            OnScrollUpdatePart(FALSE, SB_THUMBTRACK);
+    }
 }
 
 void SPanel::onAnimationEnd(IValueAnimator *pAnimator)
@@ -1803,6 +1987,10 @@ void SPanel::onAnimationEnd(IValueAnimator *pAnimator)
         m_pFlingAnimatorV = NULL;
     else if (pAnimator == m_pFlingAnimatorH)
         m_pFlingAnimatorH = NULL;
+    else if (pAnimator == m_pWheelAnimatorV)
+        m_pWheelAnimatorV = NULL;
+    else if (pAnimator == m_pWheelAnimatorH)
+        m_pWheelAnimatorH = NULL;
 }
 
 BOOL SPanel::IsEnableDragMode() const

@@ -316,6 +316,7 @@ STabCtrl::STabCtrl()
     , m_nTabPos(0, px)
     , m_nTabMargin(0, px)
     , m_nHoverTabItem(-1)
+    , m_nPressedTabItem(-1)
     , m_nTabAlign(AlignTop)
     , m_tabSlider(NULL)
     , m_txtDir(Text_Horz)
@@ -604,6 +605,7 @@ void STabCtrl::OnLButtonDown(UINT nFlags, CPoint point)
 {
     SWindow::OnLButtonDown(nFlags, point);
     int iClickItem = HitTest(point);
+    SetPressedTab(iClickItem);
     if (iClickItem != m_nCurrentPage)
     {
         SetCurSel(iClickItem);
@@ -624,6 +626,7 @@ void STabCtrl::OnLButtonDown(UINT nFlags, CPoint point)
 
 void STabCtrl::OnLButtonUp(UINT nFlags, CPoint point)
 {
+    SetPressedTab(-1);
     // Finish the drag before the base class releases capture: ReleaseCapture()
     // fires OnCaptureChanged(FALSE), which cancels an in-progress drag.
     if (m_bDragArmed)
@@ -641,7 +644,10 @@ void STabCtrl::OnCaptureChanged(BOOL bCaptured)
     if (!bCaptured && m_bDragSwitching)
         CancelDragSwitch();
     if (!bCaptured)
+    {
         m_bDragArmed = FALSE;
+        SetPressedTab(-1);
+    }
     __baseCls::OnCaptureChanged(bCaptured);
 }
 
@@ -652,6 +658,8 @@ void STabCtrl::OnShowWindow(BOOL bShow, UINT nStatus)
     // an ancestor just got hidden.
     if (!IsVisible(TRUE) && m_bDragSwitching)
         CancelDragSwitch();
+    if (!IsVisible(TRUE))
+        SetPressedTab(-1);
 }
 
 void STabCtrl::OnEnable(BOOL bEnable, UINT nStatus)
@@ -659,6 +667,8 @@ void STabCtrl::OnEnable(BOOL bEnable, UINT nStatus)
     __baseCls::OnEnable(bEnable, nStatus);
     if (IsDisabled(TRUE) && m_bDragSwitching)
         CancelDragSwitch();
+    if (IsDisabled(TRUE))
+        SetPressedTab(-1);
 }
 
 BOOL STabCtrl::RemoveItem(int nIndex, int nSelPage /**< =0 */)
@@ -1184,13 +1194,31 @@ BOOL STabCtrl::GetItemRect2(int nIndex, CRect &rcItem, IRenderTarget *pRT) const
     }
 }
 
+int STabCtrl::GetItemTextState(int /*iItem*/, DWORD dwState) const
+{
+    return SState2Index::GetDefIndex(dwState, true);
+}
+
+void STabCtrl::SetPressedTab(int iItem)
+{
+    if (m_nPressedTabItem == iItem)
+        return;
+    CRect rcItem;
+    const int nCount = GetItemCount();
+    if (m_nPressedTabItem >= 0 && m_nPressedTabItem < nCount && GetItemRect(m_nPressedTabItem, rcItem))
+        InvalidateRect(rcItem);
+    m_nPressedTabItem = iItem;
+    if (m_nPressedTabItem >= 0 && m_nPressedTabItem < nCount && GetItemRect(m_nPressedTabItem, rcItem))
+        InvalidateRect(rcItem);
+}
+
 void STabCtrl::DrawItem(IRenderTarget *pRT, const CRect &rcItem, int iItem, DWORD dwState)
 {
     if (rcItem.IsRectEmpty())
         return;
     if (m_pSkinTab)
         m_pSkinTab->DrawByState(pRT, rcItem, dwState);
-    int iState = SState2Index::GetDefIndex(dwState, true);
+    int iState = GetItemTextState(iItem, dwState);
     // Get font and color from style according to state
     IFontPtr font = m_style.GetTextFont(iState);
     COLORREF crTxt = m_style.GetTextColor(iState);

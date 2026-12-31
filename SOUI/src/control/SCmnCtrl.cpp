@@ -5,8 +5,83 @@
 #include "souistd.h"
 #include "control/SCmnCtrl.h"
 #include "animation/SInterpolatorImpl.h"
+#include <core/Svg.h>
+#include <math.h>
 
 SNSBEGIN
+
+namespace
+{
+static float RadioClamp01(float f)
+{
+    if (f < 0.0f)
+        return 0.0f;
+    if (f > 1.0f)
+        return 1.0f;
+    return f;
+}
+
+class SRadioBezierInterpolator : public SInterpolatorBase {
+  public:
+    SRadioBezierInterpolator(float x1, float y1, float x2, float y2)
+        : m_fX1(x1)
+        , m_fY1(y1)
+        , m_fX2(x2)
+        , m_fY2(y2)
+    {
+    }
+
+    STDMETHOD_(float, getInterpolation)(THIS_ float input) SCONST OVERRIDE
+    {
+        if (input <= 0.0f)
+            return 0.0f;
+        if (input >= 1.0f)
+            return 1.0f;
+        float fLower = 0.0f;
+        float fUpper = 1.0f;
+        for (int i = 0; i < 24; ++i)
+        {
+            float fT = (fLower + fUpper) * 0.5f;
+            float fU = 1.0f - fT;
+            float fX = 3.0f * fU * fU * fT * m_fX1 + 3.0f * fU * fT * fT * m_fX2 + fT * fT * fT;
+            if (fX < input)
+                fLower = fT;
+            else
+                fUpper = fT;
+        }
+        float fT = (fLower + fUpper) * 0.5f;
+        float fU = 1.0f - fT;
+        return 3.0f * fU * fU * fT * m_fY1 + 3.0f * fU * fT * fT * m_fY2 + fT * fT * fT;
+    }
+
+  private:
+    float m_fX1;
+    float m_fY1;
+    float m_fX2;
+    float m_fY2;
+};
+
+static COLORREF RadioBlendColor(COLORREF from, COLORREF to, float fWeight)
+{
+    fWeight = RadioClamp01(fWeight);
+    int r = (int)(GetRValue(from) + (GetRValue(to) - GetRValue(from)) * fWeight + 0.5f);
+    int g = (int)(GetGValue(from) + (GetGValue(to) - GetGValue(from)) * fWeight + 0.5f);
+    int b = (int)(GetBValue(from) + (GetBValue(to) - GetBValue(from)) * fWeight + 0.5f);
+    if (r < 0)
+        r = 0;
+    else if (r > 255)
+        r = 255;
+    if (g < 0)
+        g = 0;
+    else if (g > 255)
+        g = 255;
+    if (b < 0)
+        b = 0;
+    else if (b > 255)
+        b = 255;
+    return RGBA(r, g, b, 255);
+}
+} // namespace
 
 ///////////////////////////////////////////////////////////////////////
 /** Static Control */
@@ -1058,6 +1133,8 @@ SProgress::SProgress()
     : m_nMinValue(0)
     , m_nMaxValue(100)
     , m_nValue(0)
+    , m_fDisplayValue(0.0f)
+    , m_bUseDisplayValue(FALSE)
     , m_bShowText(FALSE)
     , m_pSkinBg(NULL)
     , m_pSkinPos(NULL)
@@ -1100,14 +1177,20 @@ CRect SProgress::GetPartRect(const CRect &rcClient, UINT uSBCode) const
     else if (uSBCode == PC_SELECT)
     {
         CRect rcValue = rcClient;
-        int value = GetValue();
+        const float value = GetDisplayValue();
+        const float span = static_cast<float>(m_nMaxValue - m_nMinValue);
+        float ratio = span > 0.0f ? (value - static_cast<float>(m_nMinValue)) / span : 0.0f;
+        if (ratio < 0.0f)
+            ratio = 0.0f;
+        else if (ratio > 1.0f)
+            ratio = 1.0f;
         if (IsVertical())
         {
-            rcValue.top = rcValue.bottom - (int)(((__int64)rcValue.Height()) * (value - m_nMinValue) / (__int64)(m_nMaxValue - m_nMinValue));
+            rcValue.top = rcValue.bottom - static_cast<int>(rcValue.Height() * ratio + 0.5f);
         }
         else
         {
-            rcValue.right = rcValue.left + (int)(((__int64)rcValue.Width()) * (value - m_nMinValue) / (__int64)(m_nMaxValue - m_nMinValue));
+            rcValue.right = rcValue.left + static_cast<int>(rcValue.Width() * ratio + 0.5f);
         }
         return rcValue;
     }
@@ -1126,8 +1209,7 @@ void SProgress::DrawRail(IRenderTarget *pRT, const CRect &rcClient)
 }
 void SProgress::DrawPos(IRenderTarget *pRT, const CRect &rcClient)
 {
-    int value = GetValue();
-    if (value <= m_nMinValue)
+    if (GetDisplayValue() <= static_cast<float>(m_nMinValue))
         return;
     CRect rcValue = GetPartRect(rcClient, PC_SELECT);
     if (m_pSkinPos)
@@ -1156,7 +1238,9 @@ void SProgress::DrawOthers(IRenderTarget *pRT, const CRect &rcClient)
     if (m_bShowText && !IsVertical())
     {
         SStringT strPercent;
-        strPercent.Format(_T("%d%%"), (int)((m_nValue - m_nMinValue) * 100 / (m_nMaxValue - m_nMinValue)));
+        const float span = static_cast<float>(m_nMaxValue - m_nMinValue);
+        const int percent = span > 0.0f ? static_cast<int>((GetDisplayValue() - static_cast<float>(m_nMinValue)) * 100.0f / span + 0.5f) : 0;
+        strPercent.Format(_T("%d%%"), percent);
         CRect rcText = GetWindowRect();
         CRect rcValue = GetPartRect(rcClient, PC_SELECT);
         if (rcValue.right > rcValue.left)
@@ -1239,7 +1323,29 @@ void SProgress::OnNextFrame()
 void SProgress::OnValueChanged(int nValue, int reason)
 {
     m_nValue = nValue;
+    m_fDisplayValue = static_cast<float>(nValue);
+    m_bUseDisplayValue = FALSE;
     Invalidate();
+}
+
+void SProgress::SetDisplayValue(float fValue)
+{
+    if (fValue < static_cast<float>(m_nMinValue))
+        fValue = static_cast<float>(m_nMinValue);
+    else if (fValue > static_cast<float>(m_nMaxValue))
+        fValue = static_cast<float>(m_nMaxValue);
+    const int nRounded = static_cast<int>(fValue + (fValue < 0.0f ? -0.5f : 0.5f));
+    if (m_bUseDisplayValue && m_nValue == nRounded && fabs(m_fDisplayValue - fValue) < 0.0001f)
+        return;
+    m_bUseDisplayValue = TRUE;
+    m_fDisplayValue = fValue;
+    m_nValue = nRounded;
+    Invalidate();
+}
+
+float SProgress::GetDisplayValue() const
+{
+    return m_bUseDisplayValue ? m_fDisplayValue : static_cast<float>(m_nValue);
 }
 
 BOOL SProgress::SetValue(int nValue)
@@ -1248,7 +1354,7 @@ BOOL SProgress::SetValue(int nValue)
         nValue = m_nMinValue;
     if (nValue > m_nMaxValue)
         nValue = m_nMaxValue;
-    if (nValue == m_nValue)
+    if (nValue == m_nValue && !m_bUseDisplayValue)
         return TRUE;
     OnValueChanged(nValue, -1);
     return TRUE;
@@ -1267,6 +1373,13 @@ void SProgress::SetRange(int nMin, int nMax)
         m_nValue = m_nMaxValue;
     if (m_nValue < nMin)
         m_nValue = m_nMinValue;
+    if (m_bUseDisplayValue)
+    {
+        if (m_fDisplayValue > static_cast<float>(m_nMaxValue))
+            m_fDisplayValue = static_cast<float>(m_nMaxValue);
+        if (m_fDisplayValue < static_cast<float>(m_nMinValue))
+            m_fDisplayValue = static_cast<float>(m_nMinValue);
+    }
     Invalidate();
 }
 
@@ -1584,9 +1697,32 @@ SRadioBox::SRadioBox()
     , m_uIconAlign(SwndStyle::Align_Left)
     , m_uIconVAlign(SwndStyle::VAlign_Middle)
     , m_nRadioBoxSpacing(RadioBoxSpacing)
+    , m_crCheckedColor(CR_INVALID)
+    , m_crCheckedHoverColor(CR_INVALID)
+    , m_crCheckedPressedColor(CR_INVALID)
+    , m_crCheckedDotColor(CR_INVALID)
+    , m_fDotRadius(4.0f)
+    , m_fDotHoverRadius(5.0f)
+    , m_fHoverProgress(0.0f)
+    , m_fHoverTarget(0.0f)
+    , m_fPressProgress(0.0f)
+    , m_fPressTarget(0.0f)
+    , m_hoverAnimator(NULL)
+    , m_pressAnimator(NULL)
 {
     m_style.SetAlign(DT_LEFT);
     m_bFocusable = TRUE;
+
+    SAutoRefPtr<IInterpolator> pCurve(new SRadioBezierInterpolator(0.1f, 0.9f, 0.2f, 1.0f), FALSE);
+    m_hoverAnimator.Attach(new SFloatAnimator());
+    m_hoverAnimator->setDuration(180);
+    m_hoverAnimator->setInterpolator(pCurve);
+    m_hoverAnimator->addUpdateListener(this);
+
+    m_pressAnimator.Attach(new SFloatAnimator());
+    m_pressAnimator->setDuration(150);
+    m_pressAnimator->setInterpolator(pCurve);
+    m_pressAnimator->addUpdateListener(this);
 }
 
 CRect SRadioBox::GetRadioRect()
@@ -1649,14 +1785,169 @@ void SRadioBox::GetTextRect(LPRECT pRect)
     }
 }
 
+BOOL SRadioBox::HasCheckedVectorColors() const
+{
+    return m_crCheckedColor != CR_INVALID && m_crCheckedHoverColor != CR_INVALID
+           && m_crCheckedPressedColor != CR_INVALID && m_crCheckedDotColor != CR_INVALID;
+}
+
+void SRadioBox::DrawCheckedVector(IRenderTarget *pRT, const CRect &rcRadioBox)
+{
+    float fHover = RadioClamp01(m_fHoverProgress);
+    float fPress = RadioClamp01(m_fPressProgress);
+    COLORREF crOuter = RadioBlendColor(m_crCheckedColor, m_crCheckedHoverColor, fHover);
+    crOuter = RadioBlendColor(crOuter, m_crCheckedPressedColor, fPress);
+    float fDotRadius = m_fDotRadius + (m_fDotHoverRadius - m_fDotRadius) * fHover * (1.0f - fPress);
+    SStringA strSvg;
+    strSvg.Format(
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\" viewBox=\"0 0 20 20\">"
+        "<circle cx=\"10\" cy=\"10\" r=\"8.5\" fill=\"#%02X%02X%02X\" stroke=\"#%02X%02X%02X\" stroke-width=\"1\"/>"
+        "<circle cx=\"10\" cy=\"10\" r=\"%.3f\" fill=\"#%02X%02X%02X\"/></svg>",
+        GetRValue(crOuter),
+        GetGValue(crOuter),
+        GetBValue(crOuter),
+        GetRValue(crOuter),
+        GetGValue(crOuter),
+        GetBValue(crOuter),
+        fDotRadius,
+        GetRValue(m_crCheckedDotColor),
+        GetGValue(m_crCheckedDotColor),
+        GetBValue(m_crCheckedDotColor));
+    char *pszSvg = strSvg.GetBuffer(0);
+    SAutoRefPtr<ISvgObj> pSvg(CreateSvgObj(pszSvg), FALSE);
+    if (pSvg)
+        pRT->DrawSVG(pSvg, &rcRadioBox);
+}
+
 void SRadioBox::OnPaint(IRenderTarget *pRT)
 {
     CRect rcRadioBox = GetRadioRect();
     if (m_pSkin)
     {
-        m_pSkin->DrawByState(pRT, rcRadioBox, GetState());
+        DWORD dwState = GetState();
+        if ((dwState & WndState_Check) && !(dwState & WndState_Disable) && HasCheckedVectorColors())
+            DrawCheckedVector(pRT, rcRadioBox);
+        else
+            m_pSkin->DrawByState(pRT, rcRadioBox, dwState);
     }
     __baseCls::OnPaint(pRT);
+}
+
+void SRadioBox::StartHoverAnimation(float fTarget)
+{
+    if (!m_hoverAnimator)
+        return;
+    fTarget = RadioClamp01(fTarget);
+    if (fabs(m_fHoverTarget - fTarget) < 0.0001f)
+        return;
+    m_fHoverTarget = fTarget;
+    float fFrom = RadioClamp01(m_fHoverProgress);
+    if (m_hoverAnimator->isRunning())
+    {
+        fFrom = RadioClamp01(m_hoverAnimator->getValue());
+        m_hoverAnimator->end();
+    }
+    m_fHoverProgress = fFrom;
+    if (fabs(fTarget - fFrom) < 0.0001f || !GetContainer())
+    {
+        m_fHoverProgress = fTarget;
+        Invalidate();
+        return;
+    }
+    m_hoverAnimator->setRange(fFrom, fTarget);
+    m_hoverAnimator->start(GetContainer());
+}
+
+void SRadioBox::StartPressAnimation(float fTarget)
+{
+    if (!m_pressAnimator)
+        return;
+    fTarget = RadioClamp01(fTarget);
+    if (fabs(m_fPressTarget - fTarget) < 0.0001f)
+        return;
+    m_fPressTarget = fTarget;
+    float fFrom = RadioClamp01(m_fPressProgress);
+    if (m_pressAnimator->isRunning())
+    {
+        fFrom = RadioClamp01(m_pressAnimator->getValue());
+        m_pressAnimator->end();
+    }
+    m_fPressProgress = fFrom;
+    if (fabs(fTarget - fFrom) < 0.0001f || !GetContainer())
+    {
+        m_fPressProgress = fTarget;
+        Invalidate();
+        return;
+    }
+    m_pressAnimator->setRange(fFrom, fTarget);
+    m_pressAnimator->start(GetContainer());
+}
+
+void SRadioBox::OnStateChanged(DWORD dwOldState, DWORD dwNewState)
+{
+    __baseCls::OnStateChanged(dwOldState, dwNewState);
+    BOOL bDisabled = (dwNewState & WndState_Disable) ? TRUE : FALSE;
+    BOOL bHover = !bDisabled && (dwNewState & WndState_Hover) ? TRUE : FALSE;
+    BOOL bPress = !bDisabled && (dwNewState & WndState_PushDown) ? TRUE : FALSE;
+    StartHoverAnimation(bHover ? 1.0f : 0.0f);
+    StartPressAnimation(bPress ? 1.0f : 0.0f);
+}
+
+void SRadioBox::OnContainerChanged(ISwndContainer *pOldContainer, ISwndContainer *pNewContainer)
+{
+    if (m_hoverAnimator)
+    {
+        if (m_hoverAnimator->isRunning())
+            m_hoverAnimator->end();
+        m_fHoverTarget = (GetState() & WndState_Hover) ? 1.0f : 0.0f;
+        m_fHoverProgress = m_fHoverTarget;
+    }
+    if (m_pressAnimator)
+    {
+        if (m_pressAnimator->isRunning())
+            m_pressAnimator->end();
+        m_fPressTarget = (GetState() & WndState_PushDown) ? 1.0f : 0.0f;
+        m_fPressProgress = m_fPressTarget;
+    }
+    __baseCls::OnContainerChanged(pOldContainer, pNewContainer);
+}
+
+void SRadioBox::OnDestroy()
+{
+    if (m_hoverAnimator)
+    {
+        m_hoverAnimator->removeUpdateListener(this);
+        m_hoverAnimator->end();
+    }
+    if (m_pressAnimator)
+    {
+        m_pressAnimator->removeUpdateListener(this);
+        m_pressAnimator->end();
+    }
+    __baseCls::OnDestroy();
+}
+
+void SRadioBox::onAnimationUpdate(IValueAnimator *p)
+{
+    if (p == m_hoverAnimator)
+    {
+        float fProgress = RadioClamp01(m_hoverAnimator->getValue());
+        if (fabs(fProgress - m_fHoverProgress) > 0.0001f)
+        {
+            m_fHoverProgress = fProgress;
+            Invalidate();
+        }
+        return;
+    }
+    if (p == m_pressAnimator)
+    {
+        float fProgress = RadioClamp01(m_pressAnimator->getValue());
+        if (fabs(fProgress - m_fPressProgress) > 0.0001f)
+        {
+            m_fPressProgress = fProgress;
+            Invalidate();
+        }
+    }
 }
 
 void SRadioBox::DrawFocus(IRenderTarget *pRT)

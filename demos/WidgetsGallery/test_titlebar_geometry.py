@@ -15,7 +15,7 @@ class GalleryTitlebars(unittest.TestCase):
         restore = caption.find('.//imgbtn[@name="btn_restore"]')
         slot = next(node for node in caption if maximum in list(node))
         self.assertIn(restore, list(slot))
-        self.assertEqual(slot.get('size'), '46dp,40dp')
+        self.assertEqual(slot.get('size'), '46dp,48dp')
         for button in (maximum, restore):
             self.assertEqual(button.get('pos'), '0,0')
             self.assertEqual(button.get('size'), slot.get('size'))
@@ -34,8 +34,7 @@ class GalleryTitlebars(unittest.TestCase):
                 for title in caption.iter('text'):
                     self.assertEqual(title.get('font'), 'size:14dp,bold:1')
                 for button in caption.iter('imgbtn'):
-                    expected = '40dp,32dp' if button.get('name') == 'fluent_theme_toggle' else '46dp,40dp'
-                    self.assertEqual(button.get('size'), expected)
+                    self.assertEqual(button.get('size'), '46dp,48dp')
         caption = ET.parse(UI / 'gallery.xml').find('.//caption')
         self.assertEqual(caption.find('img').get('size'), '16dp,16dp')
         self.assertEqual(caption.find('text').get('extend_left'), '5dp')

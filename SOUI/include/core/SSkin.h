@@ -728,7 +728,7 @@ class SOUI_EXP SSkinScrollbar : public SSkinImgList {
      */
     virtual BOOL HasArrow() const
     {
-        return TRUE;
+        return m_bHasArrow;
     }
 
     /**
@@ -736,6 +736,16 @@ class SOUI_EXP SSkinScrollbar : public SSkinImgList {
      * @return Ideal size of the scrollbar.
      */
     virtual int GetIdealSize() const;
+
+    /**
+     * @brief Draws a part with an animated hover expansion.
+     * @param pRT Render target.
+     * @param prcDraw Destination rectangle of the part.
+     * @param dwState Part and state encoded with MAKESBSTATE.
+     * @param byAlpha Global alpha.
+     * @param fHover Hover expansion progress in [0, 1].
+     */
+    void DrawByStateAnimated(IRenderTarget *pRT, LPCRECT prcDraw, DWORD dwState, BYTE byAlpha, float fHover) const;
 
   protected:
     /**
@@ -779,11 +789,13 @@ class SOUI_EXP SSkinScrollbar : public SSkinImgList {
     int m_nMargin;       /**< Margin size */
     BOOL m_bHasGripper;  /**< Flag to indicate if the thumb has a gripper */
     BOOL m_bHasInactive; /**< Flag to indicate if there is an inactive state for arrow heads */
+    BOOL m_bHasArrow;    /**< Flag to indicate if the scrollbar renders arrow buttons */
 
     SOUI_ATTRS_BEGIN()
         ATTR_INT(L"margin", m_nMargin, FALSE)           /**< Edge stretch size */
         ATTR_INT(L"hasGripper", m_bHasGripper, FALSE)   /**< Thumb has gripper */
         ATTR_INT(L"hasInactive", m_bHasInactive, FALSE) /**< Has inactive state */
+        ATTR_BOOL(L"hasarrow", m_bHasArrow, FALSE)      /**< Whether arrow buttons are rendered */
     SOUI_ATTRS_END()
 };
 

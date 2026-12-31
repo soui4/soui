@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="144" height="32" viewBox="0 0 144 32">
+  <g id="state0" transform="translate(0, 0)">
+    <rect width="36" height="32" fill="none"/>
+  </g>
+  <g id="state1" transform="translate(36, 0)">
+    <rect x="4" y="2" width="28" height="28" rx="4" fill="#383838"/>
+  </g>
+  <g id="state2" transform="translate(72, 0)">
+    <rect x="4" y="2" width="28" height="28" rx="4" fill="#383838"/><rect x="8" y="4" width="3" height="24" rx="1.5" fill="#60CDFF"/>
+  </g>
+  <g id="state3" transform="translate(108, 0)">
+    <rect width="36" height="32" fill="none"/>
+  </g>
+</svg>

@@ -459,6 +459,19 @@ class SOUI_EXP SPanel
     void StopFlingAnimation();
 
     /**
+     * @brief Starts an eased wheel-scroll animation toward a target position.
+     * @param bVert TRUE for vertical scrollbar, FALSE for horizontal scrollbar.
+     * @param fFrom Current visual scroll position.
+     * @param fTo Target scroll position.
+     */
+    void StartWheelAnimation(BOOL bVert, float fFrom, float fTo);
+
+    /**
+     * @brief Stops wheel-scroll animations at their current position.
+     */
+    void StopWheelAnimation();
+
+    /**
      * @brief Scrolls by drag.
      * @param bVert TRUE for vertical scrollbar, FALSE for horizontal scrollbar.
      * @param delta Delta value for the scroll.
@@ -506,7 +519,13 @@ class SOUI_EXP SPanel
     DWORD m_dwUpdateInterval; /**< Update interval */
 
     int m_zDelta;       /**< Delta value for mouse wheel (accumulates WHEEL_DELTA units, or pixels for precise input) */
-    int m_nScrollSpeed; /**< Scroll speed */
+    int m_nScrollSpeed; /**< Scroll line height in pixels at 100% DPI (scaled by GetScale()) */
+    BOOL m_bSmoothScroll;   /**< smoothScroll: animate traditional wheel input instead of stepping. */
+    int m_nWheelLines;      /**< wheelLines: lines scrolled per wheel notch in smooth mode. */
+    SAutoRefPtr<SFloatAnimator> m_pWheelAnimatorV; /**< Vertical smooth wheel-scroll animator. */
+    SAutoRefPtr<SFloatAnimator> m_pWheelAnimatorH; /**< Horizontal smooth wheel-scroll animator. */
+    float m_fWheelTargetV; /**< Vertical smooth wheel-scroll target in pixels. */
+    float m_fWheelTargetH; /**< Horizontal smooth wheel-scroll target in pixels. */
 
     mutable SAutoRefPtr<IInterpolator> m_fadeInterpolator; /**< Interpolator for fading */
     int m_fadeFrames;                                      /**< Number of fade frames */
@@ -544,7 +563,7 @@ class SOUI_EXP SPanel
 
     enum
     {
-        Timer_BandAutoScroll = 103 /**< 100~102 are reserved by the scrollbar handlers */
+        Timer_BandAutoScroll = 103 /**< 100~102 and 104~105 are reserved by the scrollbar handlers */
     };
 
     SOUI_ATTRS_BEGIN()
@@ -554,6 +573,8 @@ class SOUI_EXP SPanel
         ATTR_INT(L"sbEnable", m_wBarEnable, TRUE)
         ATTR_UINT(L"updateInterval", m_dwUpdateInterval, FALSE)
         ATTR_UINT(L"scrollSpeed", m_nScrollSpeed, FALSE)
+        ATTR_BOOL(L"smoothScroll", m_bSmoothScroll, FALSE) /**< Ease traditional wheel input instead of stepping. */
+        ATTR_INT(L"wheelLines", m_nWheelLines, FALSE)      /**< Lines scrolled per wheel notch in smooth mode. */
 
         ATTR_LAYOUTSIZE(L"sbLeft", m_nSbLeft, TRUE)
         ATTR_LAYOUTSIZE(L"sbRight", m_nSbRight, TRUE)

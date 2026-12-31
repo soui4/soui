@@ -134,16 +134,17 @@ class GalleryAlignment(unittest.TestCase):
                 self.assertIsNotNone(caption)
                 self.assertEqual(caption_height(caption), '48')
                 parents = {child: parent for parent in caption.iter() for child in parent}
+                gallery = path.parts[-4:] == ('SOUIWidgetsGalleryDemo', 'uires', 'xml', 'gallery.xml')
                 for n in caption.iter():
                     if n.tag not in ('imgbtn', 'button'): continue
                     if n.get('name') in ('fluent_theme_toggle', 'btn_theme'):
-                        self.assertEqual(n.get('size'), '40dp,32dp')
+                        self.assertEqual(n.get('size'), '46dp,48dp' if gallery else '40dp,32dp')
                     elif (n.get('skin', '').startswith('_skin.sys.btn.') or
                           n.get('skin', '').startswith('ue_fluent_sys_btn_')):
                         size = n.get('size')
                         if size == '-2,-2':
                             size = parents[n].get('size')
-                        self.assertEqual(size, '46dp,40dp')
+                        self.assertEqual(size, '46dp,48dp' if gallery else '46dp,40dp')
 
     def test_demo2_layered_host_keeps_resize_and_system_actions(self):
         main = parse(uires('demo2') / 'xml/dlg_main.xml')
@@ -209,7 +210,8 @@ class GalleryAlignment(unittest.TestCase):
                     actions = [n for n in root.iter('imgbtn') if
                                n.get('skin', '') in ('_skin.sys.btn.close', 'ue_fluent_sys_btn_close')]
                     self.assertEqual(len(actions), 1)
-                    self.assertEqual(actions[0].get('size'), '46dp,40dp')
+                    expected = '46dp,48dp' if project == 'SOUIWidgetsGalleryDemo' else '46dp,40dp'
+                    self.assertEqual(actions[0].get('size'), expected)
                     if actions[0].get('pos'):
                         position = actions[0].get('pos')
                         self.assertIn(position, ('-46dp,4dp', '-46dp,|0'))

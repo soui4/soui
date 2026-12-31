@@ -104,14 +104,16 @@ class CatalogContracts(unittest.TestCase):
         self.assertNotIn('<window name="sample"', sources)
 
     def test_new_state_skins_and_popup_sources_have_both_theme_coverage(self):
-        counts = {"gallery_toggle": 8, "gallery_switch_thumb": 8, "gallery_image_button": 4,
-                  "gallery_spinner": 12, "gallery_toolbar_icons": 3, "gallery_sort": 2, "gallery_tree_expander": 8}
+        counts = {"gallery_toggle": 8, "gallery_switch_track": 8, "gallery_switch_thumb": 8, "gallery_image_button": 4,
+                  "gallery_toolbar_icons": 3, "gallery_sort": 2, "gallery_tree_expander": 8}
         for variant in ("light", "dark"):
             skins = ET.parse(DEMO / f"uires/values/fluent_{variant}.xml").getroot()
+            self.assertIsNone(skins.find('*[@name="gallery_spinner"]'))
             for name, states in counts.items():
-                self.assertEqual(skins.find(f'*[@name="{name}"]').get("states"), str(states))
+                node = skins.find(f'*[@name="{name}"]')
+                self.assertEqual(node.get("states"), str(states))
                 if states == 8:
-                    self.assertEqual(skins.find(f'*[@name="{name}"]').get("checkAsPushdown"), "0")
+                    self.assertEqual(node.get("checkAsPushdown"), "0")
         for name in ("gallery_actions", "gallery_view"):
             root = ET.parse(DEMO / f"uires/xml/{name}.xml").getroot()
             self.assertEqual(root.tag, "menuRoot")

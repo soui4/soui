@@ -78,7 +78,12 @@ void SScrollBar::OnInitFinished(IXmlNode *pNode)
     if (m_uAllowSize == -1)
     {
         if (m_pSkin)
-            m_uAllowSize = m_pSkin->GetSkinSize().cx / 9;
+        {
+            BOOL bHasArrow = TRUE;
+            if (m_pSkin->IsClass(SSkinScrollbar::GetClassName()))
+                bHasArrow = static_cast<SSkinScrollbar *>(static_cast<ISkinObj *>(m_pSkin))->HasArrow();
+            m_uAllowSize = bHasArrow ? m_pSkin->GetSkinSize().cx / 9 : 0;
+        }
         else
             m_uAllowSize = 0;
     }

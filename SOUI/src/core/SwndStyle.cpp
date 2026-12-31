@@ -86,7 +86,22 @@ COLORREF SwndStyle::GetTextColor(int iState) const
 {
     iState %= 4;
     if (m_crText[iState] == CR_INVALID)
+    {
+        // WinUI switches the pressed foreground to its secondary text tone.
+        // When colorTextPush was not authored, approximate that slight shift
+        // by nudging the normal color 20% toward the opposite luminance.
+        if (iState == 2 && m_crText[0] != CR_INVALID)
+        {
+            const COLORREF cr = m_crText[0];
+            const int r = GetRValue(cr);
+            const int g = GetGValue(cr);
+            const int b = GetBValue(cr);
+            const int luma = (r * 299 + g * 587 + b * 114) / 1000;
+            const int target = luma >= 128 ? 0 : 255;
+            return RGBA(r + (target - r) / 5, g + (target - g) / 5, b + (target - b) / 5, GetAValue(cr));
+        }
         iState = 0;
+    }
     return m_crText[iState];
 }
 

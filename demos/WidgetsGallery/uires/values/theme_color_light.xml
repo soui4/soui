@@ -26,6 +26,16 @@
     <gallery_sidebar value="#F7F8FA" />
     <gallery_canvas value="#F3F5F8" />
     <gallery_subtle value="#F7F9FC" />
+    <gallery_switch_fill value="#F7F9FC" />
+    <gallery_switch_fill_hover value="#EEF1F6" />
+    <gallery_switch_fill_pressed value="#E2E7EF" />
+    <gallery_switch_on value="#0067C0" />
+    <gallery_switch_on_hover value="#0057A5" />
+    <gallery_switch_on_pressed value="#004887" />
+    <gallery_combo_fill value="#F2F2F2" />
+    <gallery_combo_fill_hover value="#E9E9E9" />
+    <gallery_combo_fill_pressed value="#DFDFDF" />
+    <gallery_combo_fill_disabled value="#FAFAFA" />
     <gallery_stroke value="#E5E5E5" />
     <gallery_success value="#0F7B0F" />
     <gallery_warning value="#B96B00" />

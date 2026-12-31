@@ -174,6 +174,23 @@ class SOUI_EXP SSliderBar
     SAutoRefPtr<SByteAnimator> m_thumbAni; /**< Slider opacity animator */
     SAutoRefPtr<SIntAnimator> m_valueAni;  /**< Value animator */
 
+    COLORREF m_crThumbBg;          /**< Vector thumb outer fill colour */
+    COLORREF m_crThumbBorder;      /**< Vector thumb outer border colour */
+    COLORREF m_crThumbNormal;      /**< Vector thumb normal dot colour */
+    COLORREF m_crThumbHover;       /**< Vector thumb hover dot colour */
+    COLORREF m_crThumbPressed;     /**< Vector thumb pressed dot colour */
+    COLORREF m_crThumbDisabled;    /**< Vector thumb disabled dot colour */
+    float m_fThumbDotRadius;       /**< Vector thumb normal dot radius */
+    float m_fThumbDotHoverRadius;  /**< Vector thumb hover dot radius */
+    float m_fThumbDotPressedRadius;/**< Vector thumb pressed dot radius */
+    float m_fThumbHoverProgress;   /**< Eased hover progress */
+    float m_fThumbHoverTarget;     /**< Target hover progress */
+    float m_fThumbPressProgress;   /**< Eased press progress */
+    float m_fThumbPressTarget;     /**< Target press progress */
+    BOOL m_bThumbPressed;          /**< Pointer is pressing the slider */
+    SAutoRefPtr<SFloatAnimator> m_thumbHoverAni; /**< Eased thumb hover animator */
+    SAutoRefPtr<SFloatAnimator> m_thumbPressAni; /**< Eased thumb press animator */
+
     BOOL m_bEnableAnimate;      /**< Enable animation flag */
     SArray<SEGMENT> m_segments; /**< Segment array */
     COLORREF m_crSep;           /**< Divider line color */
@@ -191,6 +208,11 @@ class SOUI_EXP SSliderBar
     void DrawRail(IRenderTarget *pRT, const CRect &rcClient) override;
     void DrawPos(IRenderTarget *pRT, const CRect &rcClient) override;
     void DrawOthers(IRenderTarget *pRT, const CRect &rcClient) override;
+    BOOL HasVectorThumb() const;
+    void DrawVectorThumb(IRenderTarget *pRT, const CRect &rcThumb, DWORD dwState);
+    void StartThumbHoverAnimation(float fTarget);
+    void StartThumbPressAnimation(float fTarget);
+    void StopThumbAnimations();
     void OnValueChanged(int nValue, int reason) override;
 
     CRect GetPartRect(const CRect &rcClient, UINT uSBCode) const override;
@@ -274,6 +296,15 @@ class SOUI_EXP SSliderBar
         ATTR_BOOL(L"dragTip", m_bDragTip, TRUE)
         ATTR_BOOL(L"animate", m_bEnableAnimate, FALSE)
         ATTR_COLOR(L"sepColor", m_crSep, TRUE)
+        ATTR_COLOR(L"thumbBgColor", m_crThumbBg, TRUE)
+        ATTR_COLOR(L"thumbBorderColor", m_crThumbBorder, TRUE)
+        ATTR_COLOR(L"thumbColor", m_crThumbNormal, TRUE)
+        ATTR_COLOR(L"thumbHoverColor", m_crThumbHover, TRUE)
+        ATTR_COLOR(L"thumbPressedColor", m_crThumbPressed, TRUE)
+        ATTR_COLOR(L"thumbDisableColor", m_crThumbDisabled, TRUE)
+        ATTR_FLOAT(L"thumbDotRadius", m_fThumbDotRadius, FALSE)
+        ATTR_FLOAT(L"thumbDotHoverRadius", m_fThumbDotHoverRadius, FALSE)
+        ATTR_FLOAT(L"thumbDotPressedRadius", m_fThumbDotPressedRadius, FALSE)
         ATTR_CHAIN_PREFIX(*m_thumbAni, 0, SAttrChainPrefix::THUMB)
         ATTR_CHAIN_PREFIX(*m_valueAni, 0, SAttrChainPrefix::VALUE)
     SOUI_ATTRS_END()

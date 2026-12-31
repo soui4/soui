@@ -28,6 +28,25 @@ SRebar::~SRebar()
     m_bands.RemoveAll();
 }
 
+void SRebar::OffsetWindow(int dx, int dy)
+{
+    if (dx == 0 && dy == 0)
+        return;
+    SWindow::OffsetWindow(dx, dy);
+    m_rcClient.OffsetRect(dx, dy);
+    for (size_t i = 0; i < m_bandRects.GetCount(); i++)
+        m_bandRects[i].OffsetRect(dx, dy);
+}
+
+void SRebar::OnScaleChanged(int scale)
+{
+    SWindow::OnScaleChanged(scale);
+    // Derived band widths are cached in pixels after the first layout. Clear
+    // them so the next layout re-measures hosted children at the new scale.
+    for (size_t i = 0; i < m_bands.GetCount(); i++)
+        m_bands[i].width = 0;
+}
+
 void SRebar::SetVertical(bool bVertical)
 {
     if (m_bVertical == bVertical)

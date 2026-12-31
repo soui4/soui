@@ -156,6 +156,8 @@
     <file name="GALLERY_DARK_GALLERY_PROGRESS_PILL" path="svg\gallery\dark\gallery_progress_pill.svg" />
     <file name="GALLERY_LIGHT_GALLERY_FOCUS" path="svg\gallery\light\gallery_focus.svg" />
     <file name="GALLERY_DARK_GALLERY_FOCUS" path="svg\gallery\dark\gallery_focus.svg" />
+    <file name="GALLERY_LIGHT_GALLERY_FOCUS_RING" path="svg\gallery\light\gallery_focus_ring.svg" />
+    <file name="GALLERY_DARK_GALLERY_FOCUS_RING" path="svg\gallery\dark\gallery_focus_ring.svg" />
     <file name="GALLERY_LIGHT_GALLERY_TOGGLE" path="svg\gallery\light\gallery_toggle.svg" />
     <file name="GALLERY_LIGHT_GALLERY_SWITCH_TRACK" path="svg\gallery\light\gallery_switch_track.svg" />
     <file name="GALLERY_LIGHT_GALLERY_SWITCH_THUMB" path="svg\gallery\light\gallery_switch_thumb.svg" />
@@ -166,7 +168,6 @@
     <file name="GALLERY_LIGHT_GALLERY_SORT" path="svg\gallery\light\gallery_sort.svg" />
     <file name="GALLERY_LIGHT_GALLERY_TOOLBAR_ICONS" path="svg\gallery\light\gallery_toolbar_icons.svg" />
     <file name="GALLERY_LIGHT_GALLERY_IMAGE_BUTTON" path="svg\gallery\light\gallery_image_button.svg" />
-    <file name="GALLERY_LIGHT_GALLERY_SPINNER" path="svg\gallery\light\gallery_spinner.svg" />
     <file name="GALLERY_LIGHT_GALLERY_SEPARATOR" path="svg\gallery\light\gallery_separator.svg" />
     <file name="GALLERY_DARK_GALLERY_TOGGLE" path="svg\gallery\dark\gallery_toggle.svg" />
     <file name="GALLERY_DARK_GALLERY_SWITCH_TRACK" path="svg\gallery\dark\gallery_switch_track.svg" />
@@ -178,10 +179,15 @@
     <file name="GALLERY_DARK_GALLERY_SORT" path="svg\gallery\dark\gallery_sort.svg" />
     <file name="GALLERY_DARK_GALLERY_TOOLBAR_ICONS" path="svg\gallery\dark\gallery_toolbar_icons.svg" />
     <file name="GALLERY_DARK_GALLERY_IMAGE_BUTTON" path="svg\gallery\dark\gallery_image_button.svg" />
-    <file name="GALLERY_DARK_GALLERY_SPINNER" path="svg\gallery\dark\gallery_spinner.svg" />
     <file name="GALLERY_DARK_GALLERY_SEPARATOR" path="svg\gallery\dark\gallery_separator.svg" />
     <file name="GALLERY_LIGHT_GALLERY_TREE_EXPANDER" path="svg\gallery\light\gallery_tree_expander.svg" />
     <file name="GALLERY_DARK_GALLERY_TREE_EXPANDER" path="svg\gallery\dark\gallery_tree_expander.svg" />
+    <file name="GALLERY_LIGHT_GALLERY_COMBO" path="svg\gallery\light\gallery_combo.svg" />
+    <file name="GALLERY_LIGHT_GALLERY_COMBO_CHEVRON" path="svg\gallery\light\gallery_combo_chevron.svg" />
+    <file name="GALLERY_LIGHT_GALLERY_COMBO_ITEM" path="svg\gallery\light\gallery_combo_item.svg" />
+    <file name="GALLERY_DARK_GALLERY_COMBO" path="svg\gallery\dark\gallery_combo.svg" />
+    <file name="GALLERY_DARK_GALLERY_COMBO_CHEVRON" path="svg\gallery\dark\gallery_combo_chevron.svg" />
+    <file name="GALLERY_DARK_GALLERY_COMBO_ITEM" path="svg\gallery\dark\gallery_combo_item.svg" />
     <file name="logo" path="svg\logo.svg"/>
   </SVG>
   <values>

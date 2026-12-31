@@ -128,6 +128,7 @@ class SOUI_EXP STabCtrl
 
   protected:
     int m_nHoverTabItem;                   /**< Index of the tab item under the hover state. */
+    int m_nPressedTabItem;                 /**< Index of the tab item held down by the left mouse button, or -1. */
     int m_nCurrentPage;                    /**< Index of the currently selected page. */
     SLayoutSize m_nTabInterSize;           /**< Spacing between tab pages. */
     SLayoutSize m_szTab[2];                /**< Size of the tab pages. */
@@ -393,6 +394,20 @@ class SOUI_EXP STabCtrl
      * @param dwState State of the item.
      */
     virtual void DrawItem(IRenderTarget *pRT, const CRect &rcItem, int iItem, DWORD dwState);
+
+    /**
+     * @brief Gets the style state used to draw a tab item's text.
+     * @param iItem Index of the tab item.
+     * @param dwState Item skin state.
+     * @return SwndStyle state index (0 normal, 1 hover, 2 push, 3 disabled).
+     */
+    virtual int GetItemTextState(int iItem, DWORD dwState) const;
+
+    /**
+     * @brief Updates the mouse-pressed tab item and repaints the affected items.
+     * @param iItem Pressed item index, or -1 to clear.
+     */
+    void SetPressedTab(int iItem);
 
     virtual STabPage *CreatePageFromXml(SXmlNode xmlPage);
 

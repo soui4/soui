@@ -2316,10 +2316,65 @@ HRESULT SRenderTarget_GDI::InvertRect(LPCRECT pRect)
     return ::InvertRect(m_hdc, pRect) ? S_OK : E_UNEXPECTED;
 }
 
+#ifdef SOUI_ENABLE_SVG
+static bool ShouldDrawArcWithGdiPlus(const IPenS *pPen)
+{
+    return pPen && (pPen->GetStyle() & PS_GEOMETRIC) && GetAValue(pPen->GetColor()) == 0xFF;
+}
+
+static void SetupGdiPlusGraphics(Gdiplus::Graphics &graphics, HDC hdc)
+{
+    graphics.SetSmoothingMode(Gdiplus::SmoothingModeAntiAlias);
+    graphics.SetPixelOffsetMode(Gdiplus::PixelOffsetModeHighQuality);
+    XFORM world = { 1.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f };
+    ::GetWorldTransform(hdc, &world);
+    POINT origin = { 0, 0 };
+    ::GetViewportOrgEx(hdc, &origin);
+    Gdiplus::Matrix matrix(world.eM11, world.eM12, world.eM21, world.eM22,
+                           world.eDx + origin.x, world.eDy + origin.y);
+    graphics.SetTransform(&matrix);
+}
+
+static void SetupGdiPlusPen(const IPenS *pPen, int width, Gdiplus::Pen &pen)
+{
+    const COLORREF cr = pPen->GetColor();
+    Gdiplus::Color color(GetAValue(cr), GetRValue(cr), GetGValue(cr), GetBValue(cr));
+    pen.SetColor(color);
+    pen.SetWidth((Gdiplus::REAL)width);
+    Gdiplus::LineCap cap = Gdiplus::LineCapFlat;
+    switch (pPen->GetStyle() & PS_ENDCAP_MASK)
+    {
+    case PS_ENDCAP_ROUND:
+        cap = Gdiplus::LineCapRound;
+        break;
+    case PS_ENDCAP_SQUARE:
+        cap = Gdiplus::LineCapSquare;
+        break;
+    default:
+        break;
+    }
+    pen.SetStartCap(cap);
+    pen.SetEndCap(cap);
+}
+#endif
+
 HRESULT SRenderTarget_GDI::DrawEllipse(LPCRECT pRect)
 {
     if (!m_curPen)
         return E_INVALIDARG;
+#ifdef SOUI_ENABLE_SVG
+    if (ShouldDrawArcWithGdiPlus(m_curPen))
+    {
+        Gdiplus::Graphics graphics(m_hdc);
+        Gdiplus::GraphicsState state = graphics.Save();
+        SetupGdiPlusGraphics(graphics, m_hdc);
+        Gdiplus::Pen pen(Gdiplus::Color(0, 0, 0), (Gdiplus::REAL)m_curPen->GetWidth());
+        SetupGdiPlusPen(m_curPen, m_curPen->GetWidth(), pen);
+        graphics.DrawEllipse(&pen, pRect->left, pRect->top, pRect->right - pRect->left, pRect->bottom - pRect->top);
+        graphics.Restore(state);
+        return S_OK;
+    }
+#endif
     RECT rcBuf = *pRect;
     ::InflateRect(&rcBuf, m_curPen->GetWidth() / 2, m_curPen->GetWidth() / 2);
     DCBuffer dcBuf(m_hdc, &rcBuf, GetAValue(m_curPen->GetColor()));
@@ -2361,6 +2416,24 @@ HRESULT SRenderTarget_GDI::DrawArc(LPCRECT pRect, float startAngle, float sweepA
         return E_INVALIDARG;
     if (sweepAngle == 0)
         return S_OK;
+#ifdef SOUI_ENABLE_SVG
+    if (ShouldDrawArcWithGdiPlus(m_curPen))
+    {
+        Gdiplus::Graphics graphics(m_hdc);
+        Gdiplus::GraphicsState state = graphics.Save();
+        SetupGdiPlusGraphics(graphics, m_hdc);
+        Gdiplus::Pen pen(Gdiplus::Color(0, 0, 0), (Gdiplus::REAL)m_curPen->GetWidth());
+        SetupGdiPlusPen(m_curPen, m_curPen->GetWidth(), pen);
+        const Gdiplus::REAL width = (Gdiplus::REAL)(pRect->right - pRect->left);
+        const Gdiplus::REAL height = (Gdiplus::REAL)(pRect->bottom - pRect->top);
+        if (useCenter)
+            graphics.DrawPie(&pen, (Gdiplus::REAL)pRect->left, (Gdiplus::REAL)pRect->top, width, height, startAngle, sweepAngle);
+        else
+            graphics.DrawArc(&pen, (Gdiplus::REAL)pRect->left, (Gdiplus::REAL)pRect->top, width, height, startAngle, sweepAngle);
+        graphics.Restore(state);
+        return S_OK;
+    }
+#endif
     RECT rcBuf = *pRect;
     ::InflateRect(&rcBuf, m_curPen->GetWidth() / 2, m_curPen->GetWidth() / 2);
     DCBuffer dcBuf(m_hdc, &rcBuf, GetAValue(m_curPen->GetColor()));

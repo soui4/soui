@@ -72,8 +72,11 @@ class GalleryMainDialog
     bool m_sourceVisible;
     bool m_alternateTarget;
     DWORD m_animationStart;
-    int m_animationFrom[4];
-    int m_animationTo[4];
+    float m_animationFrom[4];
+    float m_animationTo[4];
+    SProgress *m_progress[4];
+    SWindow *m_progressLabels[4];
+    int m_progressLabelValues[4];
     int m_addedItems;
     SWND m_modalPreviousFocus;
     std::vector<SWND> m_modalDisabledRoots;

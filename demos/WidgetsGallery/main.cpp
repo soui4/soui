@@ -1,7 +1,9 @@
 ﻿#include "MainDlg.h"
 #include "GalleryButton.h"
+#include "GallerySpinner.h"
 #include "fluent/FluentTheme.h"
 #include <SAppCfg.h>
+#include <core/SObjectFactory.h>
 
 #define INIT_R_DATA
 #include "res/resource.h"
@@ -83,6 +85,10 @@ int WINAPI _tWinMain(HINSTANCE instance, HINSTANCE, LPTSTR arguments, int)
     app.RegisterWindowClass<GalleryButton>();
     app.RegisterWindowClass<GalleryTabCtrl>();
     app.RegisterWindowClass<GalleryRebar>();
+    // This gallery sample paints its spinner directly instead of using the
+    // image-strip SAnimateImgWnd implementation.
+    TplSObjectFactory<GallerySpinner> spinnerFactory;
+    app.RegisterObjFactory(&spinnerFactory, TRUE);
     app.InitXmlNamedID((const LPCWSTR *)&R.name, (const int *)&R.id, sizeof(R.id) / sizeof(int));
 
     FluentDemo::Theme theme;

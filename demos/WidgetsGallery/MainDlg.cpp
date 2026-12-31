@@ -16,9 +16,11 @@ const wchar_t *ProgressNames[] = { L"progress_standard", L"progress_success", L"
 const wchar_t *ProgressLabels[] = { L"progress_standard_label", L"progress_success_label", L"progress_pill_label", L"progress_custom_label" };
 const int InitialProgress[] = { 25, 60, 90, 35 };
 const UINT_PTR ProgressTimer = 1;
-const unsigned AnimationDuration = 900;
+const unsigned AnimationDuration = 500;
 
-class CDecisionDialog : public SHostDialog {
+class CDecisionDialog
+    : public SHostDialog
+    , public SDpiHandler<CDecisionDialog> {
   public:
     CDecisionDialog()
         : SHostDialog(_T("layout:gallery_dialog"))
@@ -45,13 +47,16 @@ class CDecisionDialog : public SHostDialog {
         EVENT_NAME_COMMAND(L"btn_close", OnCancel)
     EVENT_MAP_END2(SHostDialog)
     BEGIN_MSG_MAP_EX(CDecisionDialog)
+        CHAIN_MSG_MAP(SDpiHandler<CDecisionDialog>)
         MSG_WM_INITDIALOG(OnInitDialog)
         MSG_WM_CLOSE(OnCancel)
         CHAIN_MSG_MAP(SHostDialog)
     END_MSG_MAP()
 };
 // Native child HWNDs need an opaque host. The gallery itself is layered.
-class CNativePreviewDialog : public SHostDialog {
+class CNativePreviewDialog
+    : public SHostDialog
+    , public SDpiHandler<CNativePreviewDialog> {
   public:
     CNativePreviewDialog()
         : SHostDialog(_T("layout:gallery_native"))
@@ -62,8 +67,41 @@ class CNativePreviewDialog : public SHostDialog {
         // Create the native child only after its SOUI layout is measurable.
         // Early init during XML loading otherwise starts it at 0 x 0.
         GetRoot()->UpdateLayout();
+        FluentDemo::ApplyRoundedWindowRegion(*this);
+        if (m_shadow.Initialize())
+            m_shadow.Sync(*this, false);
         SRealWnd *native = FindChildByName2<SRealWnd>(L"sample_realwnd");
         return native && ::IsWindow(native->GetRealHwnd(TRUE));
+    }
+    void OnScaleChanged(int nScale)
+    {
+        SHostDialog::OnScaleChanged(nScale);
+        FluentDemo::ApplyRoundedWindowRegion(*this);
+        if (m_shadow.Valid() && ::IsWindowVisible(m_hWnd))
+            m_shadow.Sync(*this, true);
+    }
+    void OnShowWindow(BOOL bShow, UINT)
+    {
+        if (!bShow && m_shadow.Valid())
+            m_shadow.Hide();
+        SetMsgHandled(FALSE);
+    }
+    void OnWindowPosChanged(LPWINDOWPOS)
+    {
+        if (m_shadow.Valid() && ::IsWindowVisible(m_hWnd))
+            m_shadow.Sync(*this, true);
+        SetMsgHandled(FALSE);
+    }
+    void OnActivate(UINT nState, BOOL, HWND)
+    {
+        if (nState != WA_INACTIVE && m_shadow.Valid() && ::IsWindowVisible(m_hWnd))
+            m_shadow.Sync(*this, true);
+        SetMsgHandled(FALSE);
+    }
+    void OnDestroy()
+    {
+        m_shadow.Destroy();
+        SetMsgHandled(FALSE);
     }
     void OnDone()
     {
@@ -84,6 +122,7 @@ class CNativePreviewDialog : public SHostDialog {
     }
 
   private:
+    FluentDemo::NonLayeredShadow m_shadow;
     EVENT_MAP_BEGIN()
         EVENT_NAME_COMMAND(L"btn_close", OnDone)
         EVENT_NAME_COMMAND(L"native_done", OnDone)
@@ -91,7 +130,12 @@ class CNativePreviewDialog : public SHostDialog {
         EVENT_NAME_HANDLER(L"sample_realwnd", EventRealWndDestroy::EventID, OnDestroyNative)
     EVENT_MAP_END2(SHostDialog)
     BEGIN_MSG_MAP_EX(CNativePreviewDialog)
+        CHAIN_MSG_MAP(SDpiHandler<CNativePreviewDialog>)
         MSG_WM_INITDIALOG(OnInitDialog)
+        MSG_WM_SHOWWINDOW(OnShowWindow)
+        MSG_WM_WINDOWPOSCHANGED(OnWindowPosChanged)
+        MSG_WM_ACTIVATE(OnActivate)
+        MSG_WM_DESTROY(OnDestroy)
         CHAIN_MSG_MAP(SHostDialog)
     END_MSG_MAP()
 };
@@ -108,7 +152,12 @@ GalleryMainDialog::GalleryMainDialog()
     , m_modalPreviousFocus(0)
 {
     for (int index = 0; index < 4; ++index)
-        m_animationFrom[index] = m_animationTo[index] = InitialProgress[index];
+    {
+        m_animationFrom[index] = m_animationTo[index] = static_cast<float>(InitialProgress[index]);
+        m_progress[index] = NULL;
+        m_progressLabels[index] = NULL;
+        m_progressLabelValues[index] = -1;
+    }
 }
 
 BOOL GalleryMainDialog::OnInitDialog(HWND, LPARAM)
@@ -116,6 +165,12 @@ BOOL GalleryMainDialog::OnInitDialog(HWND, LPARAM)
     if (!Gallery::InitializeViews(GetRoot()))
         return FALSE;
     OnThemeChanged();
+    for (int index = 0; index < 4; ++index)
+    {
+        m_progress[index] = FindChildByName2<SProgress>(ProgressNames[index]);
+        m_progressLabels[index] = FindChildByName(ProgressLabels[index]);
+        m_progressLabelValues[index] = -1;
+    }
     m_initialized = true;
     Navigate(Gallery::InitialCategory);
     UpdateProgressLabels();
@@ -219,10 +274,15 @@ void GalleryMainDialog::UpdateProgressLabels()
 {
     for (int index = 0; index < 4; ++index)
     {
-        const int value = FindChildByName2<SProgress>(ProgressNames[index])->GetValue();
+        if (!m_progress[index] || !m_progressLabels[index])
+            continue;
+        const int value = m_progress[index]->GetValue();
+        if (value == m_progressLabelValues[index])
+            continue;
+        m_progressLabelValues[index] = value;
         SStringT label;
         label.Format(index == 3 ? _T("%d / 80") : _T("%d%%"), value);
-        FindChildByName(ProgressLabels[index])->SetWindowText(label);
+        m_progressLabels[index]->SetWindowText(label);
     }
 }
 
@@ -233,11 +293,15 @@ void GalleryMainDialog::OnAnimate()
     const int target[] = { 75, 100, 45, 70 };
     for (int index = 0; index < 4; ++index)
     {
-        m_animationFrom[index] = FindChildByName2<SProgress>(ProgressNames[index])->GetValue();
-        m_animationTo[index] = m_alternateTarget ? target[index] : InitialProgress[index];
+        if (!m_progress[index])
+            continue;
+        m_animationFrom[index] = m_progress[index]->GetDisplayValue();
+        m_animationTo[index] = static_cast<float>(m_alternateTarget ? target[index] : InitialProgress[index]);
     }
     m_animationStart = GetTickCount();
-    SetTimer(ProgressTimer, 16, NULL);
+    // 10ms maps to the 15.6ms Windows timer tick; a 16ms interval skips every
+    // other tick and cuts the frame cadence in half.
+    SetTimer(ProgressTimer, 10, NULL);
     SetStatus(_T("Animating progress  /  Click again to retarget from the current value"));
 }
 
@@ -249,10 +313,16 @@ void GalleryMainDialog::OnTimer(UINT_PTR timer)
         return;
     }
     const DWORD elapsed = GetTickCount() - m_animationStart;
+    const bool finished = elapsed >= AnimationDuration;
     for (int index = 0; index < 4; ++index)
-        FindChildByName2<SProgress>(ProgressNames[index])->SetValue(Gallery::AnimateValue(m_animationFrom[index], m_animationTo[index], elapsed, AnimationDuration));
+    {
+        if (!m_progress[index])
+            continue;
+        m_progress[index]->SetDisplayValue(
+            finished ? m_animationTo[index] : Gallery::AnimateValueFloat(m_animationFrom[index], m_animationTo[index], elapsed, AnimationDuration));
+    }
     UpdateProgressLabels();
-    if (elapsed >= AnimationDuration)
+    if (finished)
     {
         KillTimer(ProgressTimer);
         SetStatus(_T("Animation complete  /  All ranges remain bounded"));
@@ -264,7 +334,8 @@ void GalleryMainDialog::OnReset()
     KillTimer(ProgressTimer);
     m_alternateTarget = false;
     for (int index = 0; index < 4; ++index)
-        FindChildByName2<SProgress>(ProgressNames[index])->SetValue(InitialProgress[index]);
+        if (m_progress[index])
+            m_progress[index]->SetValue(InitialProgress[index]);
     UpdateProgressLabels();
     SetStatus(_T("Progress reset to 25%, 60%, 90%, and custom value 35"));
 }

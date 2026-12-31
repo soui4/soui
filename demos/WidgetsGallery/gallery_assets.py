@@ -49,16 +49,35 @@ def add_skins(colors, frame, skin, asset, svg):
     skin("imgframe", "gallery_toggle", asset("gallery_toggle", svg(320, 40, "".join(cells))),
          states="8", margin="6,6,6,6", checkAsPushdown="0")
 
-    # SSwitch always draws track state 0. Only skinforce follows GetState().
+    # SSwitch draws the track through its eight state frames when trackStates is enabled.
+    switch_fill = colors["gallery_switch_fill"]
+    switch_fill_hover = colors["gallery_switch_fill_hover"]
+    switch_fill_pressed = colors["gallery_switch_fill_pressed"]
+    switch_on = colors["gallery_switch_on"]
+    switch_on_hover = colors["gallery_switch_on_hover"]
+    switch_on_pressed = colors["gallery_switch_on_pressed"]
+    on_accent = colors["fluent_on_accent"]
+
+    def switch_track(fill, border, border_opacity="1"):
+        return (
+            f'<rect x="1" y="1" width="44" height="19" rx="9.5" '
+            f'fill="{fill}" stroke="{border}" stroke-opacity="{border_opacity}" '
+            f'stroke-width="1.5"/>'
+        )
+
     strip(
         "gallery_switch_track",
-        44,
-        24,
+        46,
+        21,
         [
-            (
-                f'<rect x="1" y="1" width="42" height="22" rx="11" '
-                f'fill="{subtle}" stroke="{secondary}" stroke-width="1"/>'
-            ),
+            switch_track(switch_fill, secondary, "0.65"),
+            switch_track(switch_fill_hover, secondary, "0.65"),
+            switch_track(switch_fill_pressed, secondary, "0.65"),
+            switch_track(switch_fill, disabled, "0.55"),
+            switch_track(switch_on, switch_on),
+            switch_track(switch_on_hover, switch_on_hover),
+            switch_track(switch_on_pressed, switch_on_pressed),
+            switch_track(switch_fill, disabled, "0.55"),
         ],
     )
     thumb_colors = (
@@ -66,19 +85,69 @@ def add_skins(colors, frame, skin, asset, svg):
         secondary,
         secondary,
         disabled,
-        accent,
-        accent_hover,
-        accent_pressed,
+        on_accent,
+        on_accent,
+        on_accent,
         disabled,
     )
+    thumb_shapes = []
+    for state, color in enumerate(thumb_colors):
+        if state % 4 == 2:
+            # Pressed/dragging thumb is a horizontal pill that can slide inside the track.
+            thumb_shapes.append(f'<rect x="1.5" y="3.5" width="18" height="14" rx="7" fill="{color}"/>')
+        else:
+            radius = 7 if state % 4 == 1 else 6.5
+            thumb_shapes.append(f'<circle cx="10.5" cy="10.5" r="{radius}" fill="{color}"/>')
+    strip("gallery_switch_thumb", 21, 21, thumb_shapes)
+
+    # Dedicated ComboBox skin set. Keep the shared fluent_edit field, drop button
+    # and list-item skins untouched so only combo controls use these visuals.
+    combo_fills = (
+        colors["gallery_combo_fill"],
+        colors["gallery_combo_fill_hover"],
+        colors["gallery_combo_fill_pressed"],
+        colors["gallery_combo_fill_disabled"],
+    )
+    combo_cells = "".join(
+        f'<g id="state{index}" transform="translate({index * 24}, 0)">'
+        f'<rect width="24" height="24" rx="4" fill="{fill}"/></g>'
+        for index, fill in enumerate(combo_fills)
+    )
+    skin(
+        "imgframe",
+        "gallery_combo",
+        asset("gallery_combo", svg(96, 24, combo_cells)),
+        states="4",
+        margin="5,5,5,5",
+    )
     strip(
-        "gallery_switch_thumb",
-        24,
-        24,
+        "gallery_combo_chevron",
+        16,
+        48,
         [
-            f'<circle cx="12" cy="12" r="{(6, 7, 5, 6)[state % 4]}" fill="{color}"/>'
-            for state, color in enumerate(thumb_colors)
+            '<path d="M2.5 21.25 L8 26.75 L13.5 21.25" fill="none" '
+            f'stroke="{color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'
+            for color in (secondary, text, secondary)
         ],
+    )
+    combo_item_fill = hover
+    combo_item_bodies = (
+        '<rect width="36" height="32" fill="none"/>',
+        f'<rect x="4" y="2" width="28" height="28" rx="4" fill="{combo_item_fill}"/>',
+        f'<rect x="4" y="2" width="28" height="28" rx="4" fill="{combo_item_fill}"/>'
+        f'<rect x="8" y="4" width="3" height="24" rx="1.5" fill="{accent}"/>',
+        '<rect width="36" height="32" fill="none"/>',
+    )
+    combo_item_cells = "".join(
+        f'<g id="state{index}" transform="translate({index * 36}, 0)">{body}</g>'
+        for index, body in enumerate(combo_item_bodies)
+    )
+    skin(
+        "imgframe",
+        "gallery_combo_item",
+        asset("gallery_combo_item", svg(144, 32, combo_item_cells)),
+        states="4",
+        margin="14,6,8,6",
     )
 
     arrow_colors = (secondary, text, accent_pressed, disabled)
@@ -142,20 +211,8 @@ def add_skins(colors, frame, skin, asset, svg):
         ],
     )
 
-    # Twelve actual frames; no SMIL, raster images or external SVG references.
-    strip(
-        "gallery_spinner",
-        24,
-        24,
-        [
-            f'<circle cx="12" cy="12" r="8" fill="none" '
-            f'stroke="{stroke}" stroke-width="2"/>'
-            f'<path d="M12 4a8 8 0 1 1-8 8" fill="none" stroke="{accent}" '
-            f'stroke-width="2" stroke-linecap="round" '
-            f'transform="rotate({state * 30} 12 12)"/>'
-            for state in range(12)
-        ],
-    )
+    # The gallery spinner is painted directly in GallerySpinner.h; no image
+    # skin or SVG frame set is registered for it.
     # Solid geometry also stretches correctly into a horizontal split bar.
     strip(
         "gallery_separator",
@@ -192,12 +249,32 @@ def add_defaults(objects):
     }
     # Do not set imgbtn's skin: caption buttons provide their own skins.
     update("imgbtn", **text)
-    update("toggle", skin="gallery_toggle", focusSkin="gallery_focus")
+    # Continuous eased wheel scrolling for gallery pages and sidebar.
+    update("scrollview", smoothScroll="1", wheelLines="5")
+    update(
+        "radio",
+        cursor="hand",
+        checkedColor="@color/gallery_switch_on",
+        checkedHoverColor="@color/gallery_switch_on_hover",
+        checkedPressedColor="@color/gallery_switch_on_pressed",
+        dotColor="@color/fluent_on_accent",
+        dotRadius="4",
+        dotHoverRadius="5",
+    )
+    update("check", cursor="hand")
+    update("combobox", skin="gallery_combo", btnSkin="gallery_combo_chevron", padding="12dp,0,12dp,0", drawFocusRect="0")
+    update("comboview", skin="gallery_combo", btnSkin="gallery_combo_chevron", padding="12dp,0,12dp,0", drawFocusRect="0")
+    update("toggle", skin="gallery_toggle", focusSkin="gallery_focus", cursor="hand")
     update(
         "switch",
         skin="gallery_switch_track",
         skinforce="gallery_switch_thumb",
         focusable="1",
+        cursor="hand",
+        hoverScale="1.0769",
+        trackStates="1",
+        thumbColor="@color/fluent_text_secondary",
+        thumbCheckedColor="@color/fluent_on_accent",
     )
     update(
         "hotkey",

@@ -800,6 +800,20 @@ class SOUI_EXP SProgress
         return m_bVertical;
     }
 
+    /**
+     * @brief Sets a fractional display value for continuous animation.
+     * @param fValue display value in [min, max]
+     * @details Keeps the closest integer value for GetValue() while drawing
+     *          the bar at sub-percent precision.
+     */
+    void SetDisplayValue(float fValue);
+
+    /**
+     * @brief Gets the current fractional display value.
+     * @return current display value
+     */
+    float GetDisplayValue() const;
+
   protected:
     /**
      * @brief Handle next frame event (ITimelineHandler interface implementation)
@@ -844,6 +858,16 @@ class SOUI_EXP SProgress
      * @brief Progress value
      */
     int m_nValue;
+
+    /**
+     * @brief Fractional display value used while animating continuously
+     */
+    float m_fDisplayValue;
+
+    /**
+     * @brief Whether m_fDisplayValue drives drawing instead of m_nValue
+     */
+    BOOL m_bUseDisplayValue;
 
     /**
      * @brief Whether to show progress value
@@ -1220,7 +1244,9 @@ class SOUI_EXP SIconWnd : public TWindowProxy<IIconWnd> {
  * @details Control used to implement radio box functionality.
  * @usage `<radio checked="1">This is a check-box</radio>`
  */
-class SOUI_EXP SRadioBox : public SWindow {
+class SOUI_EXP SRadioBox
+    : public SWindow
+    , public IAnimatorUpdateListener {
     DEF_SOBJECT(SWindow, L"radio") /**< Define object type as "radio" */
 
     enum
@@ -1316,6 +1342,46 @@ class SOUI_EXP SRadioBox : public SWindow {
     virtual void OnStateChanging(DWORD dwOldState, DWORD dwNewState) OVERRIDE;
 
     /**
+     * @brief Starts eased checked-state hover/press transitions.
+     */
+    virtual void OnStateChanged(DWORD dwOldState, DWORD dwNewState) OVERRIDE;
+
+    /**
+     * @brief Stops radio animators when the container changes.
+     */
+    virtual void OnContainerChanged(ISwndContainer *pOldContainer, ISwndContainer *pNewContainer) OVERRIDE;
+
+    /**
+     * @brief Stops radio animators during destruction.
+     */
+    void OnDestroy();
+
+    /**
+     * @brief Handles animator update callbacks.
+     */
+    STDMETHOD_(void, onAnimationUpdate)(THIS_ IValueAnimator *p) OVERRIDE;
+
+    /**
+     * @brief Animates hover progress toward the target.
+     */
+    void StartHoverAnimation(float fTarget);
+
+    /**
+     * @brief Animates press progress toward the target.
+     */
+    void StartPressAnimation(float fTarget);
+
+    /**
+     * @brief Tests whether the checked vector colors are configured.
+     */
+    BOOL HasCheckedVectorColors() const;
+
+    /**
+     * @brief Draws the checked radio ring and inner dot with eased state values.
+     */
+    void DrawCheckedVector(IRenderTarget *pRT, const CRect &rcRadioBox);
+
+    /**
      * @brief Handle colorize event
      * @param cr color value (COLORREF).
      */
@@ -1374,6 +1440,12 @@ class SOUI_EXP SRadioBox : public SWindow {
             ATTR_ENUM_VALUE(L"bottom", SwndStyle::VAlign_Bottom) /**< Bottom align */
         ATTR_ENUM_END(m_uIconVAlign)
         ATTR_INT(L"sep", m_nRadioBoxSpacing, TRUE) /**< Define spacing attribute */
+        ATTR_COLOR(L"checkedColor", m_crCheckedColor, TRUE)
+        ATTR_COLOR(L"checkedHoverColor", m_crCheckedHoverColor, TRUE)
+        ATTR_COLOR(L"checkedPressedColor", m_crCheckedPressedColor, TRUE)
+        ATTR_COLOR(L"dotColor", m_crCheckedDotColor, TRUE)
+        ATTR_FLOAT(L"dotRadius", m_fDotRadius, FALSE)
+        ATTR_FLOAT(L"dotHoverRadius", m_fDotHoverRadius, FALSE)
     SOUI_ATTRS_END()
 
     /**
@@ -1383,6 +1455,7 @@ class SOUI_EXP SRadioBox : public SWindow {
         MSG_WM_PAINT_EX(OnPaint)        /**< Bind draw message */
         MSG_WM_LBUTTONUP(OnLButtonUp)   /**< Bind left mouse button up message */
         MSG_WM_SETFOCUS_EX2(OnSetFocus) /**< Bind focus change message */
+        MSG_WM_DESTROY(OnDestroy)       /**< Bind destroy message */
     SOUI_MSG_MAP_END()
 
   protected:
@@ -1410,6 +1483,19 @@ class SOUI_EXP SRadioBox : public SWindow {
      * @brief Spacing between the radio button and the text
      */
     int m_nRadioBoxSpacing;
+
+    COLORREF m_crCheckedColor;
+    COLORREF m_crCheckedHoverColor;
+    COLORREF m_crCheckedPressedColor;
+    COLORREF m_crCheckedDotColor;
+    float m_fDotRadius;
+    float m_fDotHoverRadius;
+    float m_fHoverProgress;
+    float m_fHoverTarget;
+    float m_fPressProgress;
+    float m_fPressTarget;
+    SAutoRefPtr<SFloatAnimator> m_hoverAnimator;
+    SAutoRefPtr<SFloatAnimator> m_pressAnimator;
 };
 
 /**

@@ -1013,6 +1013,7 @@ SSkinScrollbar::SSkinScrollbar()
     : m_nMargin(0)
     , m_bHasGripper(FALSE)
     , m_bHasInactive(FALSE)
+    , m_bHasArrow(TRUE)
 {
 }
 
@@ -1118,6 +1119,60 @@ void SSkinScrollbar::_DrawByState(IRenderTarget *pRT, LPCRECT prcDraw, DWORD dwS
     }
 }
 
+void SSkinScrollbar::DrawByStateAnimated(IRenderTarget *pRT, LPCRECT prcDraw, DWORD dwState, BYTE byAlpha, float fHover) const
+{
+    if (!pRT || !prcDraw)
+        return;
+    const int nSbCode = LOWORD(dwState);
+    const int nState = LOBYTE(HIWORD(dwState));
+    const BOOL bVertical = HIBYTE(HIWORD(dwState));
+    if (nState == SBST_INACTIVE || nState == SBST_DISABLE)
+    {
+        _DrawByState(pRT, prcDraw, dwState, byAlpha);
+        return;
+    }
+    if (fHover <= 0.0f)
+    {
+        _DrawByState(pRT, prcDraw, MAKESBSTATE(nSbCode, SBST_NORMAL, bVertical), byAlpha);
+        return;
+    }
+    if (fHover > 1.0f)
+        fHover = 1.0f;
+    const int nOverlayState = nState == SBST_PUSHDOWN ? SBST_PUSHDOWN : SBST_HOVER;
+    if (fHover >= 0.999f)
+    {
+        _DrawByState(pRT, prcDraw, MAKESBSTATE(nSbCode, nOverlayState, bVertical), byAlpha);
+        return;
+    }
+
+    // Cross-fade the resting frame into the hover frame while revealing it
+    // from the window edge so the scrollbar visibly widens toward the content.
+    const BYTE byBaseAlpha = (BYTE)(byAlpha * (1.0f - fHover) + 0.5f);
+    if (byBaseAlpha > 0)
+        _DrawByState(pRT, prcDraw, MAKESBSTATE(nSbCode, SBST_NORMAL, bVertical), byBaseAlpha);
+
+    const BYTE byHoverAlpha = (BYTE)(byAlpha * fHover + 0.5f);
+    if (byHoverAlpha == 0)
+        return;
+    const int nFull = bVertical ? (prcDraw->right - prcDraw->left) : (prcDraw->bottom - prcDraw->top);
+    if (nFull <= 0)
+        return;
+    int nCollapsed = MulDiv(2, GetScale(), 100);
+    if (nCollapsed < 1)
+        nCollapsed = 1;
+    if (nCollapsed > nFull)
+        nCollapsed = nFull;
+    const int nReveal = nCollapsed + (int)((nFull - nCollapsed) * fHover + 0.5f);
+    CRect rcClip = *prcDraw;
+    if (bVertical)
+        rcClip.left = rcClip.right - nReveal;
+    else
+        rcClip.top = rcClip.bottom - nReveal;
+    pRT->PushClipRect(&rcClip, RGN_AND);
+    _DrawByState(pRT, prcDraw, MAKESBSTATE(nSbCode, nOverlayState, bVertical), byHoverAlpha);
+    pRT->PopClip();
+}
+
 void SSkinScrollbar::_Scale(ISkinObj *skinObj, int nScale)
 {
     __baseCls::_Scale(skinObj, nScale);
@@ -1133,6 +1188,7 @@ void SSkinScrollbar::_Scale(ISkinObj *skinObj, int nScale)
     }
     pRet->m_bHasInactive = m_bHasInactive;
     pRet->m_bHasGripper = m_bHasGripper;
+    pRet->m_bHasArrow = m_bHasArrow;
 }
 
 int SSkinScrollbar::GetIdealSize() const

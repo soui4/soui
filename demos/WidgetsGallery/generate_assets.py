@@ -27,12 +27,24 @@ PALETTES = {
     "light": {
         "gallery_sidebar": "#F7F8FA", "gallery_canvas": "#F3F5F8",
         "gallery_subtle": "#F7F9FC", "gallery_stroke": "#E5E5E5",
+        "gallery_switch_fill": "#F7F9FC", "gallery_switch_fill_hover": "#EEF1F6",
+        "gallery_switch_fill_pressed": "#E2E7EF",
+        "gallery_switch_on": "#0067C0", "gallery_switch_on_hover": "#0057A5",
+        "gallery_switch_on_pressed": "#004887",
+        "gallery_combo_fill": "#F2F2F2", "gallery_combo_fill_hover": "#E9E9E9",
+        "gallery_combo_fill_pressed": "#DFDFDF", "gallery_combo_fill_disabled": "#FAFAFA",
         "gallery_success": "#0F7B0F", "gallery_warning": "#B96B00",
         "gallery_lilac": "#7664CA",
     },
     "dark": {
         "gallery_sidebar": "#202020", "gallery_canvas": "#1C1C1C",
         "gallery_subtle": "#252525", "gallery_stroke": "#3A3A3A",
+        "gallery_switch_fill": "#252525", "gallery_switch_fill_hover": "#1D1D1D",
+        "gallery_switch_fill_pressed": "#161616",
+        "gallery_switch_on": "#4CC2FF", "gallery_switch_on_hover": "#3EB2EA",
+        "gallery_switch_on_pressed": "#34A4D8",
+        "gallery_combo_fill": "#343434", "gallery_combo_fill_hover": "#3C3C3C",
+        "gallery_combo_fill_pressed": "#2C2C2C", "gallery_combo_fill_disabled": "#2D2D2D",
         "gallery_success": "#6CCB5F", "gallery_warning": "#FFBD66",
         "gallery_lilac": "#B8A2FF",
     },
@@ -244,10 +256,14 @@ def generate():
         frame("gallery_subtle", (colors["gallery_subtle"],), radius=8, margin=9)
         frame("gallery_badge", (selected,), radius=4)
         frame("gallery_quiet", ("none", hover, pushed, "none"))
-        # GalleryButton paints this ring only when keyboard focus is visible.
-        # A transparent center leaves primary/secondary button fills untouched.
+        # Focus visuals are painted only while keyboard focus is visible.
+        # gallery_focus stays the compact inset ring used by toggles and tabs;
+        # gallery_focus_ring is the WinUI-style outer dual ring for buttons.
         focus = svg(24, 24, f'<rect x="1" y="1" width="22" height="22" rx="4" fill="none" stroke="{colors["fluent_text"]}" stroke-width="2"/>')
         skin("imgframe", "gallery_focus", asset("gallery_focus", focus), states="1", margin="7,7,7,7")
+        focus_ring = svg(32, 32, '<rect x="1" y="1" width="30" height="30" rx="6" fill="none" stroke="#FFFFFF" stroke-width="2"/>'
+                                 '<rect x="2.5" y="2.5" width="27" height="27" rx="4.5" fill="none" stroke="#000000" stroke-width="1"/>')
+        skin("imgframe", "gallery_focus_ring", asset("gallery_focus_ring", focus_ring), states="1", margin="10,10,10,10")
 
         track = "#DFE4EB" if variant == "light" else "#454545"
         for name, fill in (("gallery_progress_track", track),
@@ -286,6 +302,11 @@ def generate():
 
     definitions = ET.parse(REPO / "demos/fluent/controls.xml").getroot()
     definitions.insert(0, ET.Element("unit", defUnit="dp"))
+    caret = definitions.find("caret")
+    if caret is None:
+        caret = ET.Element("caret")
+        definitions.insert(1, caret)
+    caret.set("color", "@color/fluent_text")
     # No fixed color domain here: Theme owns the replaceable light/dark domains.
     style = definitions.find("style")
     style.find("class[@name='fluent_text_secondary']").set("font", "size:14")
@@ -295,8 +316,7 @@ def generate():
         node = ET.SubElement(style, "class", name=name, skin=skin_name, colorText="@color/fluent_text")
         if name in {"gallery_nav", "gallery_nav_selected", "gallery_quiet"}:
             node.set("cursor", "hand")
-            for attribute in ("colorTextHover", "colorTextPush"):
-                node.set(attribute, "@color/fluent_text")
+            node.set("colorTextHover", "@color/fluent_text")
             node.set("colorTextDisable", "@color/fluent_text_disabled")
     objects = definitions.find("objattr")
     gallery_button = copy.deepcopy(objects.find("button"))
@@ -308,8 +328,10 @@ def generate():
     objects.append(gallery_tabs)
     ET.SubElement(objects, "text", noPrefix="1")
     ET.SubElement(objects, "progress", bkgndSkin="gallery_progress_track", posSkin="gallery_progress_blue", colorText="@color/fluent_text", showText="0")
-    ET.SubElement(objects, "sliderbar", bkgndSkin="gallery_progress_track", posSkin="gallery_progress_blue", thumbSkin="gallery_slider_thumb", colorText="@color/fluent_text", sepColor="@color/gallery_stroke", showText="0")
-    ET.SubElement(objects, "treectrl", toggleSkin="gallery_tree_toggle", checkSkin="_skin.sys.tree.checkbox", lineSkin="_skin.sys.tree.lines", itemSkin="gallery_nav_selected", colorText="@color/fluent_text", colorTextPush="@color/fluent_text", colorItemBkgnd="@color/fluent_card_bg", colorItemSelBkgnd="@color/gallery_subtle", hasLines="0", itemHeight="32dp", itemMargin="8dp", indent="20dp")
+    ET.SubElement(objects, "sliderbar", bkgndSkin="gallery_progress_track", posSkin="gallery_progress_blue", thumbSkin="gallery_slider_thumb", colorText="@color/fluent_text", sepColor="@color/gallery_stroke", showText="0",
+                  thumbBgColor="@color/fluent_card_bg", thumbBorderColor="@color/gallery_stroke", thumbColor="@color/fluent_accent", thumbHoverColor="@color/fluent_accent_hover", thumbPressedColor="@color/fluent_accent_pressed", thumbDisableColor="@color/fluent_text_disabled",
+                  thumbDotRadius="5", thumbDotHoverRadius="6", thumbDotPressedRadius="4")
+    ET.SubElement(objects, "treectrl", toggleSkin="gallery_tree_toggle", checkSkin="_skin.sys.tree.checkbox", lineSkin="_skin.sys.tree.lines", itemSkin="gallery_nav_selected", colorText="@color/fluent_text", colorItemBkgnd="@color/fluent_card_bg", colorItemSelBkgnd="@color/gallery_subtle", hasLines="0", itemHeight="32dp", itemMargin="8dp", indent="20dp")
     gallery_assets.add_defaults(objects)
     combo_view = copy.deepcopy(objects.find("combobox"))
     combo_view.tag = "comboview"
@@ -407,11 +429,26 @@ def audit(allow_pending_layout=False):
         assert ring.get("fill") == "none" and ring.get("stroke-width") == "2" and ring.get("rx") == "4"
         theme_colors = documents[(UIRES / f"values/theme_color_{variant}.xml").resolve()].find("color")
         assert ring.get("stroke") == theme_colors.find("fluent_text").get("value")
+        focus_ring = by_name["gallery_focus_ring"]
+        assert focus_ring.tag == "imgframe" and focus_ring.get("states") == "1" and focus_ring.get("margin") == "10,10,10,10"
+        kind, resource = focus_ring.get("src").split(":", 1)
+        ring_svg = documents[entries[(kind.casefold(), resource.casefold())]]
+        assert ring_svg.get("viewBox") == "0 0 32 32"
     for control in ("progress", "sliderbar"):
         defaults = definitions.find(f"objattr/{control}")
         assert defaults.get("bkgndSkin") == "gallery_progress_track"
         assert defaults.get("posSkin") == "gallery_progress_blue"
         assert "bgSkin" not in defaults.attrib
+    slider = definitions.find("objattr/sliderbar")
+    assert slider.get("thumbBgColor") == "@color/fluent_card_bg"
+    assert slider.get("thumbBorderColor") == "@color/gallery_stroke"
+    assert slider.get("thumbColor") == "@color/fluent_accent"
+    assert slider.get("thumbHoverColor") == "@color/fluent_accent_hover"
+    assert slider.get("thumbPressedColor") == "@color/fluent_accent_pressed"
+    assert slider.get("thumbDisableColor") == "@color/fluent_text_disabled"
+    assert slider.get("thumbDotRadius") == "5"
+    assert slider.get("thumbDotHoverRadius") == "6"
+    assert slider.get("thumbDotPressedRadius") == "4"
     return {"indexed_files": len(entries), "parsed_xml_svg": len(documents),
             "skins_per_theme": len(skins["light"]), "tokens_per_theme": len(tokens["light"]),
             "icons_per_theme": len(ICONS), "pending_layouts": pending,

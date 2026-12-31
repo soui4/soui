@@ -1,3 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="44" height="24" viewBox="0 0 44 24">
-<g id="state0" transform="translate(0,0)"><rect x="1" y="1" width="42" height="22" rx="11" fill="#F7F9FC" stroke="#616161" stroke-width="1"/></g>
+<svg xmlns="http://www.w3.org/2000/svg" width="368" height="21" viewBox="0 0 368 21">
+<g id="state0" transform="translate(0,0)"><rect x="1" y="1" width="44" height="19" rx="9.5" fill="#F7F9FC" stroke="#616161" stroke-opacity="0.65" stroke-width="1.5"/></g>
+<g id="state1" transform="translate(46,0)"><rect x="1" y="1" width="44" height="19" rx="9.5" fill="#EEF1F6" stroke="#616161" stroke-opacity="0.65" stroke-width="1.5"/></g>
+<g id="state2" transform="translate(92,0)"><rect x="1" y="1" width="44" height="19" rx="9.5" fill="#E2E7EF" stroke="#616161" stroke-opacity="0.65" stroke-width="1.5"/></g>
+<g id="state3" transform="translate(138,0)"><rect x="1" y="1" width="44" height="19" rx="9.5" fill="#F7F9FC" stroke="#9B9B9B" stroke-opacity="0.55" stroke-width="1.5"/></g>
+<g id="state4" transform="translate(184,0)"><rect x="1" y="1" width="44" height="19" rx="9.5" fill="#0067C0" stroke="#0067C0" stroke-opacity="1" stroke-width="1.5"/></g>
+<g id="state5" transform="translate(230,0)"><rect x="1" y="1" width="44" height="19" rx="9.5" fill="#0057A5" stroke="#0057A5" stroke-opacity="1" stroke-width="1.5"/></g>
+<g id="state6" transform="translate(276,0)"><rect x="1" y="1" width="44" height="19" rx="9.5" fill="#004887" stroke="#004887" stroke-opacity="1" stroke-width="1.5"/></g>
+<g id="state7" transform="translate(322,0)"><rect x="1" y="1" width="44" height="19" rx="9.5" fill="#F7F9FC" stroke="#9B9B9B" stroke-opacity="0.55" stroke-width="1.5"/></g>
 </svg>

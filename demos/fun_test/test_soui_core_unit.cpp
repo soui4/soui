@@ -42,6 +42,22 @@ TEST(soui_layout_size, invalid_size_does_not_produce_pixels)
     EXPECT_EQ(size.toPixelSize(200), 0);
 }
 
+TEST(soui_style, pressed_text_color_is_derived_when_color_text_push_is_absent)
+{
+    SwndStyle style;
+    style.SetTextColor(0, RGBA(0xFF, 0xFF, 0xFF, 0xFF));
+    EXPECT_EQ(style.GetTextColor(2), RGBA(0xCC, 0xCC, 0xCC, 0xFF));
+
+    style.SetTextColor(0, RGBA(0, 0, 0, 0xFF));
+    EXPECT_EQ(style.GetTextColor(2), RGBA(0x33, 0x33, 0x33, 0xFF));
+
+    style.SetTextColor(2, RGBA(0x12, 0x34, 0x56, 0xFF));
+    EXPECT_EQ(style.GetTextColor(2), RGBA(0x12, 0x34, 0x56, 0xFF));
+
+    SwndStyle unset;
+    EXPECT_EQ(unset.GetTextColor(2), CR_INVALID);
+}
+
 TEST(soui_distributed_text, gap_calculation_respects_edge_cases)
 {
     // 剩余空间按字符间隙数（n-1）向下取整，零头留在右侧。

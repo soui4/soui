@@ -1,10 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="192" height="24" viewBox="0 0 192 24">
-<g id="state0" transform="translate(0,0)"><circle cx="12" cy="12" r="6" fill="#C8C8C8"/></g>
-<g id="state1" transform="translate(24,0)"><circle cx="12" cy="12" r="7" fill="#C8C8C8"/></g>
-<g id="state2" transform="translate(48,0)"><circle cx="12" cy="12" r="5" fill="#C8C8C8"/></g>
-<g id="state3" transform="translate(72,0)"><circle cx="12" cy="12" r="6" fill="#5C5C5C"/></g>
-<g id="state4" transform="translate(96,0)"><circle cx="12" cy="12" r="6" fill="#60CDFF"/></g>
-<g id="state5" transform="translate(120,0)"><circle cx="12" cy="12" r="7" fill="#7BD9FF"/></g>
-<g id="state6" transform="translate(144,0)"><circle cx="12" cy="12" r="5" fill="#54C7F5"/></g>
-<g id="state7" transform="translate(168,0)"><circle cx="12" cy="12" r="6" fill="#5C5C5C"/></g>
+<svg xmlns="http://www.w3.org/2000/svg" width="168" height="21" viewBox="0 0 168 21">
+<g id="state0" transform="translate(0,0)"><circle cx="10.5" cy="10.5" r="6.5" fill="#C8C8C8"/></g>
+<g id="state1" transform="translate(21,0)"><circle cx="10.5" cy="10.5" r="7" fill="#C8C8C8"/></g>
+<g id="state2" transform="translate(42,0)"><rect x="1.5" y="3.5" width="18" height="14" rx="7" fill="#C8C8C8"/></g>
+<g id="state3" transform="translate(63,0)"><circle cx="10.5" cy="10.5" r="6.5" fill="#5C5C5C"/></g>
+<g id="state4" transform="translate(84,0)"><circle cx="10.5" cy="10.5" r="6.5" fill="#000000"/></g>
+<g id="state5" transform="translate(105,0)"><circle cx="10.5" cy="10.5" r="7" fill="#000000"/></g>
+<g id="state6" transform="translate(126,0)"><rect x="1.5" y="3.5" width="18" height="14" rx="7" fill="#000000"/></g>
+<g id="state7" transform="translate(147,0)"><circle cx="10.5" cy="10.5" r="6.5" fill="#5C5C5C"/></g>
 </svg>

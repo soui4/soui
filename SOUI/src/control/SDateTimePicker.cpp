@@ -98,6 +98,10 @@ SWindow *SDateTimePicker::GetDropDownOwner()
 void SDateTimePicker::OnCreateDropDown(SDropDownWnd *pDropDown)
 {
     GetContainer()->OnDropdownState(pDropDown, TRUE);
+    // The popup is created at 100%; inherit the picker's scale before the
+    // calendar is reparented so its metrics and fonts match the authored dp
+    // geometry (and the popup rectangle calculated in DropDown).
+    pDropDown->GetRoot()->SDispatchMessage(UM_SETSCALE, GetScale(), 0);
     m_pCalendar->SetShowType(SHOW_MONTH);
     m_pCalendar->SetDate(m_sysTime.wYear, m_sysTime.wMonth, m_sysTime.wDay);
     // pDropDown->SetAttribute(L"sendWheel2Hover", L"1", TRUE);
@@ -708,7 +712,15 @@ void SDateTimePicker::DropDown()
     SLayoutSize nWid;
     nWid.setSize((float)m_nDropWidth, dp);
     bool bDown = CalcPopupRect(nWid.toPixelSize(GetScale()), rcPopup);
-    m_pDropDownWnd->Create(rcPopup, 0);
+    if (!m_pDropDownWnd->Create(rcPopup, 0))
+    {
+        delete m_pDropDownWnd;
+        m_pDropDownWnd = NULL;
+        return;
+    }
+    // The calendar surface has rounded transparent corners; a non-layered
+    // GDI popup would expose its cleared black surface outside the card.
+    m_pDropDownWnd->SetTranslucent(TRUE);
 
     m_pDropDownWnd->SetWindowPos(HWND_TOP, 0, 0, 0, 0, SWP_SHOWWINDOW | SWP_NOMOVE | SWP_NOZORDER | SWP_NOSIZE | SWP_NOACTIVATE);
 

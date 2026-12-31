@@ -508,11 +508,12 @@ TEST(soui_panel_wheel, wheel_direction_matches_win32_delta)
     const int nStart = p->GetScrollPos(TRUE);
     ASSERT_GT(nStart, 20) << "test needs room to scroll both ways";
 
+    const int nLine = 40; // SPanel default line height at 100% DPI
     p->SSendMessage(WM_MOUSEWHEEL, MAKEWPARAM(0, WHEEL_DELTA), MAKELPARAM(20, 20));
-    EXPECT_LT(p->GetScrollPos(TRUE), nStart) << "positive delta must scroll up";
+    EXPECT_EQ(nStart - nLine, p->GetScrollPos(TRUE)) << "one notch must scroll one full line up";
 
     p->SSendMessage(WM_MOUSEWHEEL, MAKEWPARAM(0, (WORD)(short)(-2 * WHEEL_DELTA)), MAKELPARAM(20, 20));
-    EXPECT_GT(p->GetScrollPos(TRUE), nStart) << "negative delta must scroll down";
+    EXPECT_EQ(nStart + nLine, p->GetScrollPos(TRUE)) << "two notches must scroll two full lines down";
 
     root.DestroyAllChildren();
 }

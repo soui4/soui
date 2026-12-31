@@ -3,30 +3,120 @@
 #include <control/SCmnCtrl.h>
 #include <control/STabCtrl.h>
 #include <control/SRebar.h>
+#include <core/SFocusManager.h>
 #include <res.mgr/SUiDef.h>
 
 // Keep native SButton keyboard/command semantics; replace only its legacy
-// dotted focus rectangle with a theme-aware Fluent ring in this executable.
+// dotted focus rectangle with a WinUI-style outer focus ring shown for
+// keyboard focus, not for pointer clicks.
 class GalleryButton : public SNS::SButton {
     DEF_SOBJECT(SNS::SButton, L"gallerybutton")
 
+  public:
+    GalleryButton()
+        : m_bKeyboardFocus(FALSE)
+    {
+    }
+
   protected:
+    void OnSetFocus(SWND wndOld, SNS::SFocusManager::FocusChangeReason reason)
+    {
+        m_bKeyboardFocus = reason == SNS::SFocusManager::kReasonFocusTraversal;
+        InvalidateFocusRing();
+        SNS::SWindow::OnSetFocus(wndOld);
+    }
+
+    void OnKillFocus(SWND wndFocus)
+    {
+        m_bKeyboardFocus = FALSE;
+        InvalidateFocusRing();
+        SNS::SWindow::OnKillFocus(wndFocus);
+    }
+
+    void OnLButtonDown(UINT nFlags, CPoint pt)
+    {
+        // Pointer clicks (including on an already keyboard-focused button)
+        // do not present the keyboard focus ring.
+        if (m_bKeyboardFocus)
+        {
+            m_bKeyboardFocus = FALSE;
+            InvalidateFocusRing();
+        }
+        SNS::SWindow::OnLButtonDown(nFlags, pt);
+    }
+
     void DrawFocus(SNS::IRenderTarget *target)
     {
-        if (!IsFocusable() || !m_bDrawFocusRect)
+        if (!IsFocusable() || !m_bDrawFocusRect || !m_bKeyboardFocus)
             return;
-        if (SNS::ISkinObj *focus = GETSKIN(L"gallery_focus", GetScale()))
+        const int scale = GetScale();
+        CRect bounds;
+        GetClientRect(&bounds);
+        const int pad = MulDiv(3, scale, 100);
+        CRect ring = bounds;
+        ring.InflateRect(pad, pad);
+        if (CanDrawOuterRing(ring))
         {
-            CRect bounds;
-            GetClientRect(&bounds);
-            bounds.DeflateRect(2, 2);
+            if (SNS::ISkinObj *focus = GETSKIN(L"gallery_focus_ring", scale))
+            {
+                focus->DrawByIndex(target, ring, 0);
+                return;
+            }
+        }
+        // Edge-to-edge rows (such as the sidebar navigation) cannot fit the
+        // outer ring; keep the original inset ring for them.
+        if (SNS::ISkinObj *focus = GETSKIN(L"gallery_focus", scale))
+        {
+            const int inset = MulDiv(2, scale, 100);
+            bounds.DeflateRect(inset, inset);
             focus->DrawByIndex(target, bounds, 0);
         }
     }
+
+    BOOL CanDrawOuterRing(const CRect &ring) const
+    {
+        SWindow *root = GetRoot();
+        if (root)
+        {
+            CRect rcRoot = root->GetClientRect();
+            if ((ring & rcRoot) != ring)
+                return FALSE;
+        }
+        for (SWindow *parent = GetParent(); parent; parent = parent->GetParent())
+        {
+            if (!parent->IsClipClient())
+                continue;
+            CRect rcClip = parent->GetClientRect();
+            if ((ring & rcClip) != ring)
+                return FALSE;
+        }
+        return TRUE;
+    }
+
+    void InvalidateFocusRing()
+    {
+        SWindow *root = GetRoot();
+        if (!root || !root->GetContainer())
+            return;
+        CRect ring = GetClientRect();
+        const int pad = MulDiv(3, GetScale(), 100);
+        ring.InflateRect(pad, pad);
+        root->GetContainer()->OnRedraw(&ring, FALSE);
+    }
+
+    BOOL m_bKeyboardFocus;
+
+  protected:
+    SOUI_MSG_MAP_BEGIN()
+        MSG_WM_LBUTTONDOWN(OnLButtonDown)
+        MSG_WM_LBUTTONDBLCLK(OnLButtonDown)
+        MSG_WM_SETFOCUS_EX2(OnSetFocus)
+        MSG_WM_KILLFOCUS_EX(OnKillFocus)
+    SOUI_MSG_MAP_END()
 };
 
-// STabCtrl paints its focus inside OnPaint instead of calling DrawFocus.
-// Keep its header/input implementation and decorate only the selected item.
+// Tabs communicate selection with the accent underline; an extra focus
+// rectangle around the selected tab looks out of place, so suppress it.
 class GalleryTabCtrl : public SNS::STabCtrl {
     DEF_SOBJECT(SNS::STabCtrl, L"gallerytabs")
 
@@ -37,18 +127,13 @@ class GalleryTabCtrl : public SNS::STabCtrl {
     }
 
   protected:
-    void DrawItem(SNS::IRenderTarget *target, const CRect &item, int index, DWORD state)
+    int GetItemTextState(int iItem, DWORD dwState) const
     {
-        SNS::STabCtrl::DrawItem(target, item, index, state);
-        if (index == GetCurSel() && IsFocused() && IsFocusable())
-        {
-            if (SNS::ISkinObj *focus = GETSKIN(L"gallery_focus", GetScale()))
-            {
-                CRect bounds(item);
-                bounds.DeflateRect(3, 3);
-                focus->DrawByIndex(target, bounds, 0);
-            }
-        }
+        if (iItem == m_nPressedTabItem)
+            return 2; // click_down tone; auto-derived when colorTextPush is unset
+        if (iItem == m_nCurrentPage)
+            return 0; // selected tab keeps the primary text tone
+        return SNS::STabCtrl::GetItemTextState(iItem, dwState);
     }
 };
 

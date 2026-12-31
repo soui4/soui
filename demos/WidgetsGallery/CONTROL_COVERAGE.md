@@ -105,7 +105,7 @@
 |---|---|---|---|---|
 | `SImageWnd` | `img` | gallery_icon_layout | `sample_image` | live |
 | `SIconWnd` | `icon` | SVG-to-HICON / gallery_icon_layout | `sample_icon` | live |
-| `SAnimateImgWnd` | `animateimg` | gallery_spinner | `sample_animateimg` | live |
+| `SAnimateImgWnd` | `animateimg` | programmatic arc / theme color tokens | `sample_animateimg` | live |
 
 ## Typography
 

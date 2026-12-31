@@ -259,7 +259,12 @@ inline void AdjustPosition(Attachment &attachment, WINDOWPOS &position)
             return;
         if (buddy.Width() <= 0 || buddy.Height() <= 0)
             return;
-        placement = Geometry::PlaceCombo(buddy, position.cy, WorkArea(buddy), root->GetScale());
+        // The dedicated gallery_combo / gallery_combo_chevron skin covers its
+        // input field when the dropdown opens; other scroll/list skins keep the
+        // regular below/above placement.
+        const bool coverOwner = attachment.owner
+                                && (attachment.owner->IsClass(L"combobox") || attachment.owner->IsClass(L"comboview"));
+        placement = Geometry::PlaceCombo(buddy, position.cy, WorkArea(buddy), root->GetScale(), coverOwner);
     }
     else if (attachment.parent && Attachments().count(attachment.parent))
     {

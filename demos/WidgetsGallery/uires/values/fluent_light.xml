@@ -10,7 +10,7 @@
   <imgframe name="_skin.sys.list.item" src="SVG:FL_LIST_ITEM" states="4" margin="5,5,5,5" />
   <imgframe name="_skin.sys.tab.page" src="SVG:FL_TAB_PAGE" states="4" margin="5,2,5,7" />
   <imgframe name="_skin.sys.tab.header" src="SVG:FL_TAB_HEADER" states="4" margin="3,3,3,3" />
-  <scrollbar name="_skin.sys.scrollbar" src="SVG:FL_SCROLLBAR" margin="4" hasgripper="0" />
+  <scrollbar name="_skin.sys.scrollbar" src="SVG:FL_SCROLLBAR" margin="4" hasgripper="0" hasarrow="1" />
   <imglist name="_skin.sys.menu.check" src="SVG:FL_MENU_CHECK" states="3" />
   <imglist name="_skin.sys.menu.sep" src="SVG:FL_MENU_SEP" />
   <imglist name="_skin.sys.menu.arrow" src="SVG:FL_MENU_ARROW" states="2" />
@@ -32,8 +32,11 @@
   <imglist name="fluent_btn_icon_theme" src="SVG:FL_BTN_ICON_THEME" states="4" />
   <imgframe name="_skin.sys.btn.normal" src="SVG:FL_BTN_SECONDARY" states="4" margin="6,6,6,6" />
   <imgframe name="gallery_toggle" src="SVG:GALLERY_LIGHT_GALLERY_TOGGLE" states="8" margin="6,6,6,6" checkAsPushdown="0" />
-  <imglist name="gallery_switch_track" src="SVG:GALLERY_LIGHT_GALLERY_SWITCH_TRACK" states="1" />
+  <imglist name="gallery_switch_track" src="SVG:GALLERY_LIGHT_GALLERY_SWITCH_TRACK" states="8" checkAsPushdown="0" />
   <imglist name="gallery_switch_thumb" src="SVG:GALLERY_LIGHT_GALLERY_SWITCH_THUMB" states="8" checkAsPushdown="0" />
+  <imgframe name="gallery_combo" src="SVG:GALLERY_LIGHT_GALLERY_COMBO" states="4" margin="5,5,5,5" />
+  <imglist name="gallery_combo_chevron" src="SVG:GALLERY_LIGHT_GALLERY_COMBO_CHEVRON" states="3" />
+  <imgframe name="gallery_combo_item" src="SVG:GALLERY_LIGHT_GALLERY_COMBO_ITEM" states="4" margin="14,6,8,6" />
   <imglist name="gallery_arrow_up" src="SVG:GALLERY_LIGHT_GALLERY_ARROW_UP" states="4" />
   <imglist name="gallery_arrow_down" src="SVG:GALLERY_LIGHT_GALLERY_ARROW_DOWN" states="4" />
   <imglist name="gallery_arrow_prev" src="SVG:GALLERY_LIGHT_GALLERY_ARROW_PREV" states="4" />
@@ -42,7 +45,6 @@
   <imglist name="gallery_sort" src="SVG:GALLERY_LIGHT_GALLERY_SORT" states="2" />
   <imglist name="gallery_toolbar_icons" src="SVG:GALLERY_LIGHT_GALLERY_TOOLBAR_ICONS" states="3" />
   <imglist name="gallery_image_button" src="SVG:GALLERY_LIGHT_GALLERY_IMAGE_BUTTON" states="4" />
-  <imglist name="gallery_spinner" src="SVG:GALLERY_LIGHT_GALLERY_SPINNER" states="12" />
   <imglist name="gallery_separator" src="SVG:GALLERY_LIGHT_GALLERY_SEPARATOR" states="1" />
   <imgframe name="gallery_nav" src="SVG:GALLERY_LIGHT_GALLERY_NAV" states="4" margin="6,6,6,6" />
   <imgframe name="gallery_nav_selected" src="SVG:GALLERY_LIGHT_GALLERY_NAV_SELECTED" states="4" margin="6,6,6,6" />
@@ -51,6 +53,7 @@
   <imgframe name="gallery_badge" src="SVG:GALLERY_LIGHT_GALLERY_BADGE" states="1" margin="6,6,6,6" />
   <imgframe name="gallery_quiet" src="SVG:GALLERY_LIGHT_GALLERY_QUIET" states="4" margin="6,6,6,6" />
   <imgframe name="gallery_focus" src="SVG:GALLERY_LIGHT_GALLERY_FOCUS" states="1" margin="7,7,7,7" />
+  <imgframe name="gallery_focus_ring" src="SVG:GALLERY_LIGHT_GALLERY_FOCUS_RING" states="1" margin="10,10,10,10" />
   <imgframe name="gallery_progress_track" src="SVG:GALLERY_LIGHT_GALLERY_PROGRESS_TRACK" states="1" margin="2,1,2,1" />
   <imgframe name="gallery_progress_blue" src="SVG:GALLERY_LIGHT_GALLERY_PROGRESS_BLUE" states="1" margin="2,1,2,1" />
   <imgframe name="gallery_progress_green" src="SVG:GALLERY_LIGHT_GALLERY_PROGRESS_GREEN" states="1" margin="2,1,2,1" />

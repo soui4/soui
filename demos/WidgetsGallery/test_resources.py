@@ -239,6 +239,229 @@ class GalleryResourceContracts(unittest.TestCase):
                         self.assertTrue(skin.get("src"))
 
 
+    def test_selection_controls_support_pointer_and_switch_growth_states(self) -> None:
+        init = ET.parse(self.entries[("uidef", "xml_init")]).getroot()
+        objattr = init.find("objattr")
+        for tag in ("radio", "check", "toggle", "switch"):
+            with self.subTest(control=tag):
+                self.assertEqual(objattr.find(tag).get("cursor"), "hand")
+        switch = objattr.find("switch")
+        self.assertGreater(float(switch.get("hoverScale", "1")), 1.0)
+        self.assertEqual(switch.get("trackStates"), "1")
+        for variant in ("light", "dark"):
+            with self.subTest(theme=variant):
+                track = self.skins[variant]["gallery_switch_track"]
+                self.assertEqual(track.get("states"), "8")
+                self.assertEqual(track.get("checkAsPushdown"), "0")
+                svg = ET.parse(self.entries[("svg", f"gallery_{variant}_gallery_switch_thumb")]).getroot()
+                for state in ("state2", "state6"):
+                    group = next(node for node in svg if node.get("id") == state)
+                    shape = list(group)[0]
+                    self.assertTrue(shape.tag.endswith("rect"))
+                    self.assertGreater(float(shape.get("width")), float(shape.get("height")))
+
+
+    def test_radio_checked_hover_grows_dot_and_deepens_ring(self) -> None:
+        for variant, resource in (("dark", "fd_radio"), ("light", "fl_radio")):
+            with self.subTest(theme=variant):
+                svg = ET.parse(self.entries[("svg", resource)]).getroot()
+                states = {group.get("id"): list(group) for group in svg if group.tag.endswith("g")}
+                for state in ("state4", "state5", "state6"):
+                    self.assertEqual(len(states[state]), 2)
+                fills = {state: states[state][0].get("fill") for state in ("state4", "state5", "state6")}
+                self.assertEqual(fills["state4"], self.tokens[variant]["gallery_switch_on"])
+                self.assertEqual(fills["state5"], self.tokens[variant]["gallery_switch_on_hover"])
+                self.assertEqual(fills["state6"], self.tokens[variant]["gallery_switch_on_pressed"])
+                radii = [float(states[state][1].get("r")) for state in ("state4", "state5", "state6")]
+                self.assertGreater(radii[1], radii[0])
+                self.assertEqual(radii[0], radii[2])
+        init = ET.parse(self.entries[("uidef", "xml_init")]).getroot()
+        radio = init.find("objattr/radio")
+        self.assertEqual(radio.get("checkedColor"), "@color/gallery_switch_on")
+        self.assertEqual(radio.get("checkedHoverColor"), "@color/gallery_switch_on_hover")
+        self.assertEqual(radio.get("checkedPressedColor"), "@color/gallery_switch_on_pressed")
+        self.assertEqual(radio.get("dotColor"), "@color/fluent_on_accent")
+        self.assertEqual(radio.get("dotRadius"), "4")
+        self.assertEqual(radio.get("dotHoverRadius"), "5")
+
+    def test_slider_thumb_press_shrinks_with_palette_and_radii(self) -> None:
+        init = ET.parse(self.entries[("uidef", "xml_init")]).getroot()
+        slider = init.find("objattr/sliderbar")
+        self.assertIsNotNone(slider)
+        self.assertEqual(slider.get("thumbBgColor"), "@color/fluent_card_bg")
+        self.assertEqual(slider.get("thumbBorderColor"), "@color/gallery_stroke")
+        self.assertEqual(slider.get("thumbColor"), "@color/fluent_accent")
+        self.assertEqual(slider.get("thumbHoverColor"), "@color/fluent_accent_hover")
+        self.assertEqual(slider.get("thumbPressedColor"), "@color/fluent_accent_pressed")
+        self.assertEqual(slider.get("thumbDisableColor"), "@color/fluent_text_disabled")
+        self.assertEqual(slider.get("thumbDotRadius"), "5")
+        self.assertEqual(slider.get("thumbDotHoverRadius"), "6")
+        self.assertEqual(slider.get("thumbDotPressedRadius"), "4")
+        for variant in ("dark", "light"):
+            with self.subTest(theme=variant):
+                resource = self.entries[("svg", f"gallery_{variant}_gallery_slider_thumb")]
+                svg = ET.parse(resource).getroot()
+                frames = list(svg)
+                self.assertEqual(len(frames), 4)
+                radii = [float(list(frame)[1].get("r")) for frame in frames]
+                self.assertEqual(radii, [5.0, 6.0, 4.0, 5.0])
+                fills = [list(frame)[1].get("fill") for frame in frames]
+                self.assertEqual(fills, [
+                    self.tokens[variant]["fluent_accent"],
+                    self.tokens[variant]["fluent_accent_hover"],
+                    self.tokens[variant]["fluent_accent_pressed"],
+                    self.tokens[variant]["fluent_text_disabled"],
+                ])
+                outer = list(frames[0])[0]
+                self.assertEqual(outer.get("fill"), self.tokens[variant]["fluent_card_bg"])
+                self.assertEqual(outer.get("stroke"), self.tokens[variant]["gallery_stroke"])
+
+    def test_spinner_is_drawn_in_code_without_svg_or_bitmap_assets(self) -> None:
+        for variant in ("dark", "light"):
+            with self.subTest(theme=variant):
+                self.assertNotIn("gallery_spinner", self.skins[variant])
+                self.assertNotIn(("svg", f"gallery_{variant}_gallery_spinner"), self.entries)
+                self.assertFalse((UIRES / f"svg/gallery/{variant}/gallery_spinner.svg").exists())
+        gallery = ET.parse(self.entries[("layout", "gallery")]).getroot()
+        animate = next(n for n in gallery.iter() if n.get("name") == "sample_animateimg")
+        self.assertEqual(animate.tag, "animateimg")
+        self.assertIsNone(animate.get("skin"))
+        self.assertEqual(animate.get("colorTrack"), "@color/gallery_stroke")
+        self.assertEqual(animate.get("colorAccent"), "@color/fluent_accent")
+        self.assertEqual(animate.get("period"), "1000")
+        card_texts = [node.get("text", "") for node in gallery.iter() if node.tag == "text"]
+        self.assertIn("Code-drawn spinner", card_texts)
+        self.assertTrue(any("no SVG or bitmap frames" in text for text in card_texts))
+        self.assertTrue(any("painted directly with theme color tokens" in text for text in card_texts))
+        self.assertFalse(any("static SVG" in text for text in card_texts))
+
+    def test_focused_input_caret_uses_theme_text_color(self) -> None:
+        init = ET.parse(self.entries[("uidef", "xml_init")]).getroot()
+        caret = init.find("caret")
+        self.assertIsNotNone(caret)
+        self.assertEqual(caret.get("color"), "@color/fluent_text")
+        for variant in ("light", "dark"):
+            with self.subTest(theme=variant):
+                token = self.tokens[variant]["fluent_text"]
+                expected = "#FFFFFF" if variant == "dark" else "#1B1B1B"
+                self.assertEqual(token, expected)
+
+    def test_focused_input_uses_fill_with_bottom_accent_underline(self) -> None:
+        expected = {
+            "dark": ("fd_edit_focus", "#252525", "#3A3A3A", "#60CDFF"),
+            "light": ("fl_edit_focus", "#FFFFFF", "#E5E5E5", "#0067C0"),
+        }
+        for variant, (resource, fill, border, accent) in expected.items():
+            with self.subTest(theme=variant):
+                svg = ET.parse(self.entries[("svg", resource)]).getroot()
+                primitives = list(svg.iter())
+                outline = next(node for node in primitives if node.tag.endswith("rect"))
+                underline = next(node for node in primitives if node.tag.endswith("path"))
+                self.assertEqual(outline.get("fill"), fill)
+                self.assertEqual(outline.get("stroke"), border)
+                self.assertEqual(underline.get("fill"), accent)
+                self.assertTrue(underline.get("d", "").strip().endswith("Z"))
+
+    def test_combobox_uses_dedicated_fill_chevron_and_inset_item_skin(self) -> None:
+        init = ET.parse(self.entries[("uidef", "xml_init")]).getroot()
+        combo_defaults = init.find("objattr/combobox")
+        self.assertIsNotNone(combo_defaults)
+        self.assertEqual(combo_defaults.get("skin"), "gallery_combo")
+        self.assertEqual(combo_defaults.get("btnSkin"), "gallery_combo_chevron")
+        self.assertEqual(combo_defaults.get("drawFocusRect"), "0")
+        self.assertEqual(combo_defaults.get("padding"), "12dp,0,12dp,0")
+        combo_view_defaults = init.find("objattr/comboview")
+        self.assertIsNotNone(combo_view_defaults)
+        self.assertEqual(combo_view_defaults.get("skin"), "gallery_combo")
+        self.assertEqual(combo_view_defaults.get("btnSkin"), "gallery_combo_chevron")
+        self.assertEqual(combo_view_defaults.get("drawFocusRect"), "0")
+        self.assertEqual(combo_view_defaults.get("padding"), "12dp,0,12dp,0")
+        for variant in ("light", "dark"):
+            with self.subTest(theme=variant):
+                field = self.skins[variant]["gallery_combo"]
+                self.assertEqual(field.tag, "imgframe")
+                self.assertEqual(field.get("states"), "4")
+                self.assertEqual(field.get("margin"), "5,5,5,5")
+                chevron = self.skins[variant]["gallery_combo_chevron"]
+                self.assertEqual(chevron.tag, "imglist")
+                self.assertEqual(chevron.get("states"), "3")
+                item = self.skins[variant]["gallery_combo_item"]
+                self.assertEqual(item.tag, "imgframe")
+                self.assertEqual(item.get("states"), "4")
+                self.assertEqual(item.get("margin"), "14,6,8,6")
+                prefix = f"gallery_{variant}_"
+                field_svg = ET.parse(self.entries[("svg", prefix + "gallery_combo")]).getroot()
+                self.assertEqual(len([g for g in field_svg if g.get("id")]), 4)
+                chevron_svg = ET.parse(self.entries[("svg", prefix + "gallery_combo_chevron")]).getroot()
+                self.assertEqual(len(chevron_svg.findall(f"{{{SVG_NS}}}g")), 3)
+                item_svg = ET.parse(self.entries[("svg", prefix + "gallery_combo_item")]).getroot()
+                groups = {g.get("id"): list(g) for g in item_svg if g.get("id")}
+                self.assertEqual(len(groups["state1"]), 1)
+                self.assertEqual(len(groups["state2"]), 2)
+                self.assertEqual(groups["state2"][1].get("fill"), self.tokens[variant]["fluent_accent"])
+        gallery = ET.parse(self.entries[("layout", "gallery")]).getroot()
+        for sample in ("sample_combo", "sample_combo_edit", "sample_comboview"):
+            node = next(n for n in gallery.iter() if n.get("name") == sample)
+            self.assertEqual(node.get("size"), "320dp,32dp", sample)
+        for sample in ("sample_combo", "sample_combo_edit"):
+            node = next(n for n in gallery.iter() if n.get("name") == sample)
+            liststyle = node.find("liststyle")
+            self.assertIsNotNone(liststyle, sample)
+            self.assertEqual(liststyle.get("itemSkin"), "gallery_combo_item")
+            self.assertEqual(liststyle.get("text-x"), "20dp")
+            self.assertEqual(liststyle.get("itemHeight"), "32dp")
+        comboview = next(n for n in gallery.iter() if n.get("name") == "sample_comboview")
+        self.assertEqual(comboview.get("drawFocusRect"), "0")
+        template = comboview.find("listStyle/template")
+        self.assertEqual(template.get("skin"), "gallery_combo_item")
+        editable = next(n for n in gallery.iter() if n.get("name") == "sample_combo_edit")
+        self.assertEqual(editable.find("editStyle").get("padding"), "12dp,0,12dp,0")
+
+    def test_gallery_scrollview_smooth_scroll_and_scrollbar_arrow_states(self) -> None:
+        init = ET.parse(self.entries[("uidef", "xml_init")]).getroot()
+        scrollview = init.find("objattr/scrollview")
+        self.assertIsNotNone(scrollview)
+        self.assertEqual(scrollview.get("smoothScroll"), "1")
+        self.assertEqual(scrollview.get("wheelLines"), "5")
+        for variant, resource in (("dark", "fd_scrollbar"), ("light", "fl_scrollbar")):
+            with self.subTest(theme=variant):
+                skin = self.skins[variant]["_skin.sys.scrollbar"]
+                self.assertEqual(skin.get("hasarrow"), "1")
+                svg = ET.parse(self.entries[("svg", resource)]).getroot()
+                groups = {group.get("id"): group for group in svg if group.get("id")}
+                for part in ("v_up", "v_down", "h_left", "h_right"):
+                    for state in ("normal", "disabled"):
+                        self.assertEqual(len(list(groups[f"{part}_{state}"])), 0,
+                                         f"{part}_{state} arrow must stay hidden at rest")
+                    for state in ("hover", "pressed"):
+                        arrows = list(groups[f"{part}_{state}"])
+                        self.assertEqual(len(arrows), 1, f"Missing {part}_{state} arrow")
+                        self.assertTrue(arrows[0].tag.endswith("path"))
+                        self.assertEqual(arrows[0].get("fill"), self.tokens[variant]["fluent_text"])
+                        path = arrows[0].get("d", "").strip()
+                        self.assertTrue(path.endswith("Z"),
+                                        "Scrollbar arrows must be filled triangles, not chevrons")
+                        self.assertIn("Q", path, "Scrollbar triangle corners must be rounded")
+                for axis in ("v", "h"):
+                    normal = list(groups[f"{axis}_thumb_normal"])[0]
+                    hover = list(groups[f"{axis}_thumb_hover"])[0]
+                    width_key, thickness_key = ("width", "height") if axis == "h" else ("height", "width")
+                    self.assertEqual(normal.get(thickness_key), "2")
+                    self.assertEqual(hover.get(thickness_key), "6")
+                    self.assertEqual(normal.get(width_key), "12")
+                    self.assertEqual(hover.get(width_key), "12")
+                    position, thickness = ("x", "width") if axis == "v" else ("y", "height")
+                    self.assertEqual(
+                        float(normal.get(position)) + float(normal.get(thickness)),
+                        float(hover.get(position)) + float(hover.get(thickness)),
+                        "hover expansion must keep the resting edge and widen toward the content",
+                    )
+                    rail = list(groups[f"{axis}_rail_hover"])[0]
+                    self.assertEqual(rail.get("width"), "12")
+                    self.assertEqual(rail.get("height"), "12")
+                    self.assertNotIn(rail.get("fill"), (None, "none"))
+
+
 class ResourceBuilderTests(unittest.TestCase):
     def test_stamp_only_updates_do_not_change_semantic_payload(self):
         from build_resources import resource_payload
