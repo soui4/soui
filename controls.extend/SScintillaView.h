@@ -81,9 +81,9 @@ class SScintillaView : public SPanel, public ISDropDownOwner {
     /// Send a Scintilla command/message to the engine (SCI_* or a window message).
     LRESULT SendEditor(unsigned int uMsg, WPARAM wParam = 0, LPARAM lParam = 0);
 
-    void SetWindowText(LPCTSTR pszText) OVERRIDE;
+    void WINAPI SetWindowText(LPCTSTR pszText) OVERRIDE;
 
-    void SetWindowTextU8(const char *pszTextUtf8) OVERRIDE;
+    void WINAPI SetWindowTextU8(const char *pszTextUtf8) OVERRIDE;
 
     /// Convenience: replace the whole document text (expects UTF-8).
     void SetEditorText(const char *pSrc);
