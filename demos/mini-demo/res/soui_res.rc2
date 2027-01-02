@@ -1,0 +1,32 @@
+//stamp:01dd9a7d8385ea88
+/*<------------------------------------------------------------------------------------------------->*/
+#define DEFINE_UIRES(name, type, file_path)\
+    name type file_path
+
+DEFINE_UIRES(xml_init,	UIDEF,	"uires/uidef/init.xml")
+DEFINE_UIRES(MAIN,	LAYOUT,	"uires/xml/main.xml")
+DEFINE_UIRES(font,	values,	"uires/values/font.xml")
+DEFINE_UIRES(skin,	values,	"uires/values/skin.xml")
+DEFINE_UIRES(logo,	svg,	"uires/svg/logo.svg")
+DEFINE_UIRES(skin_check,	svg,	"uires/svg/check.svg")
+DEFINE_UIRES(skin_radio,	svg,	"uires/svg/radio.svg")
+DEFINE_UIRES(skin_slider_thumb,	svg,	"uires/svg/slider_thumb.svg")
+DEFINE_UIRES(tab,	svg,	"uires/svg/tab.svg")
+DEFINE_UIRES(card,	svg,	"uires/svg/card.svg")
+DEFINE_UIRES(budget,	svg,	"uires/svg/budget.svg")
+DEFINE_UIRES(status,	svg,	"uires/svg/status.svg")
+DEFINE_UIRES(chip,	svg,	"uires/svg/chip.svg")
+DEFINE_UIRES(cell,	svg,	"uires/svg/cell.svg")
+DEFINE_UIRES(edit,	svg,	"uires/svg/edit.svg")
+DEFINE_UIRES(btn_primary,	svg,	"uires/svg/btn_primary.svg")
+DEFINE_UIRES(btn_ghost,	svg,	"uires/svg/btn_ghost.svg")
+DEFINE_UIRES(btn_close,	svg,	"uires/svg/btn_close.svg")
+DEFINE_UIRES(prog_track,	svg,	"uires/svg/prog_track.svg")
+DEFINE_UIRES(prog_fill,	svg,	"uires/svg/prog_fill.svg")
+DEFINE_UIRES(slider_rail,	svg,	"uires/svg/slider_rail.svg")
+DEFINE_UIRES(slider_fill,	svg,	"uires/svg/slider_fill.svg")
+DEFINE_UIRES(budget_track,	svg,	"uires/svg/budget_track.svg")
+DEFINE_UIRES(budget_fill,	svg,	"uires/svg/budget_fill.svg")
+DEFINE_UIRES(dot_green,	svg,	"uires/svg/dot_green.svg")
+DEFINE_UIRES(dot_indigo,	svg,	"uires/svg/dot_indigo.svg")
+DEFINE_UIRES(item_icon,	svg,	"uires/svg/item_icon.svg")

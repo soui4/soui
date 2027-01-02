@@ -1,32 +1,82 @@
-#include <windows.h>
+// Microsoft Visual C++ generated resource script.
+//
+#include "resource.h"
+#include <config.h>
 
-LANGUAGE LANG_ENGLISH, SUBLANG_ENGLISH_US
-#pragma code_page(65001)
+#define APSTUDIO_READONLY_SYMBOLS
+/////////////////////////////////////////////////////////////////////////////
+//
+// Generated from the TEXTINCLUDE 2 resource.
+//
+#include <winresrc.h>
+/////////////////////////////////////////////////////////////////////////////
+#undef APSTUDIO_READONLY_SYMBOLS
 
-XML_INIT UIDEF "uires\\uidef\\init.xml"
-MAIN LAYOUT "uires\\xml\\main.xml"
-font values "uires\\values\\font.xml"
-skin values "uires\\values\\skin.xml"
-logo svg "uires\\svg\\logo.svg"
-skin_check svg "uires\\svg\\check.svg"
-skin_radio svg "uires\\svg\\radio.svg"
-skin_slider_thumb svg "uires\\svg\\slider_thumb.svg"
-tab svg "uires\\svg\\tab.svg"
-card svg "uires\\svg\\card.svg"
-budget svg "uires\\svg\\budget.svg"
-status svg "uires\\svg\\status.svg"
-chip svg "uires\\svg\\chip.svg"
-cell svg "uires\\svg\\cell.svg"
-edit svg "uires\\svg\\edit.svg"
-btn_primary svg "uires\\svg\\btn_primary.svg"
-btn_ghost svg "uires\\svg\\btn_ghost.svg"
-btn_close svg "uires\\svg\\btn_close.svg"
-prog_track svg "uires\\svg\\prog_track.svg"
-prog_fill svg "uires\\svg\\prog_fill.svg"
-slider_rail svg "uires\\svg\\slider_rail.svg"
-slider_fill svg "uires\\svg\\slider_fill.svg"
-budget_track svg "uires\\svg\\budget_track.svg"
-budget_fill svg "uires\\svg\\budget_fill.svg"
-dot_green svg "uires\\svg\\dot_green.svg"
-dot_indigo svg "uires\\svg\\dot_indigo.svg"
-item_icon svg "uires\\svg\\item_icon.svg"
+/////////////////////////////////////////////////////////////////////////////
+// resources
+
+#if !defined(AFX_RESOURCE_DLL) || defined(AFX_TARG_CHS)
+#ifdef _WIN32
+LANGUAGE LANG_CHINESE, SUBLANG_CHINESE_SIMPLIFIED
+#pragma code_page(936)
+#endif //_WIN32
+
+
+/////////////////////////////////////////////////////////////////////////////
+//
+// Version
+//
+
+VS_VERSION_INFO VERSIONINFO
+FILEVERSION 1, 0, 0, 1
+PRODUCTVERSION 1, 0, 0, 1
+FILEFLAGSMASK 0x17L
+#ifdef _DEBUG
+FILEFLAGS 0x1L
+#else
+FILEFLAGS 0x0L
+#endif
+FILEOS 0x4L
+FILETYPE 0x0L
+FILESUBTYPE 0x0L
+BEGIN
+BLOCK "StringFileInfo"
+BEGIN
+BLOCK "080404b0"
+BEGIN
+VALUE "FileDescription", "mini-demo"
+VALUE "FileVersion", "1, 0, 0, 1"
+VALUE "InternalName", "mini-demo"
+VALUE "LegalCopyright", "Copyright (C) 2011"
+VALUE "OriginalFilename", "mini-demo.exe"
+VALUE "ProductName", "mini-demo"
+VALUE "ProductVersion", "1, 0, 0, 1"
+END
+END
+BLOCK "VarFileInfo"
+BEGIN
+VALUE "Translation", 0x804, 1200
+END
+END
+
+
+#endif    //  resources
+/////////////////////////////////////////////////////////////////////////////
+
+
+
+#ifndef APSTUDIO_INVOKED
+/////////////////////////////////////////////////////////////////////////////
+//
+// Generated from the TEXTINCLUDE 3 resource.
+//
+#if !defined(AFX_RESOURCE_DLL) || defined(AFX_TARG_CHS)
+LANGUAGE 4, 2
+#pragma code_page(936)
+#include "res/soui_res.rc2" //SOUI Resource
+#include "theme_sys_res.rc2" //SOUI SYS Resource
+
+#endif
+/////////////////////////////////////////////////////////////////////////////
+#endif    // not APSTUDIO_INVOKED
+

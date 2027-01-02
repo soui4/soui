@@ -1,4 +1,4 @@
-#include <souistd.h>
+﻿#include <souistd.h>
 #include <SouiFactory.h>
 #include <com-cfg.h>
 #include <SGridCtrl.h>
@@ -233,23 +233,23 @@ protected:
         pGrid->SetItemText(4, 6, _T("ESC to cancel editing"));
     }
 
-    void SetStatus(const std::wstring &text)
+    void SetStatus(const SStringW &text)
     {
         SWindow *pStatus = FindChildByName2<SWindow>(L"txt_status");
         if (pStatus)
-            pStatus->SetWindowText(S_CW2T(text.c_str()));
+            pStatus->SetWindowText(S_CW2T(text));
     }
 
     bool ExportPdf(SGridCtrl *pGrid, const SGridPrintSettings &settings,
-                   const std::wstring &pdfPath, const std::wstring &prefix)
+                   const SStringT &pdfPath, const SStringW &prefix)
     {
-        if (!pGrid || pdfPath.empty())
+        if (!pGrid || pdfPath.IsEmpty())
             return false;
         if (pGrid->Print(&settings, pdfPath.c_str()))
         {
-            SetStatus(prefix + pdfPath);
+            SetStatus(prefix + S_CT2W(pdfPath));
             const SStringT msg = SStringT().Format(
-                _T("PDF saved to:\n%s"), (LPCTSTR)S_CW2T(pdfPath.c_str()));
+                _T("PDF saved to:\n%s"), pdfPath.c_str());
             SMessageBox(m_hWnd, msg, _T("Export PDF"),
                         MB_OK | MB_ICONINFORMATION);
             return true;
@@ -260,17 +260,17 @@ protected:
     }
 
     void RunPrintJob(SGridCtrl *pGrid, const SGridPrintSettings *pSettings,
-                     const std::wstring &pdfPath)
+                     const SStringT &pdfPath)
     {
         if (!pGrid)
             return;
         SGridPrintSettings settings =
             pSettings ? *pSettings : gridPrintSettingsDefaults();
-        if (settings.documentTitle.empty())
+        if (settings.documentTitle.IsEmpty())
             settings.documentTitle = L"GridCtrl Demo";
         gridPrintSettingsNormalize(&settings);
 
-        if (!pdfPath.empty())
+        if (!pdfPath.IsEmpty())
         {
             ExportPdf(pGrid, settings, pdfPath, L"PDF saved to: ");
             return;
@@ -278,15 +278,15 @@ protected:
 
         if (gridPrintIsPdfDestination(settings))
         {
-            const std::wstring suggested =
-                gridPrintSuggestedPdfPath(L"", settings.documentTitle);
+            const SStringT suggested =
+                gridPrintSuggestedPdfPath(_T(""), settings.documentTitle);
             ExportPdf(pGrid, settings, suggested, L"PDF saved to: ");
             return;
         }
 
         if (pGrid->Print(&settings, NULL))
         {
-            SetStatus(L"Print job submitted.");
+            SetStatus(SStringW(L"Print job submitted."));
             return;
         }
 
@@ -294,8 +294,8 @@ protected:
         SGridPrintPrinterList printers;
         if (!gridPrintListPrinters(&printers) || printers.printers.empty())
         {
-            const std::wstring suggested =
-                gridPrintSuggestedPdfPath(L"", settings.documentTitle);
+            const SStringT suggested =
+                gridPrintSuggestedPdfPath(_T(""), settings.documentTitle);
             if (ExportPdf(pGrid, settings, suggested,
                           L"No printer available; PDF saved to: "))
                 return;
@@ -314,7 +314,7 @@ protected:
         SGridPrintDlg dlg(pGrid, settings, settings.documentTitle);
         dlg.DoModal(m_hWnd);
         if (dlg.PrintRequested())
-            RunPrintJob(pGrid, &dlg.GetSettings(), std::wstring());
+            RunPrintJob(pGrid, &dlg.GetSettings(), SStringT());
         else if (dlg.SavePdfRequested())
             RunPrintJob(pGrid, &dlg.GetSettings(), dlg.GetPdfPath());
     }
@@ -322,14 +322,15 @@ protected:
     void OnBtnPrint()
     {
         RunPrintJob(FindChildByName2<SGridCtrl>(L"grid_test"), NULL,
-                    std::wstring());
+                    SStringT());
     }
 
     void OnBtnSavePdf()
     {
-        std::wstring pdfPath;
-        if (!gridPrintChoosePdfPath(
-                gridPrintSuggestedPdfPath(L"", L"GridCtrl Demo"), &pdfPath))
+        SStringT pdfPath;
+        const SStringT suggested =
+            gridPrintSuggestedPdfPath(_T(""), SStringW(L"GridCtrl Demo"));
+        if (!gridPrintChoosePdfPath(suggested, &pdfPath))
             return;
         RunPrintJob(FindChildByName2<SGridCtrl>(L"grid_test"), NULL, pdfPath);
     }

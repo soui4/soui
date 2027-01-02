@@ -11,7 +11,6 @@
 #include <control/SCmnCtrl.h>
 #include <control/SEdit.h>
 #include <control/SComboBox.h>
-#include <string>
 #include <vector>
 
 #include "SGridPrint.h"
@@ -62,13 +61,13 @@ class SGridPrintDlg : public SHostDialog
 public:
     SGridPrintDlg(IGridCtrl *pGrid,
                   const SGridPrintSettings &settings,
-                  const std::wstring &documentTitle);
+                  const SStringW &documentTitle);
     virtual ~SGridPrintDlg();
 
     const SGridPrintSettings &GetSettings() const { return m_settings; }
     // "Save as PDF" now prompts for a destination and exports inside the
     // dialog; these two accessors are kept for host compatibility.
-    std::wstring GetPdfPath() const { return m_pdfPath; }
+    SStringT GetPdfPath() const { return m_pdfPath; }
     bool PrintRequested() const { return m_nResultAction == 1; }
     bool SavePdfRequested() const { return m_nResultAction == 2; }
 
@@ -88,7 +87,7 @@ protected:
     void ApplySettingsToControls();
     void ReadSettingsFromControls();
     void UpdateControls();
-    void ShowStatus(const std::wstring &text);
+    void ShowStatus(const SStringW &text);
 
     EVENT_MAP_BEGIN()
         EVENT_NAME_COMMAND(L"btn_cancel", OnBtnCancel)
@@ -112,7 +111,7 @@ private:
     SGridPrintSettings m_settings;
     SGridPrintTemplateContext m_ctx;
     SGridPrintLayout m_layout;
-    std::wstring m_pdfPath;
+    SStringT m_pdfPath;
     int m_pageIndex;
     int m_nResultAction;
     bool m_setupVisible;

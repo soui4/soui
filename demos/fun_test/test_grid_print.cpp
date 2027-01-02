@@ -3,7 +3,6 @@
 #include <cstdio>
 #include <cstring>
 #include <ctime>
-#include <string>
 #include <vector>
 
 #include "gridctrl/SGridPrint.h"
@@ -17,18 +16,38 @@ namespace
         return std::vector<int>(values, values + count);
     }
 
-    bool readFileText(const std::string &path, std::string *pOut)
+    bool readFileText(const SStringT &path, SStringA *pOut)
     {
-        FILE *fp = std::fopen(path.c_str(), "rb");
+        FILE *fp = _tfopen(path.c_str(), _T("rb"));
         if (!fp)
             return false;
         char buf[4096];
-        pOut->clear();
+        pOut->Empty();
         size_t read = 0;
         while ((read = std::fread(buf, 1, sizeof(buf), fp)) > 0)
-            pOut->append(buf, read);
+            pOut->AppendStr(buf, (int)read);
         std::fclose(fp);
         return true;
+    }
+
+    bool removeFile(const SStringT &path)
+    {
+		return DeleteFile(path);
+    }
+
+    bool containsBytes(const SStringA &data, const char *needle)
+    {
+        const int dataLen = data.GetLength();
+        const int needleLen = (int)std::strlen(needle);
+        if (needleLen <= 0)
+            return true;
+        const char *raw = data.c_str();
+        for (int i = 0; i + needleLen <= dataLen; ++i)
+        {
+            if (std::memcmp(raw + i, needle, (size_t)needleLen) == 0)
+                return true;
+        }
+        return false;
     }
 }
 
@@ -77,7 +96,7 @@ TEST(GridPrintSettings, DefaultsAndNormalize)
     s.headerFontSize = 0;
     s.pageFrom = 8;
     s.pageTo = 3;
-    s.headerFontName.clear();
+    s.headerFontName.Empty();
     gridPrintSettingsNormalize(&s);
     EXPECT_EQ(kGridPaperA4, s.paperSize);
     EXPECT_EQ(kGridPortrait, s.orientation);
@@ -85,7 +104,7 @@ TEST(GridPrintSettings, DefaultsAndNormalize)
     EXPECT_EQ(1, s.copies);
     EXPECT_EQ(100, s.margins.leftMm);
     EXPECT_EQ(4, s.headerFontSize);
-    EXPECT_FALSE(s.headerFontName.empty());
+    EXPECT_FALSE(s.headerFontName.IsEmpty());
     EXPECT_EQ(3, s.pageFrom);
     EXPECT_EQ(8, s.pageTo);
 }
@@ -102,16 +121,16 @@ TEST(GridPrintTemplate, TokensAndDateTime)
     ctx.longDate = L"2026-01-02";
     ctx.timeText = L"09:30:00";
 
-    const std::wstring expanded = gridPrintExpandTemplate(
+    const SStringW expanded = gridPrintExpandTemplate(
         L"$(TITLE)|$(FILE_NAME)|$(FULL_CURRENT_PATH)|$(PAGE)|$(NUMPAGES)|"
         L"$(ROWS)|$(COLS)|$(SHORT_DATE)|$(LONG_DATE)|$(TIME)|$(UNKNOWN)",
         ctx);
-    EXPECT_EQ(L"Sales|Sales|Sales|2|7|120|9|2026-01-02|2026-01-02|09:30:00|$(UNKNOWN)",
-              expanded);
+    EXPECT_STREQ(L"Sales|Sales|Sales|2|7|120|9|2026-01-02|2026-01-02|09:30:00|$(UNKNOWN)",
+                 expanded.c_str());
 
     gridPrintFillDateTime(&ctx, 0);
-    EXPECT_FALSE(ctx.shortDate.empty());
-    EXPECT_FALSE(ctx.timeText.empty());
+    EXPECT_FALSE(ctx.shortDate.IsEmpty());
+    EXPECT_FALSE(ctx.timeText.IsEmpty());
 }
 
 TEST(GridPrintLayout, SinglePageFitWidthAndHeaderFooter)
@@ -139,8 +158,8 @@ TEST(GridPrintLayout, SinglePageFitWidthAndHeaderFooter)
     EXPECT_GT(layout.geometry.bodyBottom, layout.geometry.bodyTop);
     EXPECT_LT(layout.geometry.scaleX, 1.0); // 20*80 px must shrink to A4
     EXPECT_DOUBLE_EQ(layout.geometry.scaleX, layout.geometry.scaleY);
-    EXPECT_EQ(L"Orders", layout.pages[0].headerLeft);
-    EXPECT_EQ(L"-1/1-", layout.pages[0].footerMiddle);
+    EXPECT_STREQ(L"Orders", layout.pages[0].headerLeft.c_str());
+    EXPECT_STREQ(L"-1/1-", layout.pages[0].footerMiddle.c_str());
     EXPECT_EQ(1, layout.pages[0].rowStart);  // fixed row 0 is repeated separately
     EXPECT_EQ(2, layout.pages[0].rowEnd);
     EXPECT_EQ(1, layout.pages[0].colStart);  // fixed col 0 is repeated separately
@@ -196,9 +215,8 @@ TEST(GridPrintLayout, MultiPagePaginationAndFixedRepeat)
         EXPECT_LE(p.colEnd, 5);
     }
     EXPECT_EQ(5, layout.pages[layout.pages.size() - 1].colEnd);
-    wchar_t expected[32];
-    std::swprintf(expected, L"1/%d", (int)layout.pages.size());
-    EXPECT_EQ(std::wstring(expected), layout.pages[0].footerMiddle);
+    const SStringW expected = SStringW().Format(L"1/%d", (int)layout.pages.size());
+    EXPECT_STREQ(expected.c_str(), layout.pages[0].footerMiddle.c_str());
 }
 
 TEST(GridPrintLayout, SelectionAndPageRange)
@@ -265,16 +283,16 @@ TEST(GridPrintPdf, RleRoundTripAndPdfStructure)
     EXPECT_EQ(11906, writer.PageWidthTwips(0));
     EXPECT_EQ(16838, writer.PageHeightTwips(1));
 
-    const std::string path = "grid_print_test_writer.pdf";
+    const SStringT path = _T("grid_print_test_writer.pdf");
     ASSERT_TRUE(writer.Save(path));
-    std::string pdf;
+    SStringA pdf;
     ASSERT_TRUE(readFileText(path, &pdf));
-    std::remove(path.c_str());
-    EXPECT_EQ(0u, pdf.find("%PDF-1.4"));
-    EXPECT_NE(std::string::npos, pdf.find("/Filter /RunLengthDecode"));
-    EXPECT_NE(std::string::npos, pdf.find("/Count 2"));
-    EXPECT_NE(std::string::npos, pdf.find("xref"));
-    EXPECT_NE(std::string::npos, pdf.find("%%EOF"));
+    removeFile(path);
+    EXPECT_EQ(0, pdf.Find("%PDF-1.4"));
+    EXPECT_TRUE(containsBytes(pdf, "/Filter /RunLengthDecode"));
+    EXPECT_TRUE(containsBytes(pdf, "/Count 2"));
+    EXPECT_TRUE(containsBytes(pdf, "xref"));
+    EXPECT_TRUE(containsBytes(pdf, "%%EOF"));
 }
 
 TEST(GridPrintLp, ParseLpstatBuildArgsAndPaths)
@@ -283,35 +301,31 @@ TEST(GridPrintLp, ParseLpstatBuildArgsAndPaths)
     gridPrintParseLpstat("HP_Laser ready now\nBrother idle\nOld one disabled\n",
                          "system default destination: HP_Laser\n", &printers);
     ASSERT_EQ(3u, printers.printers.size());
-    EXPECT_EQ("HP_Laser", printers.printers[0]);
-    EXPECT_EQ("Brother", printers.printers[1]);
-    EXPECT_EQ("HP_Laser", printers.defaultPrinter);
+    EXPECT_STREQ("HP_Laser", printers.printers[0].c_str());
+    EXPECT_STREQ("Brother", printers.printers[1].c_str());
+    EXPECT_STREQ("HP_Laser", printers.defaultPrinter.c_str());
 
     SGridPrintSettings s = gridPrintSettingsDefaults();
     s.printerName = L"HP_Laser";
     s.copies = 2;
-    std::vector<std::string> args;
-    gridPrintBuildLpArgs(s, "/tmp/grid.pdf", "Sales", &args);
+    std::vector<SStringA> args;
+    gridPrintBuildLpArgs(s, _T("/tmp/grid.pdf"), "Sales", &args);
     ASSERT_EQ(8u, args.size());
-    EXPECT_EQ("lp", args[0]);
-    EXPECT_EQ("-d", args[1]);
-    EXPECT_EQ("HP_Laser", args[2]);
-    EXPECT_EQ("-n", args[3]);
-    EXPECT_EQ("2", args[4]);
-    EXPECT_EQ("-t", args[5]);
-    EXPECT_EQ("Sales", args[6]);
-    EXPECT_EQ("/tmp/grid.pdf", args[7]);
+    EXPECT_STREQ("lp", args[0].c_str());
+    EXPECT_STREQ("-d", args[1].c_str());
+    EXPECT_STREQ("HP_Laser", args[2].c_str());
+    EXPECT_STREQ("-n", args[3].c_str());
+    EXPECT_STREQ("2", args[4].c_str());
+    EXPECT_STREQ("-t", args[5].c_str());
+    EXPECT_STREQ("Sales", args[6].c_str());
+    EXPECT_STREQ("/tmp/grid.pdf", args[7].c_str());
 
     s.printerName = gridPrintPdfDestinationToken();
     EXPECT_TRUE(gridPrintIsPdfDestination(s));
-    EXPECT_EQ(L"Sales.pdf", gridPrintSuggestedPdfPath(L"", L"Sales"));
-    EXPECT_EQ(L"D:\\docs\\report-print.pdf",
-              gridPrintSuggestedPdfPath(L"D:\\docs\\report.pdf", L""));
-    EXPECT_EQ(L"grid_print.pdf", gridPrintSuggestedPdfPath(L"", L""));
-}
-
-TEST(GridPrintUtf8, WideRoundTrip)
-{
-    const std::wstring text = L"Grid \u4E2D\u6587 \u2603";
-    EXPECT_EQ(text, gridPrintUtf8ToWide(gridPrintWideToUtf8(text)));
+    EXPECT_STREQ(_T("Sales.pdf"),
+                 gridPrintSuggestedPdfPath(_T(""), L"Sales").c_str());
+    EXPECT_STREQ(_T("D:\\docs\\report-print.pdf"),
+                 gridPrintSuggestedPdfPath(_T("D:\\docs\\report.pdf"), L"").c_str());
+    EXPECT_STREQ(_T("grid_print.pdf"),
+                 gridPrintSuggestedPdfPath(_T(""), L"").c_str());
 }

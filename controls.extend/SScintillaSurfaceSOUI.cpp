@@ -43,7 +43,9 @@ class SurfaceSOUI : public ::Surface {
     struct FontEntry {
         ::FontID fid;
         SAutoRefPtr<IFontS> font;
-        FontEntry(::FontID f, IFontS *p) : fid(f), font(p) {}
+        // CreateFont returns an object with refcount 1; SAutoRefPtr's default
+        // bAddRef=TRUE would inflate it to 2 and leak every font on Reset().
+        FontEntry(::FontID f, IFontS *p) : fid(f), font(p, FALSE) {}
     };
 
     ::SurfaceFactory *m_pFactory;      // backend factory that created this surface

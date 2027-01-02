@@ -13,7 +13,6 @@
 #include <souistd.h>
 
 #include <ctime>
-#include <string>
 #include <vector>
 
 #include "SGridCtrl-i.h"
@@ -64,14 +63,14 @@ struct SGridPrintSettings
     int orientation;                 // SGridPrintOrientation
     SGridPrintMargins margins;       // millimeters
 
-    std::wstring headerLeft;
-    std::wstring headerMiddle;
-    std::wstring headerRight;
-    std::wstring footerLeft;
-    std::wstring footerMiddle;
-    std::wstring footerRight;
-    std::wstring headerFontName;
-    std::wstring footerFontName;
+    SStringW headerLeft;
+    SStringW headerMiddle;
+    SStringW headerRight;
+    SStringW footerLeft;
+    SStringW footerMiddle;
+    SStringW footerRight;
+    SStringW headerFontName;
+    SStringW footerFontName;
     int headerFontSize;              // points
     int footerFontSize;              // points
 
@@ -86,8 +85,8 @@ struct SGridPrintSettings
     int copies;                      // 1..99
     int pageFrom;                    // 1-based, 0 = all pages
     int pageTo;                      // 1-based, 0 = all pages
-    std::wstring printerName;        // empty = default printer; PDF token = save PDF
-    std::wstring documentTitle;      // used for $(TITLE) and the print job title
+    SStringW printerName;        // empty = default printer; PDF token = save PDF
+    SStringW documentTitle;      // used for $(TITLE) and the print job title
 
     SGridPrintSettings()
         : paperSize(kGridPaperA4)
@@ -118,10 +117,10 @@ void gridPrintSettingsNormalize(SGridPrintSettings *pSettings);
 
 struct SGridPrintTemplateContext
 {
-    std::wstring title;
-    std::wstring shortDate;
-    std::wstring longDate;
-    std::wstring timeText;
+    SStringW title;
+    SStringW shortDate;
+    SStringW longDate;
+    SStringW timeText;
     int page;                        // 1-based
     int pageCount;
     int rowCount;
@@ -132,7 +131,7 @@ struct SGridPrintTemplateContext
 };
 
 void gridPrintFillDateTime(SGridPrintTemplateContext *pCtx, time_t now);
-std::wstring gridPrintExpandTemplate(const std::wstring &tmpl,
+SStringW gridPrintExpandTemplate(const SStringW &tmpl,
                                      const SGridPrintTemplateContext &ctx);
 
 // ---- 2D pagination -------------------------------------------------------
@@ -144,12 +143,12 @@ struct SGridPrintPage
     int colStart, colEnd;            // inclusive data column range (fixed cols excluded)
     BOOL repeatFixedRows;
     BOOL repeatFixedCols;
-    std::wstring headerLeft;
-    std::wstring headerMiddle;
-    std::wstring headerRight;
-    std::wstring footerLeft;
-    std::wstring footerMiddle;
-    std::wstring footerRight;
+    SStringW headerLeft;
+    SStringW headerMiddle;
+    SStringW headerRight;
+    SStringW footerLeft;
+    SStringW footerMiddle;
+    SStringW footerRight;
 
     SGridPrintPage()
         : index(0), rowStart(0), rowEnd(-1), colStart(0), colEnd(-1),
@@ -228,7 +227,7 @@ public:
     bool AddPage(int imageWidth, int imageHeight,
                  const unsigned char *rgbData, size_t rgbSize,
                  int pageWidthTwips, int pageHeightTwips);
-    bool Save(const std::string &pathUtf8) const;
+    bool Save(const SStringT &path) const;
 
     int PageCount() const { return (int)m_pages.size(); }
     const std::vector<unsigned char> &EncodedImage(size_t index) const
@@ -271,29 +270,29 @@ private:
 
 struct SGridPrintPrinterList
 {
-    std::string defaultPrinter;
-    std::vector<std::string> printers;
+    SStringA defaultPrinter;
+    std::vector<SStringA> printers;
 };
 
-void gridPrintParseLpstat(const std::string &printerOutput,
-                          const std::string &defaultOutput,
+void gridPrintParseLpstat(const SStringA &printerOutput,
+                          const SStringA &defaultOutput,
                           SGridPrintPrinterList *pOut);
 bool gridPrintListPrinters(SGridPrintPrinterList *pOut);
 void gridPrintBuildLpArgs(const SGridPrintSettings &settings,
-                          const std::string &pdfPathUtf8,
-                          const std::string &documentTitleUtf8,
-                          std::vector<std::string> *pArgs);
+                          const SStringT &pdfPath,
+                          const SStringA &documentTitleUtf8,
+                          std::vector<SStringA> *pArgs);
 const wchar_t *gridPrintPdfDestinationToken();
 bool gridPrintIsPdfDestination(const SGridPrintSettings &settings);
-std::wstring gridPrintSuggestedPdfPath(const std::wstring &documentPath,
-                                       const std::wstring &documentTitle);
+SStringT gridPrintSuggestedPdfPath(const SStringT &documentPath,
+                                   const SStringW &documentTitle);
 // Shows a native "Save as PDF" dialog initialized with suggestedPath.
 // Returns true when a destination was chosen (written to *pOut); returns false
 // on cancel. Platforms without a native dialog simply return suggestedPath.
-bool gridPrintChoosePdfPath(const std::wstring &suggestedPath,
-                            std::wstring *pOut);
-std::string gridPrintWideToUtf8(const std::wstring &text);
-std::wstring gridPrintUtf8ToWide(const std::string &text);
+bool gridPrintChoosePdfPath(const SStringT &suggestedPath,
+                            SStringT *pOut);
+SStringA gridPrintWieToUtf8(const SStringW &text);
+SStringW gridPrintUtf8ToWide(const SStringA &text);
 
 // ---- Rendering and print jobs --------------------------------------------
 
@@ -333,7 +332,7 @@ bool gridPrintExecuteToPdf(IGridCtrl *pGrid,
                            const SGridPrintSettings &settings,
                            const SGridPrintTemplateContext &ctx,
                            int dpi,
-                           const std::string &pdfPathUtf8,
+                           const SStringT &pdfPath,
                            SGridPrintJobResult *pResult);
 
 #ifdef _WIN32
@@ -345,7 +344,7 @@ bool gridPrintExecuteToPrinter(IGridCtrl *pGrid,
                                const SGridPrintTemplateContext &ctx,
                                int dpi,
                                SGridPrintJobResult *pResult,
-                               const std::string &outputPathUtf8 = std::string());
+                               const SStringT &outputPath = SStringT());
 #else
 // POSIX: builds the PDF and submits it through `lp`.
 bool gridPrintExecuteToPrinter(IGridCtrl *pGrid,

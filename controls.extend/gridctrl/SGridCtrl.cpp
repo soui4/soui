@@ -6487,10 +6487,10 @@ BOOL SGridCtrl::Print(const SGridPrintSettings *pSettings, LPCTSTR pszPdfPath)
             settings.selection = range;
         }
     }
-    if (settings.documentTitle.empty())
+    if (settings.documentTitle.IsEmpty())
     {
-        const SStringW strTitle(GetWindowText(FALSE));
-        settings.documentTitle = std::wstring((const wchar_t *)strTitle);
+        const SStringT strTitle(GetWindowText(FALSE));
+        settings.documentTitle = S_CT2W(strTitle);
     }
 
     SGridPrintTemplateContext ctx;
@@ -6501,19 +6501,15 @@ BOOL SGridCtrl::Print(const SGridPrintSettings *pSettings, LPCTSTR pszPdfPath)
     SGridPrintJobResult result;
     if (pszPdfPath && *pszPdfPath)
     {
-        const SStringW strPdf(pszPdfPath);
-        const std::string pdfPath =
-            gridPrintWideToUtf8(std::wstring((const wchar_t *)strPdf));
-        return gridPrintExecuteToPdf(this, settings, ctx, 96, pdfPath, &result)
+        return gridPrintExecuteToPdf(this, settings, ctx, 96, pszPdfPath, &result)
                    ? TRUE
                    : FALSE;
     }
     if (gridPrintIsPdfDestination(settings))
     {
-        const std::wstring pdfPath =
-            gridPrintSuggestedPdfPath(L"", settings.documentTitle);
-        return gridPrintExecuteToPdf(this, settings, ctx, 96,
-                                     gridPrintWideToUtf8(pdfPath), &result)
+        const SStringT pdfPath =
+            gridPrintSuggestedPdfPath(_T(""), settings.documentTitle);
+        return gridPrintExecuteToPdf(this, settings, ctx, 96, pdfPath, &result)
                    ? TRUE
                    : FALSE;
     }

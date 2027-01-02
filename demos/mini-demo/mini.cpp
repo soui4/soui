@@ -19,9 +19,9 @@ static ULONGLONG GetSelfFileSize()
  * 回收复用的行面板在宿主析构过程中仍可能回调 getView。 */
 struct MiniRow
 {
-    SStringW strName;
-    SStringW strKind;
-    SStringW strStat;
+    SStringT strName;
+    SStringT strKind;
+    SStringT strStat;
     int nScore;
 };
 
@@ -30,7 +30,7 @@ static MiniRow g_rows[kMaxRows];
 static int g_nRowCount = 0;
 static int g_nExtraSeq = 0;
 
-static void AppendRow(const SStringW &strName, const SStringW &strKind, int nScore, const SStringW &strStat)
+static void AppendRow(const SStringT &strName, const SStringT &strKind, int nScore, const SStringT &strStat)
 {
     if (g_nRowCount >= kMaxRows)
         return;
@@ -45,18 +45,18 @@ static void InitMvcRows()
 {
     if (g_nRowCount > 0)
         return;
-    AppendRow(L"GDI 渲染器", L"RENDER_GDI · 默认启用", 100, L"已启用");
-    AppendRow(L"STB 图像解码", L"IMGDECODER_STB · 默认启用", 100, L"已启用");
-    AppendRow(L"ZIP 资源提供器", L"RES_ZIP · 默认启用", 100, L"已启用");
-    AppendRow(L"系统 RichEdit", L"edit → SRichEdit · 系统组件", 95, L"系统");
-    AppendRow(L"标题栏 Caption", L"SCaption · 拖动与关闭按钮", 90, L"内置");
-    AppendRow(L"页签控件", L"STabCtrl · 四态页签切换", 88, L"内置");
-    AppendRow(L"MVC 列表", L"SListView · 行模板回收复用", 92, L"内置");
-    AppendRow(L"滑块与进度", L"SSliderBar · 拖动联动", 84, L"内置");
-    AppendRow(L"Lua 脚本", L"SCRIPT_LUA · 按需开启", 45, L"可选");
-    AppendRow(L"Skia 渲染", L"RENDER_SKIA · 按需开启", 55, L"可选");
-    AppendRow(L"7z 资源", L"RES_7ZIP · 按需开启", 35, L"可选");
-    AppendRow(L"网络组件", L"HTTPCLIENT · 按需开启", 30, L"可选");
+    AppendRow(_T("GDI 渲染器"), _T("RENDER_GDI · 默认启用"), 100, _T("已启用"));
+    AppendRow(_T("STB 图像解码"), _T("IMGDECODER_STB · 默认启用"), 100, _T("已启用"));
+    AppendRow(_T("ZIP 资源提供器"), _T("RES_ZIP · 默认启用"), 100, _T("已启用"));
+    AppendRow(_T("系统 RichEdit"), _T("edit → SRichEdit · 系统组件"), 95, _T("系统"));
+    AppendRow(_T("标题栏 Caption"), _T("SCaption · 拖动与关闭按钮"), 90, _T("内置"));
+    AppendRow(_T("页签控件"), _T("STabCtrl · 四态页签切换"), 88, _T("内置"));
+    AppendRow(_T("MVC 列表"), _T("SListView · 行模板回收复用"), 92, _T("内置"));
+    AppendRow(_T("滑块与进度"), _T("SSliderBar · 拖动联动"), 84, _T("内置"));
+    AppendRow(_T("Lua 脚本"), _T("SCRIPT_LUA · 按需开启"), 45, _T("可选"));
+    AppendRow(_T("Skia 渲染"), _T("RENDER_SKIA · 按需开启"), 55, _T("可选"));
+    AppendRow(_T("7z 资源"), _T("RES_7ZIP · 按需开启"), 35, _T("可选"));
+    AppendRow(_T("网络组件"), _T("HTTPCLIENT · 按需开启"), 30, _T("可选"));
 }
 
 static void ShuffleMvcRows()
@@ -96,19 +96,19 @@ class CMiniLvAdapter : public SAdapterBase
             return;
 
         const MiniRow &row = g_rows[position];
-        SWindow *p = pItem->FindChildByName(L"item_initial");
+        SWindow *p = pItem->FindChildByName(_T("item_initial"));
         if (p)
             p->SetWindowText(row.strName.Left(1));
-        p = pItem->FindChildByName(L"item_name");
+        p = pItem->FindChildByName(_T("item_name"));
         if (p)
             p->SetWindowText(row.strName);
-        p = pItem->FindChildByName(L"item_kind");
+        p = pItem->FindChildByName(_T("item_kind"));
         if (p)
             p->SetWindowText(row.strKind);
-        p = pItem->FindChildByName(L"item_stat");
+        p = pItem->FindChildByName(_T("item_stat"));
         if (p)
             p->SetWindowText(row.strStat);
-        SProgress *pScore = sobj_cast<SProgress>(pItem->FindChildByName(L"item_score"));
+        SProgress *pScore = sobj_cast<SProgress>(pItem->FindChildByName(_T("item_score")));
         if (pScore)
             pScore->SetValue(row.nScore);
     }
@@ -137,23 +137,23 @@ class CMiniDemoWnd : public SHostWnd
         PostMessage(WM_CLOSE);
     }
 
-    void SetStatus(const SStringW &strStatus)
+    void SetStatus(const SStringT &strStatus)
     {
-        SWindow *pText = FindChildByName(L"txt_status");
+        SWindow *pText = FindChildByName(_T("txt_status"));
         if (pText)
             pText->SetWindowText(strStatus);
     }
 
     void UpdateSlider(int nPos)
     {
-        SWindow *pText = FindChildByName(L"txt_slider");
+        SWindow *pText = FindChildByName(_T("txt_slider"));
         if (pText)
         {
-            SStringW str;
-            str.Format(L"%d%%", nPos);
+            SStringT str;
+            str.Format(_T("%d%%"), nPos);
             pText->SetWindowText(str);
         }
-        SProgress *pProg = sobj_cast<SProgress>(FindChildByName(L"prog_demo"));
+        SProgress *pProg = sobj_cast<SProgress>(FindChildByName(_T("prog_demo")));
         if (pProg)
             pProg->SetValue(nPos);
     }
@@ -164,12 +164,12 @@ class CMiniDemoWnd : public SHostWnd
         SWindow *pBtn = FindChildByName(L"btn_click");
         if (pBtn)
         {
-            SStringW str;
-            str.Format(L"点击计数 %d", m_nClicks);
+            SStringT str;
+            str.Format(_T("点击计数 %d"), m_nClicks);
             pBtn->SetWindowText(str);
         }
-        SStringW strStatus;
-        strStatus.Format(L"主按钮已点击 %d 次 · 全静态单文件运行中", m_nClicks);
+        SStringT strStatus;
+        strStatus.Format(_T("主按钮已点击 %d 次 · 全静态单文件运行中"), m_nClicks);
         SetStatus(strStatus);
     }
 
@@ -178,12 +178,12 @@ class CMiniDemoWnd : public SHostWnd
         m_nClicks = 0;
         SWindow *pBtn = FindChildByName(L"btn_click");
         if (pBtn)
-            pBtn->SetWindowText(L"点击计数 0");
+            pBtn->SetWindowText(_T("点击计数 0"));
         SSliderBar *pSlider = sobj_cast<SSliderBar>(FindChildByName(L"slider_demo"));
         if (pSlider)
             pSlider->SetValue(72);
         UpdateSlider(72);
-        SetStatus(L"已重置 · 点击按钮、拖动滑块或切换选项");
+        SetStatus(_T("已重置 · 点击按钮、拖动滑块或切换选项"));
     }
 
     void OnSliderPos(IEvtArgs *pEvt)
@@ -192,8 +192,8 @@ class CMiniDemoWnd : public SHostWnd
         if (!pEvt2)
             return;
         UpdateSlider(pEvt2->nPos);
-        SStringW strStatus;
-        strStatus.Format(L"滑块位置 %d%% · 进度条同步更新", pEvt2->nPos);
+        SStringT strStatus;
+        strStatus.Format(_T("滑块位置 %d%% · 进度条同步更新"), pEvt2->nPos);
         SetStatus(strStatus);
     }
 
@@ -218,16 +218,16 @@ class CMiniDemoWnd : public SHostWnd
 
     void UpdateMvcStatus()
     {
-        SWindow *pText = FindChildByName(L"mvc_status");
+        SWindow *pText = FindChildByName(_T("mvc_status"));
         if (!pText)
             return;
         SListView *pLv = FindChildByName2<SListView>(L"mvc_lv");
         int nSel = pLv ? pLv->GetSel() : -1;
-        SStringW str;
+        SStringT str;
         if (nSel >= 0 && nSel < g_nRowCount)
-            str.Format(L"共 %d 项 · 已选中：%s", g_nRowCount, g_rows[nSel].strName.c_str());
+            str.Format(_T("共 %d 项 · 已选中：%s"), g_nRowCount, g_rows[nSel].strName.c_str());
         else
-            str.Format(L"共 %d 项 · 点击列表行查看选中状态", g_nRowCount);
+            str.Format(_T("共 %d 项 · 点击列表行查看选中状态"), g_nRowCount);
         pText->SetWindowText(str);
     }
 
@@ -242,15 +242,15 @@ class CMiniDemoWnd : public SHostWnd
     {
         if (g_nRowCount >= kMaxRows)
         {
-            SWindow *pText = FindChildByName(L"mvc_status");
+            SWindow *pText = FindChildByName(_T("mvc_status"));
             if (pText)
-                pText->SetWindowText(L"已达到演示上限 16 行");
+                pText->SetWindowText(_T("已达到演示上限 16 行"));
             return;
         }
         ++g_nExtraSeq;
-        SStringW strName;
-        strName.Format(L"新增条目 %d", g_nExtraSeq);
-        AppendRow(strName, L"CUSTOM_ROW · 运行时追加", 60 + (g_nExtraSeq * 7) % 35, L"新增");
+        SStringT strName;
+        strName.Format(_T("新增条目 %d"), g_nExtraSeq);
+        AppendRow(strName, _T("CUSTOM_ROW · 运行时追加"), 60 + (g_nExtraSeq * 7) % 35, _T("新增"));
         NotifyMvc();
         SListView *pLv = FindChildByName2<SListView>(L"mvc_lv");
         if (pLv)
@@ -274,15 +274,15 @@ class CMiniDemoWnd : public SHostWnd
         ULONGLONG ullSize = GetSelfFileSize();
         if (ullSize > 0)
         {
-            SWindow *pText = FindChildByName(L"txt_size");
+            SWindow *pText = FindChildByName(_T("txt_size"));
             if (pText)
             {
                 int nCent = (int)((ullSize * 100 + 524288) / 1048576);
-                SStringW strSize;
-                strSize.Format(L"%d.%02d MiB", nCent / 100, nCent % 100);
+                SStringT strSize;
+                strSize.Format(_T("%d.%02d MiB"), nCent / 100, nCent % 100);
                 pText->SetWindowText(strSize);
             }
-            SProgress *pBudget = sobj_cast<SProgress>(FindChildByName(L"prog_budget"));
+            SProgress *pBudget = sobj_cast<SProgress>(FindChildByName(_T("prog_budget")));
             if (pBudget)
             {
                 int nPct = (int)(ullSize * 100 / (1536ULL * 1024ULL)); // 预算 1.50 MiB
@@ -291,14 +291,10 @@ class CMiniDemoWnd : public SHostWnd
                 pBudget->SetValue(nPct);
             }
         }
-        SWindow *pArch = FindChildByName(L"txt_arch");
+        SWindow *pArch = FindChildByName(_T("txt_arch"));
         if (pArch)
         {
-#ifdef _WIN64
-            pArch->SetWindowText(L"x64");
-#else
-            pArch->SetWindowText(L"x86");
-#endif
+            pArch->SetWindowText(sizeof(void*) == 8 ? _T("x64") : _T("x86"));
         }
     }
 
@@ -315,19 +311,33 @@ class CMiniDemoWnd : public SHostWnd
   private:
     int m_nClicks;
 };
-
-#ifdef _WIN32
-static DWORD WINAPI SmokeCloseProc(LPVOID param)
-{
-    Sleep(600);
-    PostMessageW((HWND)param, WM_CLOSE, 0, 0);
-    return 0;
-}
-#endif
-
 static int Fail(int nCode)
 {
     return nCode;
+}
+
+/* 资源定位：Windows/Linux 默认把 mini.rc 编进可执行文件，由 PE 资源读取；
+ * macOS 不使用可执行文件内嵌的 PE 资源，改为读取 .app bundle 下的 mini-res 目录；
+ * Linux 未安装 windres 时同样回退到可执行文件同目录的 mini-res。 */
+static SStringT GetMiniAppResDir()
+{
+#ifdef __APPLE__
+    char szBundlePath[1024] = { 0 };
+    if (GetAppleBundlePath(szBundlePath, sizeof(szBundlePath)))
+        return SStringT(S_CA2T(szBundlePath)) + _T("/mini-res");
+    return SStringT(_T("mini-res"));
+#else
+    TCHAR szModule[MAX_PATH] = { 0 };
+    if (!GetModuleFileName(NULL, szModule, MAX_PATH))
+        return SStringT(_T("mini-res"));
+    SStringT strPath = szModule;
+    const int nSlash = strPath.ReverseFind(PATH_SLASH);
+    if (nSlash >= 0)
+        strPath = strPath.Left(nSlash + 1);
+    else
+        strPath.Empty();
+    return strPath + _T("mini-res");
+#endif
 }
 
 /* DPI 支持：无系统边框 + 全部布局尺寸使用 dp 单位（UIDEF <unit defUnit="dp"/>），
@@ -385,8 +395,14 @@ int WINAPI _tWinMain(HINSTANCE hInst, HINSTANCE, LPTSTR lpCmdLine, int)
     SApplication app(hInst, _T("SOUI4HOST"), SObjectMiniRegister());
     SAppCfg cfg;
     cfg.SetRender(Render_Gdi)
-        .SetImgDecoder(ImgDecoder_Stb)
-        .SetAppResPeHandle(hInst);
+        .SetImgDecoder(ImgDecoder_Stb);
+#if defined(__APPLE__)
+    cfg.SetAppResFile(GetMiniAppResDir());
+#elif defined(ENABLE_BUILD_RESOURCE) || defined(_WIN32)
+    cfg.SetAppResPeHandle(hInst);
+#else
+    cfg.SetAppResFile(GetMiniAppResDir());
+#endif
     if (!cfg.DoConfig(&app))
         return Fail(1);
 
@@ -395,25 +411,15 @@ int WINAPI _tWinMain(HINSTANCE hInst, HINSTANCE, LPTSTR lpCmdLine, int)
     if (!wnd.CreateEx(NULL, WS_POPUP | WS_CLIPCHILDREN, 0, 0, 0, 0, 0))
         return Fail(2);
     ApplyDemoScale(wnd, GetDemoScale());
-    if (!wnd.FindChildByName(L"btn_click") || !wnd.FindChildByName(L"txt_status")
-        || !wnd.FindChildByName(L"slider_demo") || !wnd.FindChildByName(L"txt_size")
-        || !wnd.FindChildByName(L"edit_demo") || !wnd.FindChildByName(L"tab_main")
-        || !wnd.FindChildByName(L"cap_main") || !wnd.FindChildByName2<SListView>(L"mvc_lv"))
+    if (!wnd.FindChildByName(L"btn_click") || !wnd.FindChildByName(_T("txt_status"))
+        || !wnd.FindChildByName(L"slider_demo") || !wnd.FindChildByName(_T("txt_size"))
+        || !wnd.FindChildByName(_T("edit_demo")) || !wnd.FindChildByName(_T("tab_main"))
+        || !wnd.FindChildByName(_T("cap_main")) || !wnd.FindChildByName2<SListView>(L"mvc_lv"))
         return Fail(3);
     wnd.InitDynamicInfo();
     wnd.ShowWindow(SW_SHOWNORMAL);
 
-#ifdef _WIN32
-    if (lpCmdLine && _tcsstr(lpCmdLine, _T("--smoke")))
-    {
-        DWORD dwThreadId = 0;
-        CreateThread(NULL, 0, SmokeCloseProc, (LPVOID)wnd.m_hWnd, 0, &dwThreadId);
-    }
-#else
-    (void)lpCmdLine;
-#endif
     int nRet = app.Run(wnd.m_hWnd);
-    // SHostWnd 在主窗口销毁时以 Quit(1) 结束消息循环；对外统一返回 0 表示正常退出。
     return nRet == 1 ? 0 : nRet;
 }
 

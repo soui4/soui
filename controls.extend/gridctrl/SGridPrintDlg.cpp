@@ -96,67 +96,69 @@ namespace
             return 0;
         const SStringT text = pEdit->GetWindowText();
 #ifdef _UNICODE
-        const std::wstring value((const wchar_t *)text);
+        const SStringW value = text;
 #else
-        const std::wstring value = gridPrintUtf8ToWide(
-            std::string((const char *)text));
+        const SStringW value = gridPrintUtf8ToWide(
+            SStringA((const char *)text));
 #endif
-        size_t i = 0;
-        while (i < value.size() && (value[i] == L' ' || value[i] == L'\t'))
+        const int valueLen = value.GetLength();
+        int i = 0;
+        while (i < valueLen &&
+               (value.GetAt(i) == L' ' || value.GetAt(i) == L'\t'))
             ++i;
-        if (i >= value.size() || value.size() - i > 8)
+        if (i >= valueLen || valueLen - i > 8)
             return 0;
         bool negative = false;
-        if (value[i] == L'-')
+        if (value.GetAt(i) == L'-')
         {
             negative = true;
             ++i;
         }
         int result = 0;
-        for (; i < value.size(); ++i)
+        for (; i < valueLen; ++i)
         {
-            if (value[i] < L'0' || value[i] > L'9')
+            const wchar_t ch = value.GetAt(i);
+            if (ch < L'0' || ch > L'9')
                 return 0;
-            result = result * 10 + (value[i] - L'0');
+            result = result * 10 + (ch - L'0');
         }
         *pOut = negative ? -result : result;
         return 1;
     }
 
-    std::wstring editToWide(SEdit *pEdit)
+    SStringW editToWide(SEdit *pEdit)
     {
         if (!pEdit)
-            return std::wstring();
+            return SStringW();
         const SStringT text = pEdit->GetWindowText();
 #ifdef _UNICODE
-        return std::wstring((const wchar_t *)text);
+        return text;
 #else
-        return gridPrintUtf8ToWide(std::string((const char *)text));
+        return gridPrintUtf8ToWide(SStringA((const char *)text));
 #endif
     }
 
-    void setEditText(SEdit *pEdit, const std::wstring &text)
+    void setEditText(SEdit *pEdit, const SStringW &text)
     {
         if (pEdit)
-            pEdit->SetWindowText(S_CW2T(text.c_str()));
+            pEdit->SetWindowText(S_CW2T(text));
     }
 
     void setEditInt(SEdit *pEdit, int value)
     {
-        wchar_t buf[32];
-        std::swprintf(buf, L"%d", value);
-        setEditText(pEdit, buf);
+        const SStringW text = SStringW().Format(L"%d", value);
+        setEditText(pEdit, text);
     }
 
-    std::wstring comboText(SComboBox *pCombo, int index)
+    SStringW comboText(SComboBox *pCombo, int index)
     {
         if (!pCombo)
-            return std::wstring();
+            return SStringW();
         const SStringT text = pCombo->GetLBText(index);
 #ifdef _UNICODE
-        return std::wstring((const wchar_t *)text);
+        return text;
 #else
-        return gridPrintUtf8ToWide(std::string((const char *)text));
+        return gridPrintUtf8ToWide(SStringA((const char *)text));
 #endif
     }
 }
@@ -302,7 +304,7 @@ void SGridPrintPreviewPane::OnPaint(IRenderTarget *pRT)
 
 SGridPrintDlg::SGridPrintDlg(IGridCtrl *pGrid,
                              const SGridPrintSettings &settings,
-                             const std::wstring &documentTitle)
+                             const SStringW &documentTitle)
     : SHostDialog()
     , m_pGrid(pGrid)
     , m_settings(settings)
@@ -337,7 +339,7 @@ SGridPrintDlg::SGridPrintDlg(IGridCtrl *pGrid,
     , m_pSetupButton(NULL)
 {
     gridPrintSettingsNormalize(&m_settings);
-    m_ctx.title = documentTitle.empty() ? m_settings.documentTitle : documentTitle;
+    m_ctx.title = documentTitle.IsEmpty() ? m_settings.documentTitle : documentTitle;
     gridPrintFillDateTime(&m_ctx, time(NULL));
     // Self-register the preview pane class so host apps need no extra setup.
     SApplication::getSingleton().RegisterWindowClass<SGridPrintPreviewPane>();
@@ -388,9 +390,9 @@ BOOL SGridPrintDlg::OnInitDialog(HWND hWnd, LPARAM lParam)
     {
         for (int i = 0; i < gridPrintPaperSizeCount(); ++i)
         {
-            const std::wstring name =
-                gridPrintUtf8ToWide(gridPrintPaperSizeInfo(i)->name);
-            m_pPaper->InsertItem(i, S_CW2T(name.c_str()), 0, 0);
+            const SStringW name =
+                gridPrintUtf8ToWide(SStringA(gridPrintPaperSizeInfo(i)->name));
+            m_pPaper->InsertItem(i, S_CW2T(name), 0, 0);
         }
     }
     if (m_pOrientation)
@@ -406,10 +408,10 @@ BOOL SGridPrintDlg::OnInitDialog(HWND hWnd, LPARAM lParam)
         {
             for (size_t i = 0; i < printers.printers.size(); ++i)
             {
-                const std::wstring name =
+                const SStringW name =
                     gridPrintUtf8ToWide(printers.printers[i]);
                 m_pPrinter->InsertItem((int)(i + 1),
-                                       S_CW2T(name.c_str()), 0, 0);
+                                       S_CW2T(name), 0, 0);
             }
         }
     }
@@ -429,7 +431,7 @@ void SGridPrintDlg::ApplySettingsToControls()
     {
         int sel = 0;
         if (!gridPrintIsPdfDestination(m_settings) &&
-            !m_settings.printerName.empty())
+            !m_settings.printerName.IsEmpty())
         {
             for (int i = 1; i < m_pPrinter->GetCount(); ++i)
             {
@@ -472,7 +474,7 @@ void SGridPrintDlg::ReadSettingsFromControls()
     {
         const int sel = m_pPrinter->GetCurSel();
         m_settings.printerName = (sel == 0)
-                                     ? std::wstring(gridPrintPdfDestinationToken())
+                                     ? SStringW(gridPrintPdfDestinationToken())
                                      : comboText(m_pPrinter, sel);
     }
     int v = 0;
@@ -515,28 +517,32 @@ void SGridPrintDlg::RebuildLayout()
 
 void SGridPrintDlg::UpdateControls()
 {
-    wchar_t buf[128];
     const int total = (int)m_layout.pages.size();
-    if (total > 0)
-        std::swprintf(buf, L"Page %d / %d", m_pageIndex + 1, total);
-    else
-        std::swprintf(buf, L"Page 0 / 0");
     if (m_pPageLabel)
-        m_pPageLabel->SetWindowText(buf);
+    {
+        SStringW pageText;
+        if (total > 0)
+            pageText = SStringW().Format(L"Page %d / %d",
+                                         m_pageIndex + 1, total);
+        else
+            pageText = L"Page 0 / 0";
+        m_pPageLabel->SetWindowText(S_CW2T(pageText));
+    }
     if (m_pStatus)
     {
         const int selected =
             gridPrintSelectedPageCount(m_settings, total);
-        std::swprintf(buf, L"%d page(s) selected to print, %d copy/copies",
-                      selected, m_settings.copies);
-        m_pStatus->SetWindowText(buf);
+        const SStringW statusText = SStringW().Format(
+            L"%d page(s) selected to print, %d copy/copies",
+            selected, m_settings.copies);
+        m_pStatus->SetWindowText(S_CW2T(statusText));
     }
 }
 
-void SGridPrintDlg::ShowStatus(const std::wstring &text)
+void SGridPrintDlg::ShowStatus(const SStringW &text)
 {
     if (m_pStatus)
-        m_pStatus->SetWindowText(S_CW2T(text.c_str()));
+        m_pStatus->SetWindowText(S_CW2T(text));
 }
 
 void SGridPrintDlg::OnClose()
@@ -561,25 +567,27 @@ void SGridPrintDlg::OnBtnSavePdf()
 {
     ReadSettingsFromControls();
     UpdateControls();
-    std::wstring path;
-    if (!gridPrintChoosePdfPath(gridPrintSuggestedPdfPath(L"", m_ctx.title),
-                                &path))
+    const SStringT suggestedPath =
+        gridPrintSuggestedPdfPath(_T(""), m_ctx.title);
+    SStringT path;
+    if (!gridPrintChoosePdfPath(suggestedPath, &path))
         return; // cancelled: keep the preview dialog open
 
     m_pdfPath = path;
     SGridPrintJobResult result;
     const bool ok = gridPrintExecuteToPdf(
-        m_pGrid, m_settings, m_ctx, 96, gridPrintWideToUtf8(path), &result);
+        m_pGrid, m_settings, m_ctx, 96, path, &result);
     if (ok)
     {
-        wchar_t buf[512];
-        std::swprintf(buf, 512, L"PDF saved (%d page(s)): %s",
-                      result.printedPages, path.c_str());
-        ShowStatus(buf);
+        const SStringW pathW = S_CT2W(path);
+        const SStringW statusText = SStringW().Format(
+            L"PDF saved (%d page(s)): %s", result.printedPages,
+            pathW.c_str());
+        ShowStatus(statusText);
     }
     else
     {
-        ShowStatus(L"Failed to save PDF: " + path);
+        ShowStatus(SStringW(L"Failed to save PDF: ") + S_CT2W(path));
     }
     // Export is handled here, so the host must not run the job a second time.
     m_nResultAction = 0;
