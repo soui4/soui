@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="144" height="18" viewBox="0 0 144 18">
+  <!-- Radio sprite, 8 states of 18x18 laid out horizontally.
+       0-3 unchecked: normal / hover / pushdown / disable
+       4-7 checked:   normal / hover / pushdown / disable -->
+  <circle cx="9" cy="9" r="7.25" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.5"/>
+  <circle cx="27" cy="9" r="7.25" fill="#FFFFFF" stroke="#4F46E5" stroke-width="1.5"/>
+  <circle cx="45" cy="9" r="7.25" fill="#EEF2FF" stroke="#4338CA" stroke-width="1.5"/>
+  <circle cx="63" cy="9" r="7.25" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1.5"/>
+  <circle cx="81" cy="9" r="7.25" fill="#FFFFFF" stroke="#4F46E5" stroke-width="1.5"/>
+  <circle cx="99" cy="9" r="7.25" fill="#FFFFFF" stroke="#4338CA" stroke-width="1.5"/>
+  <circle cx="117" cy="9" r="7.25" fill="#FFFFFF" stroke="#3730A3" stroke-width="1.5"/>
+  <circle cx="135" cy="9" r="7.25" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1.5"/>
+  <circle cx="81" cy="9" r="4" fill="#4F46E5"/>
+  <circle cx="99" cy="9" r="4" fill="#4338CA"/>
+  <circle cx="117" cy="9" r="4" fill="#3730A3"/>
+  <circle cx="135" cy="9" r="4" fill="#94A3B8"/>
+</svg>

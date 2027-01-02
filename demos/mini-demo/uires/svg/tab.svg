@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="32" viewBox="0 0 192 32">
+  <!-- Tab pill sprite, 4 states of 48x32 (r=8). Selected state uses the pushdown slot.
+       0 normal: transparent / 1 hover / 2 pushdown(selected) / 3 disable: transparent -->
+  <rect x="48.5" y="0.5" width="47" height="31" rx="8" fill="#EEF2FF" stroke="#C7D2FE" stroke-width="1"/>
+  <rect x="96.5" y="0.5" width="47" height="31" rx="8" fill="#4F46E5" stroke="#4F46E5" stroke-width="1"/>
+</svg>

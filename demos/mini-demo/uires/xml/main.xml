@@ -1,0 +1,265 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<SOUI name="miniDemo" title="SOUI Mini Demo" wndType="appMain" appWnd="1" resizable="1">
+	<root width="760" height="600" skin="skin_bg" layout="vbox">
+
+		<!-- 标题栏：<caption> 支持按住拖动与双击最大化；右侧关闭按钮 id=1，由宿主 EVENT_ID_COMMAND(1) 响应 -->
+		<caption name="cap_main" size="-2,58" skin="skin_caption" layout="hbox" gravity="center" padding="16,0,10,0">
+			<img skin="skin_logo" size="38,38"/>
+			<window size="232,-2" layout="vbox" extend_left="10">
+				<text size="-2,22" text="SOUI Mini" font="@font/f14b" colorText="#FFFFFF"/>
+				<text size="-2,16" text="轻量 · 全静态 · 单文件 DirectUI 运行时" font="@font/f10" colorText="#E0E7FF"/>
+			</window>
+			<window size="0,0" weight="1"/>
+			<text size="92,24" skin="skin_chip" text="v5.3 · MINI" font="@font/f11b" colorText="#FFFFFF" align="center" valign="middle"/>
+			<text size="64,24" skin="skin_chip" text="全静态" font="@font/f11b" colorText="#FFFFFF" align="center" valign="middle" extend_left="6"/>
+			<button name="btn_close" id="1" size="32,28" text="×" skin="skin_btn_close" class="cls_btn_close" extend_left="12"/>
+		</caption>
+
+		<!-- 主体：左侧 tabctrl（基础控件 / MVC 列表 / 组件选项），右侧能力与体积 -->
+		<window size="-2,0" weight="1" layout="vbox" padding="16,12,16,10" interval="10">
+			<window size="-2,0" weight="1" layout="hbox" interval="14">
+
+				<tabctrl name="tab_main" size="0,-2" weight="1"
+					tabSkin="skin_tab" frameSkin="skin_card"
+					tabHeight="32" tabInterSize="6" tabMargin="0" textPadding="14,0"
+					colorText="#475569" colorTextHover="#4F46E5" colorTextPush="#FFFFFF" colorTextDisable="#94A3B8"
+					font="@font/f12b" curSel="0" colorBkgnd="rgba(0,0,0,0)" drawFocusRect="0" duration="200">
+
+					<page title="基础控件" layout="vbox" padding="16,14,16,12">
+						<window size="-2,22" layout="hbox" gravity="center">
+							<window size="4,16" skin="skin_accent"/>
+							<text size="-1,22" text="基础控件与交互" font="@font/f14b" colorText="#0F172A" extend_left="8"/>
+						</window>
+
+						<window size="-2,40" skin="skin_status" layout="hbox" gravity="center" padding="12,0,12,0" extend_top="10">
+							<window size="8,8" skin="skin_dot_green"/>
+							<text name="txt_status" size="-1,-2" text="就绪 · 点击按钮、拖动滑块或切换选项" font="@font/f12" colorText="#334155" extend_left="8"/>
+						</window>
+
+						<window size="-2,36" layout="hbox" interval="10" extend_top="10">
+							<button name="btn_click" size="142,36" text="点击计数 0" skin="skin_btn_primary" class="cls_btn_primary"/>
+							<button name="btn_reset" size="82,36" text="重置" skin="skin_btn_ghost" class="cls_btn_ghost"/>
+							<button name="btn_disabled" size="82,36" text="禁用态" skin="skin_btn_primary" class="cls_btn_primary" enable="0"/>
+						</window>
+
+						<window size="-2,1" colorBkgnd="#E2E8F0" extend_top="12"/>
+
+						<window size="-2,24" layout="hbox" interval="14" extend_top="12">
+							<check name="chk_png" size="134,24" text="PNG 图像解码" skin="skin_check" font="@font/f12" colorText="#334155" checked="1" drawFocusRect="0"/>
+							<check name="chk_gdi" size="112,24" text="纯 GDI 渲染" skin="skin_check" font="@font/f12" colorText="#334155" checked="1" drawFocusRect="0"/>
+							<check name="chk_off" size="78,24" text="禁用项" skin="skin_check" font="@font/f12" colorText="#94A3B8" enable="0" drawFocusRect="0"/>
+						</window>
+
+						<window size="-2,24" layout="hbox" interval="18" extend_top="8">
+							<radio name="rad_compact" size="92,24" text="极简模式" skin="skin_radio" font="@font/f12" colorText="#334155" checked="1" drawFocusRect="0"/>
+							<radio name="rad_standard" size="92,24" text="标准模式" skin="skin_radio" font="@font/f12" colorText="#334155" drawFocusRect="0"/>
+							<radio name="rad_custom" size="92,24" text="自定义" skin="skin_radio" font="@font/f12" colorText="#334155" drawFocusRect="0"/>
+						</window>
+
+						<window size="-2,18" layout="hbox" gravity="center" extend_top="12">
+							<text size="-1,18" text="进度与滑块" font="@font/f11" colorText="#64748B"/>
+							<text name="txt_slider" size="52,18" text="72%" font="@font/f11b" colorText="#4F46E5" align="right"/>
+						</window>
+						<sliderbar name="slider_demo" size="-2,28" min="0" max="100" value="72"
+							bkgndSkin="skin_slider_rail" posSkin="skin_slider_fill"
+							thumbSkin="skin_slider_thumb" extend_top="4"/>
+						<progress name="prog_demo" size="-2,8" min="0" max="100" value="72"
+							bkgndSkin="skin_prog_track" posSkin="skin_prog_fill" extend_top="8"/>
+
+						<window size="0,0" weight="1"/>
+
+						<window size="-2,32" layout="hbox" gravity="center">
+							<text size="56,32" text="文本框" font="@font/f12" colorText="#64748B" valign="middle"/>
+							<edit name="edit_demo" size="-1,32" skin="skin_edit" font="@font/f12" colorText="#0F172A"
+								padding="10,0,10,0" vcenter="1" text="mini 编辑框 · 可直接输入" cueText="输入文本体验编辑"/>
+						</window>
+					</page>
+
+					<page title="MVC 列表" layout="vbox" padding="16,14,16,12">
+						<window size="-2,22" layout="hbox" gravity="center">
+							<window size="4,16" skin="skin_accent"/>
+							<text size="-1,22" text="MVC 列表 · SListView + SAdapterBase" font="@font/f14b" colorText="#0F172A" extend_left="8"/>
+						</window>
+						<text size="-2,16" text="适配器驱动数据，行模板在 getView 中填充；控件只为可视行建窗口，滚动时回收复用。" font="@font/f10" colorText="#64748B" extend_top="8"/>
+						<window size="-2,32" layout="hbox" gravity="center" interval="8" extend_top="8">
+							<button name="btn_mvc_shuffle" size="86,30" text="打乱顺序" skin="skin_btn_ghost" class="cls_btn_ghost"/>
+							<button name="btn_mvc_add" size="86,30" text="追加一行" skin="skin_btn_ghost" class="cls_btn_ghost"/>
+							<text name="mvc_status" size="0,18" weight="1" text="共 12 项 · 点击列表行查看选中状态" font="@font/f11" colorText="#64748B" align="right" valign="middle"/>
+						</window>
+						<listview name="mvc_lv" size="-2,0" weight="1" colorBkgnd="rgba(0,0,0,0)" extend_top="8">
+							<template itemHeight="54">
+								<window name="item_icon" pos="10,11" size="32,32" skin="skin_item_icon" clipClient="1">
+									<text name="item_initial" pos="0,0,-0,-0" align="center" valign="middle" colorText="#FFFFFF" font="@font/f13b"/>
+								</window>
+								<text name="item_name" pos="52,9" size="160,18" colorText="#0F172A" font="@font/f12b"/>
+								<text name="item_kind" pos="52,28" size="160,15" colorText="#64748B" font="@font/f10"/>
+								<progress name="item_score" pos="222,23" size="86,8" value="50" min="0" max="100" bkgndSkin="skin_prog_track" posSkin="skin_prog_fill" showText="0"/>
+								<text name="item_stat" pos="322,17" size="84,20" align="right" valign="middle" colorText="#475569" font="@font/f11"/>
+							</template>
+						</listview>
+					</page>
+
+					<page title="组件选项" layout="vbox" padding="16,14,16,12">
+						<window size="-2,22" layout="hbox" gravity="center">
+							<window size="4,16" skin="skin_accent"/>
+							<text size="-1,22" text="按需编译的组件（-DSOUI_BUILD_xxx=ON）" font="@font/f14b" colorText="#0F172A" extend_left="8"/>
+						</window>
+						<text size="-2,16" text="以下组件默认关闭；开启后编为静态库，仅在代码引用时才链接进 exe，不引用不增体积。" font="@font/f10" colorText="#64748B" extend_top="8"/>
+
+						<window size="-2,0" weight="1" layout="vbox" extend_top="12" interval="8">
+							<window size="-2,42" layout="hbox" interval="12">
+								<window size="0,-2" weight="1" skin="skin_cell" layout="hbox" gravity="center" padding="12,0,12,0">
+									<window size="6,6" skin="skin_dot_indigo"/>
+									<window size="-1,-2" layout="vbox" extend_left="8">
+										<text size="-2,17" text="IMGDECODER_WIC / GDIP" font="@font/f11b" colorText="#0F172A"/>
+										<text size="-2,14" text="WIC 与 GDI+ 图像解码器" font="@font/f10" colorText="#64748B"/>
+									</window>
+								</window>
+								<window size="0,-2" weight="1" skin="skin_cell" layout="hbox" gravity="center" padding="12,0,12,0">
+									<window size="6,6" skin="skin_dot_indigo"/>
+									<window size="-1,-2" layout="vbox" extend_left="8">
+										<text size="-2,17" text="RENDER_SKIA / D2D" font="@font/f11b" colorText="#0F172A"/>
+										<text size="-2,14" text="Skia 与 Direct2D 渲染后端" font="@font/f10" colorText="#64748B"/>
+									</window>
+								</window>
+							</window>
+							<window size="-2,42" layout="hbox" interval="12">
+								<window size="0,-2" weight="1" skin="skin_cell" layout="hbox" gravity="center" padding="12,0,12,0">
+									<window size="6,6" skin="skin_dot_indigo"/>
+									<window size="-1,-2" layout="vbox" extend_left="8">
+										<text size="-2,17" text="RES_7ZIP / RES_IPC" font="@font/f11b" colorText="#0F172A"/>
+										<text size="-2,14" text="7z 资源包与进程间资源" font="@font/f10" colorText="#64748B"/>
+									</window>
+								</window>
+								<window size="0,-2" weight="1" skin="skin_cell" layout="hbox" gravity="center" padding="12,0,12,0">
+									<window size="6,6" skin="skin_dot_indigo"/>
+									<window size="-1,-2" layout="vbox" extend_left="8">
+										<text size="-2,17" text="SCRIPT_LUA / TRANSLATOR" font="@font/f11b" colorText="#0F172A"/>
+										<text size="-2,14" text="Lua 脚本与多语言翻译" font="@font/f10" colorText="#64748B"/>
+									</window>
+								</window>
+							</window>
+							<window size="-2,42" layout="hbox" interval="12">
+								<window size="0,-2" weight="1" skin="skin_cell" layout="hbox" gravity="center" padding="12,0,12,0">
+									<window size="6,6" skin="skin_dot_indigo"/>
+									<window size="-1,-2" layout="vbox" extend_left="8">
+										<text size="-2,17" text="LOG4Z / TASKLOOP" font="@font/f11b" colorText="#0F172A"/>
+										<text size="-2,14" text="日志与异步任务循环" font="@font/f10" colorText="#64748B"/>
+									</window>
+								</window>
+								<window size="0,-2" weight="1" skin="skin_cell" layout="hbox" gravity="center" padding="12,0,12,0">
+									<window size="6,6" skin="skin_dot_indigo"/>
+									<window size="-1,-2" layout="vbox" extend_left="8">
+										<text size="-2,17" text="HTTPCLIENT / NETWORK" font="@font/f11b" colorText="#0F172A"/>
+										<text size="-2,14" text="HTTP 客户端与 Socket 网络" font="@font/f10" colorText="#64748B"/>
+									</window>
+								</window>
+							</window>
+							<window size="-2,42" layout="hbox" interval="12">
+								<window size="0,-2" weight="1" skin="skin_cell" layout="hbox" gravity="center" padding="12,0,12,0">
+									<window size="6,6" skin="skin_dot_indigo"/>
+									<window size="-1,-2" layout="vbox" extend_left="8">
+										<text size="-2,17" text="WS / NETWORK" font="@font/f11b" colorText="#0F172A"/>
+										<text size="-2,14" text="WebSocket 与网络模块" font="@font/f10" colorText="#64748B"/>
+									</window>
+								</window>
+								<window size="0,-2" weight="1" skin="skin_cell" layout="hbox" gravity="center" padding="12,0,12,0">
+									<window size="6,6" skin="skin_dot_indigo"/>
+									<window size="-1,-2" layout="vbox" extend_left="8">
+										<text size="-2,17" text="SOUI_BUILD_* 开关" font="@font/f11b" colorText="#0F172A"/>
+										<text size="-2,14" text="cmake-gui 勾选或命令行 -D 传入" font="@font/f10" colorText="#64748B"/>
+									</window>
+								</window>
+							</window>
+						</window>
+
+						<text size="-2,15" text="基础三件 STB · GDI · ZIP 默认开启；Windows 下 edit 走系统 RichEdit。" font="@font/f10" colorText="#94A3B8"/>
+					</page>
+				</tabctrl>
+
+				<!-- 右侧：能力覆盖 + 体积预算 -->
+				<window size="252,-2" layout="vbox" interval="14">
+
+					<window size="-2,0" weight="1" skin="skin_card" layout="vbox" padding="16,14,16,14">
+						<window size="-2,22" layout="hbox" gravity="center">
+							<window size="4,16" skin="skin_accent"/>
+							<text size="-1,22" text="Mini 能力覆盖" font="@font/f14b" colorText="#0F172A" extend_left="8"/>
+						</window>
+
+						<window size="-2,0" weight="1" layout="vbox" extend_top="10" interval="7">
+							<window size="-2,31" layout="hbox" gravity="center">
+								<window size="6,6" skin="skin_dot_indigo"/>
+								<window size="-1,-2" layout="vbox" extend_left="8">
+									<text size="-2,17" text="基础控件 · 32 类" font="@font/f12b" colorText="#0F172A"/>
+									<text size="-2,14" text="window · button · tabctrl · listview" font="@font/f10" colorText="#64748B"/>
+								</window>
+							</window>
+							<window size="-2,31" layout="hbox" gravity="center">
+								<window size="6,6" skin="skin_dot_indigo"/>
+								<window size="-1,-2" layout="vbox" extend_left="8">
+									<text size="-2,17" text="标题栏与页签" font="@font/f12b" colorText="#0F172A"/>
+									<text size="-2,14" text="caption · tabctrl · 四态页签" font="@font/f10" colorText="#64748B"/>
+								</window>
+							</window>
+							<window size="-2,31" layout="hbox" gravity="center">
+								<window size="6,6" skin="skin_dot_indigo"/>
+								<window size="-1,-2" layout="vbox" extend_left="8">
+									<text size="-2,17" text="MVC 列表" font="@font/f12b" colorText="#0F172A"/>
+									<text size="-2,14" text="SListView · SAdapterBase" font="@font/f10" colorText="#64748B"/>
+								</window>
+							</window>
+							<window size="-2,31" layout="hbox" gravity="center">
+								<window size="6,6" skin="skin_dot_indigo"/>
+								<window size="-1,-2" layout="vbox" extend_left="8">
+									<text size="-2,17" text="布局引擎 · 5 种" font="@font/f12b" colorText="#0F172A"/>
+									<text size="-2,14" text="vbox · hbox · grid · soui · linear" font="@font/f10" colorText="#64748B"/>
+								</window>
+							</window>
+							<window size="-2,31" layout="hbox" gravity="center">
+								<window size="6,6" skin="skin_dot_indigo"/>
+								<window size="-1,-2" layout="vbox" extend_left="8">
+									<text size="-2,17" text="内置皮肤 · 10 种" font="@font/f12b" colorText="#0F172A"/>
+									<text size="-2,14" text="shape · gradation · imglist · imgframe" font="@font/f10" colorText="#64748B"/>
+								</window>
+							</window>
+							<window size="-2,31" layout="hbox" gravity="center">
+								<window size="6,6" skin="skin_dot_indigo"/>
+								<window size="-1,-2" layout="vbox" extend_left="8">
+									<text size="-2,17" text="图像与资源" font="@font/f12b" colorText="#0F172A"/>
+									<text size="-2,14" text="GDI 渲染 · PNG/APNG · ZIP" font="@font/f10" colorText="#64748B"/>
+								</window>
+							</window>
+							<window size="-2,31" layout="hbox" gravity="center">
+								<window size="6,6" skin="skin_dot_indigo"/>
+								<window size="-1,-2" layout="vbox" extend_left="8">
+									<text size="-2,17" text="编辑与组件" font="@font/f12b" colorText="#0F172A"/>
+									<text size="-2,14" text="系统 RichEdit · 组件按需链接" font="@font/f10" colorText="#64748B"/>
+								</window>
+							</window>
+						</window>
+					</window>
+
+					<!-- 运行时读取自身 exe 体积并显示 -->
+					<window size="-2,104" skin="skin_budget" layout="vbox" padding="16,12,16,12">
+						<window size="-2,15" layout="hbox" gravity="center">
+							<text size="-1,15" text="当前可执行文件体积" font="@font/f10" colorText="#C7D2FE"/>
+							<text name="txt_arch" size="44,15" text="x64" font="@font/f10" colorText="#A5B4FC" align="right"/>
+						</window>
+						<window size="-2,30" layout="hbox" gravity="center" extend_top="3">
+							<text name="txt_size" size="-1,30" text="1.45 MiB" font="@font/f22b" colorText="#FFFFFF"/>
+							<text size="74,16" text="/ 1.50 MiB" font="@font/f10" colorText="#C7D2FE" align="right" valign="middle"/>
+						</window>
+						<progress name="prog_budget" size="-2,6" min="0" max="100" value="0"
+							bkgndSkin="skin_budget_track" posSkin="skin_budget_fill" extend_top="7"/>
+						<text size="-2,13" text="全静态单文件 · 仅系统 DLL" font="@font/f10" colorText="#C7D2FE" extend_top="6"/>
+					</window>
+				</window>
+			</window>
+
+			<window size="-2,16" layout="hbox" gravity="center">
+				<text size="-1,16" text="SOUI_MINI · GDI · PNG/APNG · ZIP 资源 · 系统 RichEdit · 静态 CRT" font="@font/f10" colorText="#64748B"/>
+				<text size="190,16" text="32 类控件 · 组件按需链接" font="@font/f10" colorText="#64748B" align="right"/>
+			</window>
+		</window>
+	</root>
+</SOUI>

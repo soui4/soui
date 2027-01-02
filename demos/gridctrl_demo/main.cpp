@@ -2,6 +2,7 @@
 #include <SouiFactory.h>
 #include <com-cfg.h>
 #include <SGridCtrl.h>
+#include <SGridPrintDlg.h>
 #include <SAppCfg.h>
 
 static const TCHAR * kPath_SysRes = _T("/../../soui-sys-resource");
@@ -20,6 +21,16 @@ class CMainDlg : public SHostWnd
 {
 public:
     CMainDlg() : SHostWnd("LAYOUT:dlg_main") {}
+
+    BOOL PrintToPdfFile(LPCTSTR pszPath)
+    {
+        SGridCtrl *pGrid = FindChildByName2<SGridCtrl>(L"grid_test");
+        if (!pGrid || !pszPath || !*pszPath)
+            return FALSE;
+        SGridPrintSettings settings = gridPrintSettingsDefaults();
+        settings.documentTitle = L"GridCtrl Demo";
+        return pGrid->Print(&settings, pszPath);
+    }
 
 protected:
     BOOL OnInitDialog(HWND hWnd,LPARAM lParam)
@@ -222,6 +233,107 @@ protected:
         pGrid->SetItemText(4, 6, _T("ESC to cancel editing"));
     }
 
+    void SetStatus(const std::wstring &text)
+    {
+        SWindow *pStatus = FindChildByName2<SWindow>(L"txt_status");
+        if (pStatus)
+            pStatus->SetWindowText(S_CW2T(text.c_str()));
+    }
+
+    bool ExportPdf(SGridCtrl *pGrid, const SGridPrintSettings &settings,
+                   const std::wstring &pdfPath, const std::wstring &prefix)
+    {
+        if (!pGrid || pdfPath.empty())
+            return false;
+        if (pGrid->Print(&settings, pdfPath.c_str()))
+        {
+            SetStatus(prefix + pdfPath);
+            const SStringT msg = SStringT().Format(
+                _T("PDF saved to:\n%s"), (LPCTSTR)S_CW2T(pdfPath.c_str()));
+            SMessageBox(m_hWnd, msg, _T("Export PDF"),
+                        MB_OK | MB_ICONINFORMATION);
+            return true;
+        }
+        SMessageBox(m_hWnd, _T("Failed to save PDF."), _T("Export PDF"),
+                    MB_OK | MB_ICONWARNING);
+        return false;
+    }
+
+    void RunPrintJob(SGridCtrl *pGrid, const SGridPrintSettings *pSettings,
+                     const std::wstring &pdfPath)
+    {
+        if (!pGrid)
+            return;
+        SGridPrintSettings settings =
+            pSettings ? *pSettings : gridPrintSettingsDefaults();
+        if (settings.documentTitle.empty())
+            settings.documentTitle = L"GridCtrl Demo";
+        gridPrintSettingsNormalize(&settings);
+
+        if (!pdfPath.empty())
+        {
+            ExportPdf(pGrid, settings, pdfPath, L"PDF saved to: ");
+            return;
+        }
+
+        if (gridPrintIsPdfDestination(settings))
+        {
+            const std::wstring suggested =
+                gridPrintSuggestedPdfPath(L"", settings.documentTitle);
+            ExportPdf(pGrid, settings, suggested, L"PDF saved to: ");
+            return;
+        }
+
+        if (pGrid->Print(&settings, NULL))
+        {
+            SetStatus(L"Print job submitted.");
+            return;
+        }
+
+        // Fallback to PDF when no printer queue is configured.
+        SGridPrintPrinterList printers;
+        if (!gridPrintListPrinters(&printers) || printers.printers.empty())
+        {
+            const std::wstring suggested =
+                gridPrintSuggestedPdfPath(L"", settings.documentTitle);
+            if (ExportPdf(pGrid, settings, suggested,
+                          L"No printer available; PDF saved to: "))
+                return;
+        }
+        SMessageBox(m_hWnd, _T("Failed to print the grid."), _T("Print"),
+                    MB_OK | MB_ICONWARNING);
+    }
+
+    void OnBtnPrintPreview()
+    {
+        SGridCtrl *pGrid = FindChildByName2<SGridCtrl>(L"grid_test");
+        if (!pGrid)
+            return;
+        SGridPrintSettings settings = gridPrintSettingsDefaults();
+        settings.documentTitle = L"GridCtrl Demo";
+        SGridPrintDlg dlg(pGrid, settings, settings.documentTitle);
+        dlg.DoModal(m_hWnd);
+        if (dlg.PrintRequested())
+            RunPrintJob(pGrid, &dlg.GetSettings(), std::wstring());
+        else if (dlg.SavePdfRequested())
+            RunPrintJob(pGrid, &dlg.GetSettings(), dlg.GetPdfPath());
+    }
+
+    void OnBtnPrint()
+    {
+        RunPrintJob(FindChildByName2<SGridCtrl>(L"grid_test"), NULL,
+                    std::wstring());
+    }
+
+    void OnBtnSavePdf()
+    {
+        std::wstring pdfPath;
+        if (!gridPrintChoosePdfPath(
+                gridPrintSuggestedPdfPath(L"", L"GridCtrl Demo"), &pdfPath))
+            return;
+        RunPrintJob(FindChildByName2<SGridCtrl>(L"grid_test"), NULL, pdfPath);
+    }
+
     void OnClose()
     {
         DestroyWindow();
@@ -316,6 +428,9 @@ protected:
         EVENT_NAME_COMMAND(L"btn_min", OnMinimize)
         EVENT_NAME_COMMAND(L"btn_merge", OnBtnMerge)
         EVENT_NAME_COMMAND(L"btn_unmerge", OnBtnUnmerge)
+        EVENT_NAME_COMMAND(L"btn_print_preview", OnBtnPrintPreview)
+        EVENT_NAME_COMMAND(L"btn_print", OnBtnPrint)
+        EVENT_NAME_COMMAND(L"btn_save_pdf", OnBtnSavePdf)
         EVENT_HANDLER(EventGridInitInplaceWnd::EventID, OnGridInitInplaceWnd)
         EVENT_HANDLER(EventGridGetInplaceStyle::EventID, OnGridGetInplaceStyle)
     EVENT_MAP_END2(SHostWnd)
@@ -354,12 +469,36 @@ int WINAPI _tWinMain(HINSTANCE hInstance, HINSTANCE /*hPrevInstance*/, LPTSTR lp
         CMainDlg dlgMain;
         dlgMain.Create(GetActiveWindow());
         dlgMain.SendMessage(WM_INITDIALOG);
+        if (lpstrCmdLine)
+        {
+            const TCHAR *p = _tcsstr(lpstrCmdLine, _T("--print-to-pdf"));
+            if (p)
+            {
+                p += _tcslen(_T("--print-to-pdf"));
+                while (*p == _T(' ') || *p == _T('\t'))
+                    ++p;
+                SStringT arg;
+                while (*p && *p != _T(' ') && *p != _T('\t') &&
+                       *p != _T('"') && *p != _T('\''))
+                {
+                    arg += *p;
+                    ++p;
+                }
+                if (!arg.IsEmpty())
+                {
+                    const BOOL ok = dlgMain.PrintToPdfFile(arg);
+                    dlgMain.DestroyWindow();
+                    return ok ? 0 : 2;
+                }
+            }
+        }
         dlgMain.CenterWindow(dlgMain.m_hWnd);
         dlgMain.ShowWindow(SW_SHOWNORMAL);
         nRet = app.Run(dlgMain.m_hWnd);
     }
 
-    OleUninitialize();
+    // Do not call OleUninitialize() here: DllMain(DLL_PROCESS_DETACH) can
+    // hit a combase FailFast on Windows 11 during process exit.
     return nRet;
 }
 

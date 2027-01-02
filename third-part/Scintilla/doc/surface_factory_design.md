@@ -170,7 +170,7 @@ Surface *Surface::Allocate() {
 - **平台终结无条件释放**：`Platform_Finalise` 先调用 `ReleaseSurfaceFactory()` 释放并清零 `s_pSurfaceFactory`，再销毁光标、注销列表框窗口类并删除 `crPlatformLock`；`Platform_Initialise` 幂等，支持「初始化 → 终结 → 再初始化」循环。
 - **渲染后端标识**：`IRenderFactory::Name()`（见 `SOUI/include/interface/SRender-i.h`）返回静态 ASCII 名称：`"gdi"`（Windows 原生与 swinx GDI）、`"skia"`、`"d2d"`；对应 C API 为 `soui_IRenderFactory_Name`。`SScintillaView::Init()` 在 Windows 下用 `Name() == "gdi"` 判定是否走内置 GDI 回退：先 `Platform_Initialise`，必要时用 `Scintilla_CreateBuiltinGDIFactory()` 替换已创建的内置 D2D 工厂，避免对 `render-gdi` 产生静态类型依赖。
 - **SOUI 侧调用点**：业务层通过 `SScintillaView` 的静态成员函数显式管理生命周期——创建控件前调用 `SScintillaView::Init()`，所有控件销毁后调用 `SScintillaView::Finalise()`（内部转调 `Platform_Finalise(0)`）。`Init()` 在 Windows 下通过 `IRenderFactory::Name()`（`LPCSTR`，如 `"gdi"` / `"skia"` / `"d2d"`）识别当前渲染后端：为 `"gdi"` 时先 `Platform_Initialise`，再确保当前工厂为内置 GDI：若宏已定义导致 `Platform_Initialise` 创建了 D2D 内置工厂，则调用 `Scintilla_CreateBuiltinGDIFactory()` 并注册替换；否则先注册宿主工厂再 `Platform_Initialise`，避免创建内置后端。例如 `demos/demo/demo.cpp` 在消息循环前 Init、结束后 Finalise；`demos/wasm-demo/soui_main.cpp` 在 `SCtrlsRegister::RegisterCtrls(app)` 前按 `SOUI_WASM_HAS_SCINTILLA` 调用 `SScintillaView::Init()`（wasm 标签关闭时整个实例消失，与 `SApplication` 一样无 Finalise 路径）。`SScintillaView::OnCreate` 不再隐式注册，未调用 `Init()` 时引擎创建直接失败。
-- **wasm 兼容**：`SurfaceFactoryBase` 使用 `::InterlockedIncrement/Decrement`（wasm 由 swinx 的 `sysapi.h` 提供，`SurfaceFactory.h` 显式 include `<windows.h>` 以拿到声明）；`SScintillaSurfaceSOUI.cpp` 在 `ConvertText()` 中用 `S_CA2T` 将 UTF-8 / DBCS 字节流转成 `SStringT`（`LPCTSTR`），兼容 wasm 的 MBCS（`SOUI_USE_UNICODE=OFF`）构建。
+- **wasm 与 A/W 兼容**：`SurfaceFactoryBase` 使用 `::InterlockedIncrement/Decrement`（wasm 由 swinx 的 `sysapi.h` 提供，`SurfaceFactory.h` 显式 include `<windows.h>` 以拿到声明）；`SScintillaSurfaceSOUI.cpp` 用 `ConvertTextW()`（`S_CA2W`）把 Scintilla 的 UTF-8 / `m_codePage` 字节整段转成 `SStringW`，直接调用 `IRenderTarget` 的 W 版文字接口，因此不依赖 `TCHAR` / `LPCTSTR`，在 wasm 的 MBCS（`SOUI_USE_UNICODE=OFF`）构建下同样无需中间转换（见 §6.1）。
 
 ## 5. 内置后端实现
 
@@ -202,9 +202,35 @@ D2D 专用符号与 `d2d1.h` / `dwrite.h` 完全隔离在本编译单元，`Plat
 
 `SurfaceSOUI` 把 Scintilla `Surface` 虚方法翻译为 SOUI `IRenderTarget` 调用，覆盖文本、直线/矩形/圆角/椭圆/多边形、位图与 RGBAImage、裁剪、字体度量等。所有坐标在 `PRectangle` 与 `CRect` 间转换；绘制期间保存并还原 `IRenderTarget` 的 font、brush、pen、text color；`PopClip` 后调用 `FlushCachedState()` 失效缓存。
 
-文本处理：
+#### A/W 文字接口契约
 
-- 按 `m_unicodeMode` 与 `m_codePage` 把 Scintilla 的 UTF-8 或 DBCS 字节流转换为 `TCHAR` 序列，调用 `IRenderTarget::MeasureTextEx` / `MeasureText` / `TextOut`；在 `IRenderTarget` 边界用 `S_CW2T` 适配 wasm 的 MBCS 构建。
+`SOUI/include/interface/SRender-i.h` 把 `IRenderTarget` 的文字 API 拆成显式 A/W 两版，在 vtable 末尾追加新槽位，旧调用点通过 `UNICODE` 宏映射保持源码兼容（C API 同步生成 `soui_IRenderTarget_*A/W`）：
+
+```cpp
+STDMETHOD_(HRESULT, DrawTextA)(THIS_ LPCSTR pszText, int cchLen, LPRECT pRc, UINT uFormat) PURE;
+STDMETHOD_(HRESULT, DrawTextW)(THIS_ LPCWSTR pszText, int cchLen, LPRECT pRc, UINT uFormat) PURE;
+STDMETHOD_(HRESULT, TextOutA)(THIS_ int x, int y, LPCSTR lpszString, int nCount) PURE;
+STDMETHOD_(HRESULT, TextOutW)(THIS_ int x, int y, LPCWSTR lpszString, int nCount) PURE;
+STDMETHOD_(HRESULT, MeasureTextA)(THIS_ LPCSTR pszText, int cchLen, SIZE *psz) PURE;
+STDMETHOD_(HRESULT, MeasureTextW)(THIS_ LPCWSTR pszText, int cchLen, SIZE *psz) PURE;
+STDMETHOD_(HRESULT, MeasureTextExA)(THIS_ LPCSTR pszText, int cchLen, int *pDx, SIZE *psz, int *pCharCount DEF_VAL(NULL)) PURE;
+STDMETHOD_(HRESULT, MeasureTextExW)(THIS_ LPCWSTR pszText, int cchLen, int *pDx, SIZE *psz, int *pCharCount DEF_VAL(NULL)) PURE;
+#ifdef UNICODE
+#define MeasureText MeasureTextW
+#define MeasureTextEx MeasureTextExW
+#else
+#define MeasureText MeasureTextA
+#define MeasureTextEx MeasureTextExA
+#endif
+```
+
+- `A` 版输入按本机 ANSI 代码页（CP_ACP；POSIX/wasm 为 UTF-8）解释，`cchLen` / `nCount` 以字节计；`W` 版在 Windows 为 UTF-16、POSIX/wasm 为 UTF-32，长度以 `WCHAR` 计。`cchLen < 0` 时按 `strlen` / `wcslen` 计算。
+- `MeasureTextExA/W` 的 `pDx` 按 **Unicode 码点**（UTF-16 代理对算 1 个字符）给出每个字符的累计结束宽度，`pCharCount` 返回实际写出的字符数（≤ `cchLen`）。因为一个字符可能占多个输入单元（ANSI/DBCS 多字节、UTF-16 代理对），`pDx` 缓冲区容量仍按 `cchLen` 项要求，但只有前 `*pCharCount` 项有效；`pDx`、`psz`、`pCharCount` 均可为 `NULL`。
+- `MeasureTextA/W` 统一委托 `MeasureTextExA/W(pszText, cchLen, NULL, psz, NULL)`，只测量原始文本，不解析 `&` 助记符、不处理 `\n` / `\r`；保证 `cchLen < 0`、空串与 `psz == NULL` 的口径一致，避免 D2D `DrawText(DT_CALCRECT)` 剥离 `&` 的问题。
+
+`SurfaceSOUI` 文本处理：
+
+- `ConvertTextW()` 按 `m_unicodeMode` 与 `m_codePage` 把 Scintilla 的 UTF-8 或 DBCS 字节流整段一次转成 `SStringW`（`m_unicodeMode ? CP_UTF8 : (m_codePage ? m_codePage : CP_ACP)`），绘制直接调用 `TextOutW`，测量直接调用 `MeasureTextW` / `MeasureTextExW`。不再依赖 `TCHAR` / `LPCTSTR` 与 `S_CW2T` 中转，因此同时兼容 wasm 的 MBCS 构建；非 BMP 字符也不会因代理对拆成两个 `TCHAR` 导致宽度与光标错位。
 - 字体经 `LOGFONTW` 桥接：`SurfaceFactorySOUI::CreateFont` 用 `Scintilla_BuildLogFont` + `Scintilla_CreateFontFromLogFont` 纳入 Scintilla 字体缓存，`GetFontLogFont` 回读 `LOGFONTW` 供 `pRT` 选择对象。
 
 **`MeasureWidths` 累计位置语义与批量测量**（修复过多语法分段代码行字符重叠的关键缺陷）：
@@ -212,19 +238,21 @@ D2D 专用符号与 `d2d1.h` / `dwrite.h` 完全隔离在本编译单元，`Plat
 ```cpp
 // 修正前：写入单字符宽度，Scintilla 期望累计结束位置 → 字符重叠
 positions[i + k] = sz.cx - prevWidth;
-// 当前：一次转换整段文本，一次 MeasureTextEx 返回每个字符的累计结束位置
-m_pRT->MeasureTextEx(&chars[0], (int)chars.size(), &dx[0], NULL);
+// 当前：整段转成宽串，一次 MeasureTextExW 返回每个 Unicode 字符的累计结束位置
+const SStringW text = ConvertTextW(s, len);
+m_pRT->MeasureTextExW(text, text.GetLength(), &dx[0], NULL, &nChars);
 ```
 
-`IRenderTarget::MeasureTextEx(LPCTSTR pszText, int cchLen, int *pDx, SIZE *psz)` 追加在 `IRenderTarget` vtable 末尾，语义与 GDI `GetTextExtentExPoint` 的 `lpDx` 一致：`pDx[i]` 是第 `i` 个字符的累计结束宽度，`pDx` 与 `psz` 均可为 `NULL`。三个渲染后端都把 `MeasureText` 统一委托给 `MeasureTextEx(pszText, cchLen, NULL, psz)`，两者共享同一条原始文本测量路径，保证 `cchLen < 0`、空串与 `psz == NULL` 的口径一致，且不会像 D2D `DrawText(DT_CALCRECT)` 那样把 `&` 当助记符剥离。各后端实现：
+三个渲染后端 `MeasureTextExA/W` 的实现（W 版逐字符宽度来源及 A 版衔接方式）：
 
-| 后端 | 实现 | 逐字符宽度来源 |
-| --- | --- | --- |
-| GDI（Windows 原生 / swinx） | `components/render-gdi/{win,linux}/render-gdi.cpp` | `::GetTextExtentExPoint`，`nMaxExtent=0x7FFFFFFF` 保证写满全部字符 |
-| Skia | `components/render-skia/render-skia.cpp` | `SkPaint::getTextWidths` 一次取回所有 unichar 的 advance，逐字符累加即整串总宽（与 `measureText` 同源同 kerning 规则，无需二次测量） |
-| D2D | `components/render-d2d/render-d2d.cpp` | 同一个 `IDWriteTextLayout` 上 `GetMetrics` 取总宽/行高、`GetClusterMetrics` 按 cluster 字符数分摊得到累计位置（无需再建 layout 调 `MeasureText`） |
+| 后端 | 文件 | A 版衔接 | W 版逐字符宽度来源 |
+| --- | --- | --- | --- |
+| GDI（Windows 原生） | `components/render-gdi/win/render-gdi.cpp` | 单次 `::GetTextExtentExPointA`，按 DBCS/ANSI 字符跨度就地压缩 `lpDx` | 单次 `::GetTextExtentExPointW`（`nMaxExtent=0x7FFFFFFF`），按 UTF-16 代理对跨度就地压缩为每 Unicode 字符取最后一个码元的累计值 |
+| GDI（swinx / POSIX） | `components/render-gdi/linux/render-gdi.cpp` | `::GetTextExtentExPointA` 按 UTF-8 字节测量并压缩 `lpDx` | `S_CW2A(..., CP_UTF8)` 转 UTF-8 后复用 A 版，保证 W 版与 A 版及实际绘制口径一致 |
+| Skia | `components/render-skia/render-skia.cpp` | Windows 用 `S_CA2W(..., CP_ACP)` 转宽串复用 W 版；POSIX/wasm 直接按 `kUTF8_TextEncoding` 测量 | `MeasureText_Skia` 直接把 `WCHAR` 流喂给 `SkPaint::getTextWidths`，逐字符 advance 累加即总宽（与 `measureText` 同源，无需二次测量或中间转换） |
+| D2D | `components/render-d2d/render-d2d.cpp` | `S_CA2W(..., CP_ACP)` 转 UTF-16 后复用 `MeasureTextExW` | 同一个 `IDWriteTextLayout` 上 `GetMetrics` 取总宽/行高、`GetClusterMetrics` 按 cluster 内 Unicode 字符数分摊；累计宽度保留浮点后统一 `ceil`，与 GDI/Skia 首字符光标口径一致 |
 
-`SurfaceSOUI::MeasureWidths` 一次转换整段 UTF-8/DBCS，一次 `MeasureTextEx` 取回所有累计位置，再按字节跨度回填 `positions`，不再逐字符前缀调用 `MeasureText`，也不在 `SurfaceSOUI` 侧维护字符宽度缓存。回归用例 `measure_widths_returns_cumulative_positions` 与 `measure_text_ex_matches_measure_text_on_gdi_skia_d2d` 验证 UTF-8 中文 3 字节、英文 1 字节映射及三个后端 `pDx` 与 `MeasureText` 的一致性。
+`SurfaceSOUI::MeasureWidths` 一次把整段 UTF-8/DBCS 转成 `SStringW`，一次 `MeasureTextExW` 取回逐字符累计位置与 `nChars`，再按源字节字符边界（`UTF8CharBytes` / `::Platform::DBCSCharLength`）把 `dx[字符序号]` 回填到 `positions`，不再逐字符前缀调用 `MeasureText`，也不在 `SurfaceSOUI` 侧维护字符宽度缓存。回归用例 `measure_widths_returns_cumulative_positions` 与 `measure_text_ex_matches_measure_text_on_gdi_skia_d2d` 验证 UTF-8 中文 3 字节、英文 1 字节映射，以及三个后端 `pDx` 与 `MeasureText` 的一致性（含 `&`、`&&`、空串与 `psz == NULL`）。
 
 ### 6.2 `SurfaceFactorySOUI` 与 headless 入口
 
@@ -243,7 +271,7 @@ public:
 
 ### 6.3 `SScintillaView::OnPaint`：双路径
 
-外层统一按 `PushClipRect` + `GetClipBox`（按 viewport 原点转换后与客户区求交）得到脏矩形 `rcPaint`，再转为控件局部坐标 `rcLocal`；内部分两条路径：
+外层统一按 `PushClipRect` + `GetClipBox`（`GetClipBox` 已返回逻辑坐标，不再减 viewport 原点，直接与客户区求交）得到脏矩形 `rcPaint`，再转为控件局部坐标 `rcLocal`；内部分两条路径：
 
 - **宿主 IRenderTarget 路径**（当前工厂 `GetTechnology() == SC_TECHNOLOGY_HOST`，含 Skia、swinx GDI、wasm 等）：
   ```cpp
@@ -284,16 +312,17 @@ public:
 | `third-part/Scintilla/test/SurfaceLeakTest.cpp` | 纯 Win32 API 窗口程序 `ScintillaSurfaceLeakTest`（MSVC x64 Debug），先断言未初始化时创建失败，再经 `Scintilla_RegisterClasses` 初始化，按编译宏切换内置 GDI/D2D 后端，多轮创建、UTF-8 语法着色、绘制、缩放、滚动、重着色、销毁，最后调用 `Scintilla_ReleaseResources()`；自带 SEH 崩溃栈回溯 |
 | `third-part/Scintilla/test/run_vld_test.ps1`、`vld.ini.in` | 配置 VLD 2.5.1 并校验报告含 `No memory leaks detected.` |
 
-`test_scintilla_soui_surface.cpp` 的 8 条用例：
+`test_scintilla_soui_surface.cpp` 的 9 条用例：
 
 1. `paints_through_render_target_without_zeroing_alpha`：半透明底绘制后 alpha 未被清零。
 2. `measure_widths_returns_cumulative_positions`：累计宽度位置正确（UTF-8 中英混排）。
 3. `factory_registry_dispatches_builtin_and_host_backends`：宿主/内置工厂技术 ID、`QueryInterface/AddRef/Release`、Surface 与字体分配。
 4. `external_factory_is_released_by_scintilla_on_replace`：外部 IUnknown 工厂在替换时由 Scintilla 释放引用。
 5. `creation_fails_before_explicit_platform_initialise`：未显式初始化时 Surface/Font/headless 创建均失败，显式初始化后恢复成功。
-6. `measure_text_ex_matches_measure_text_on_gdi_skia_d2d`：GDI / Skia / D2D 三个后端的逐字符累计宽度单调递增、末位等于 `MeasureText` 总宽；覆盖含 `&` 的原始文本测量（`&&` 宽于 `&`）、空串与 `psz == NULL` 边界。
-7. `view_init_falls_back_to_builtin_gdi_on_windows_gdi_render_factory`：Windows 原生 GDI 渲染后端下 `SScintillaView::Init()` 回退到内置 GDI Surface。
-8. `view_init_uses_host_surface_on_skia_render_factory`：Skia 渲染后端下 `SScintillaView::Init()` 保持 `SC_TECHNOLOGY_HOST` 宿主 Surface。
+6. `measure_text_ex_matches_measure_text_on_gdi_skia_d2d`：GDI / Skia / D2D 三个后端的逐字符累计宽度单调递增、末位等于 `MeasureText` 总宽（通过 A/W 宏映射调用）；覆盖含 `&` 的原始文本测量（`&&` 宽于 `&`）、空串与 `psz == NULL` 边界。
+7. `get_clip_box_returns_logical_coords_with_viewport_origin`：三个后端在非零 viewport 原点下 `GetClipBox` 均返回逻辑坐标。
+8. `view_init_falls_back_to_builtin_gdi_on_windows_gdi_render_factory`：Windows 原生 GDI 渲染后端下 `SScintillaView::Init()` 回退到内置 GDI Surface。
+9. `view_init_uses_host_surface_on_skia_render_factory`：Skia 渲染后端下 `SScintillaView::Init()` 保持 `SC_TECHNOLOGY_HOST` 宿主 Surface。
 
 ### 8.2 验证命令与结果
 
@@ -325,6 +354,7 @@ powershell third-part/Scintilla/test/run_vld_test.ps1
 - 多个 D2D 工厂共享全局 COM 指针导致退出期 `0xC0000005`，通过单全局工厂指针与析构内聚释放修复。
 - VLD 曾报告 factory map 节点残留，删除 map 后消除；D2D `DIRECTWRITEDC` 绑定区域、`ReleaseDC` 窗口句柄、HWND target 缓存与尺寸检测亦在测试中一并校正。
 - 静态库链接下当前 SurfaceFactory 未清理：`Scintilla_ReleaseResources()` 的既有调用点位于 `ExtendCtrls` 的 `ScintillaWnd.cpp`，纯 headless 程序不引用 `CScintillaWnd` 时该目标文件不参与链接。最终不引入 `atexit` 兜底，改为强制外部主动调用 `Platform_Initialise` / `Platform_Finalise`，并由 SOUI 侧与测试/demo 显式落地，见 §4。
+- D2D `MeasureText` 走 `DrawText(DT_CALCRECT)` 剥离 `&` 助记符，与 `MeasureTextEx` 口径不一致：三个后端统一拆分为显式 A/W 两版，`MeasureTextA/W` 委托 `MeasureTextExA/W(..., NULL, psz)`，只测量原始文本；`SurfaceSOUI` 统一转宽串走 W 版，见 §6.1。
 
 ## 9. 关键文件索引
 
@@ -342,7 +372,9 @@ powershell third-part/Scintilla/test/run_vld_test.ps1
 | `third-part/Scintilla/win32/ScintillaWin.cxx` | 绘制路径收口、技术判定、headless Surface 入口、移除 `USE_D2D` 分支 |
 | `third-part/Scintilla/src/{Editor.h,Editor.cxx,EditView.cxx,MarginView.cxx,CallTip.cxx}` | 去掉 `Surface::Allocate` / `AutoSurface` 的 technology 参数 |
 | `third-part/Scintilla/CMakeLists.txt` | 内置后端选项、VLD 泄漏测试目标 |
-| `controls.extend/SScintillaSurfaceSOUI.h/.cpp` | SOUI `IRenderTarget` Surface、`SurfaceFactorySOUI` 与内部注册函数 `SScintillaSurfaceSOUI_RegisterFactory()` |
+| `SOUI/include/interface/SRender-i.h`、`SOUI/include/interface/capi/SRender-capi.h` | `IRenderTarget` 显式 A/W 文字接口（`TextOutA/W`、`DrawTextA/W`、`MeasureTextA/W`、`MeasureTextExA/W`）、`IRenderFactory::Name()` 与对应 C API |
+| `components/render-{gdi,skia,d2d}/` | 三个渲染后端的 `MeasureTextA/W`、`MeasureTextExA/W` 与 `TextOutA/W` 实现 |
+| `controls.extend/SScintillaSurfaceSOUI.h/.cpp` | SOUI `IRenderTarget` Surface（`ConvertTextW` 统一走 W 版）、`SurfaceFactorySOUI` 与内部注册函数 `SScintillaSurfaceSOUI_RegisterFactory()` |
 | `controls.extend/SScintillaView.h/.cpp` | DUI 控件入口：静态 `Init()` / `Finalise()` 生命周期接口（Windows GDI 回退判定）、`OnCreate` 按当前工厂创建 headless 引擎、`OnPaint` 双绘制路径 |
 | `demos/demo/demo.cpp`、`demos/wasm-demo/soui_main.cpp` | 业务层生命周期入口：桌面端 Init/Finalise，wasm 端按 `SOUI_WASM_HAS_SCINTILLA` 条件 Init |
 | `demos/fun_test/CMakeLists.txt` | 原 SOUI Surface 用例已从 `fun_test` 迁出至 `third-part/Scintilla/test/` |

@@ -50,6 +50,26 @@ class SHexEdit : public SPanel {
         return m_xData.Size();
     }
 
+    /** P323: current byte offset under the caret. */
+    UINT GetCurrentAddress() const { return m_nCurrentAddress; }
+    /** P324: read one byte without copying the whole buffer. */
+    bool GetByteAt(UINT nOffset, BYTE *pValue) const
+    {
+        if (!pValue || nOffset >= m_xData.Size())
+            return false;
+        *pValue = *(m_xData.cbegin() + nOffset);
+        return true;
+    }
+    bool IsOverwriteMode() const { return m_overwriteMode; }
+    bool IsReadonly() const { return m_bReadOnly; }
+    bool IsCaretAscii() const { return m_bCaretAscii; }
+    void SetOverwriteMode(bool bOverwrite, bool bUpdate = false);
+    /** P323: move the caret to a byte offset and clear the selection. */
+    void SetCurrentAddress(UINT nOffset, bool bUpdate = false);
+    /** P323: replace nOldLen bytes at nOffset with pData, recording undo. */
+    bool ReplaceBytes(UINT nOffset, UINT nOldLen, const BYTE *pData, UINT nLen,
+                      bool bUpdate = false);
+
     /** Byte-level diff highlighting for side-by-side binary comparison.
      *  pDiffMask[i] != 0 marks byte i as differing or missing on this side.
      *  Pass NULL (or call ClearDiffHighlight) to disable highlighting.
@@ -59,6 +79,10 @@ class SHexEdit : public SPanel {
                           bool bUpdate = false);
     void ClearDiffHighlight(bool bUpdate = false);
     bool HasDiffHighlight() const { return m_bDiffHighlight; }
+    /** P324: diff-mask value 2 uses a second (current match) palette. */
+    void SetCurrentHighlightColors(COLORREF crCurrentBkgnd,
+                                   COLORREF crCurrentText,
+                                   bool bUpdate = false);
 
     /** Public scroll/synchronization helpers for paired hex views. */
     UINT GetTopRow() const { return m_nScrollPostionY; }
@@ -237,6 +261,8 @@ class SHexEdit : public SPanel {
     bool m_bDiffHighlight;
     COLORREF m_crDiffBkgnd;
     COLORREF m_crDiffText;
+    COLORREF m_crCurrentBkgnd;
+    COLORREF m_crCurrentText;
 
     bool m_overwriteMode;
     bool m_bShowAddress;

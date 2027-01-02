@@ -1,4 +1,4 @@
-#ifndef __SRENDER_CAPI_H__
+﻿#ifndef __SRENDER_CAPI_H__
 #define __SRENDER_CAPI_H__
 
 
@@ -469,17 +469,35 @@ extern "C" {
 #define IRenderTarget_GetClipBox(This, prc) \
     ((This)->lpVtbl->GetClipBox(This, prc))
 
-#define IRenderTarget_DrawText(This, pszText, cchLen, pRc, uFormat) \
-    ((This)->lpVtbl->DrawText(This, pszText, cchLen, pRc, uFormat))
+#define IRenderTarget_DrawTextA(This, pszText, cchLen, pRc, uFormat) \
+    ((This)->lpVtbl->DrawTextA(This, pszText, cchLen, pRc, uFormat))
 
-#define IRenderTarget_MeasureText(This, pszText, cchLen, psz) \
-    ((This)->lpVtbl->MeasureText(This, pszText, cchLen, psz))
+#define IRenderTarget_DrawTextW(This, pszText, cchLen, pRc, uFormat) \
+    ((This)->lpVtbl->DrawTextW(This, pszText, cchLen, pRc, uFormat))
+
+#define IRenderTarget_MeasureTextA(This, pszText, cchLen, psz) \
+    ((This)->lpVtbl->MeasureTextA(This, pszText, cchLen, psz))
+
+#define IRenderTarget_MeasureTextW(This, pszText, cchLen, psz) \
+    ((This)->lpVtbl->MeasureTextW(This, pszText, cchLen, psz))
 
 #define IRenderTarget_GetFontMetrics(This, ptm) \
     ((This)->lpVtbl->GetFontMetrics(This, ptm))
 
-#define IRenderTarget_TextOut(This, x, y, lpszString, nCount) \
-    ((This)->lpVtbl->TextOut(This, x, y, lpszString, nCount))
+#define IRenderTarget_TextOutA(This, x, y, lpszString, nCount) \
+    ((This)->lpVtbl->TextOutA(This, x, y, lpszString, nCount))
+
+#define IRenderTarget_TextOutW(This, x, y, lpszString, nCount) \
+    ((This)->lpVtbl->TextOutW(This, x, y, lpszString, nCount))
+
+// 旧代码按 TCHAR 选择 W/A 版（C API 自身没有系统的 TCHAR 宏，需要显式提供）。
+#if defined(UNICODE) || defined(_UNICODE)
+#define IRenderTarget_DrawText IRenderTarget_DrawTextW
+#define IRenderTarget_TextOut IRenderTarget_TextOutW
+#else
+#define IRenderTarget_DrawText IRenderTarget_DrawTextA
+#define IRenderTarget_TextOut IRenderTarget_TextOutA
+#endif
 
 #define IRenderTarget_DrawRectangle(This, pRect) \
     ((This)->lpVtbl->DrawRectangle(This, pRect))
@@ -637,6 +655,12 @@ extern "C" {
 #define IRenderTarget_DrawSVG(This, pSvg, pRect, prcSrc, byAlpha) \
     ((This)->lpVtbl->DrawSVG(This, pSvg, pRect, prcSrc, byAlpha))
 
+#define IRenderTarget_MeasureTextExA(This, pszText, cchLen, pDx, psz, pCharCount) \
+    ((This)->lpVtbl->MeasureTextExA(This, pszText, cchLen, pDx, psz, pCharCount))
+
+#define IRenderTarget_MeasureTextExW(This, pszText, cchLen, pDx, psz, pCharCount) \
+    ((This)->lpVtbl->MeasureTextExW(This, pszText, cchLen, pDx, psz, pCharCount))
+
 /** IRenderFactory C API Macros */
 #define IRenderFactory_AddRef(This) \
     ((This)->lpVtbl->AddRef(This))
@@ -683,6 +707,10 @@ extern "C" {
 #define IRenderFactory_GetDefFont(This) \
     ((This)->lpVtbl->GetDefFont(This))
 
+
+#define IRenderFactory_Name(This) \
+    ((This)->lpVtbl->Name(This))
+    
 #ifdef __cplusplus
 }
 #endif
@@ -925,10 +953,13 @@ SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IRenderTarget_SaveClip(soui_IRenderTar
 SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IRenderTarget_RestoreClip(soui_IRenderTarget *self, soui_int32 nState);
 SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IRenderTarget_GetClipRegion(soui_IRenderTarget *self, soui_IRegionS ** ppRegion);
 SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IRenderTarget_GetClipBox(soui_IRenderTarget *self, soui_rect * prc);
-SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IRenderTarget_DrawText(soui_IRenderTarget *self, const char * pszText, soui_int32 cchLen, soui_rect * pRc, soui_uint32 uFormat);
-SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IRenderTarget_MeasureText(soui_IRenderTarget *self, const char * pszText, soui_int32 cchLen, soui_size * psz);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IRenderTarget_DrawTextA(soui_IRenderTarget *self, const char * pszText, soui_int32 cchLen, soui_rect * pRc, soui_uint32 uFormat);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IRenderTarget_DrawTextW(soui_IRenderTarget *self, const char * pszText, soui_int32 cchLen, soui_rect * pRc, soui_uint32 uFormat);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IRenderTarget_MeasureTextA(soui_IRenderTarget *self, const char * pszText, soui_int32 cchLen, soui_size * psz);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IRenderTarget_MeasureTextW(soui_IRenderTarget *self, const char * pszText, soui_int32 cchLen, soui_size * psz);
 SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IRenderTarget_GetFontMetrics(soui_IRenderTarget *self, void * ptm);
-SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IRenderTarget_TextOut(soui_IRenderTarget *self, soui_int32 x, soui_int32 y, const char * lpszString, soui_int32 nCount);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IRenderTarget_TextOutA(soui_IRenderTarget *self, soui_int32 x, soui_int32 y, const char * lpszString, soui_int32 nCount);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IRenderTarget_TextOutW(soui_IRenderTarget *self, soui_int32 x, soui_int32 y, const char * lpszString, soui_int32 nCount);
 SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IRenderTarget_DrawRectangle(soui_IRenderTarget *self, const soui_rect * pRect);
 SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IRenderTarget_FillRectangle(soui_IRenderTarget *self, const soui_rect * pRect);
 SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IRenderTarget_FillSolidRect(soui_IRenderTarget *self, const soui_rect * pRect, soui_uint32 cr);
@@ -981,7 +1012,8 @@ SOUI_CAPI soui_bool SOUI_CAPI_CALL soui_IRenderTarget_GetAntiAlias(soui_IRenderT
 SOUI_CAPI void SOUI_CAPI_CALL soui_IRenderTarget_SetImageFilter(soui_IRenderTarget *self, soui_IImageFilter * pImageEffect);
 SOUI_CAPI soui_IImageFilter * SOUI_CAPI_CALL soui_IRenderTarget_GetImageFilter(soui_IRenderTarget *self);
 SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IRenderTarget_DrawSVG(soui_IRenderTarget *self, soui_ISvgObj * pSvg, const soui_rect * pRect, const soui_rect * prcSrc, soui_uint8 byAlpha);
-SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IRenderTarget_MeasureTextEx(soui_IRenderTarget *self, const char * pszText, soui_int32 cchLen, soui_int32 * pDx, soui_size * psz);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IRenderTarget_MeasureTextExA(soui_IRenderTarget *self, const char * pszText, soui_int32 cchLen, soui_int32 * pDx, soui_size * psz, soui_int32 * pCharCount);
+SOUI_CAPI soui_result SOUI_CAPI_CALL soui_IRenderTarget_MeasureTextExW(soui_IRenderTarget *self, const char * pszText, soui_int32 cchLen, soui_int32 * pDx, soui_size * psz, soui_int32 * pCharCount);
 
 /* ===== ISvgObj ===== */
 SOUI_CAPI soui_int32 SOUI_CAPI_CALL soui_ISvgObj_AddRef(soui_ISvgObj *self);

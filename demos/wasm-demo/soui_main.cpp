@@ -122,6 +122,7 @@ static const TCHAR kFontPath[] = _T("/opt/soui/fonts/demo.ttf");
 static HWND g_hWnd = NULL;
 class CWasmHostWnd;
 static CWasmHostWnd *g_pHost = NULL;
+static BOOL g_bCleanedUp = FALSE;
 
 /* main() 算出的渲染档位（dpr 向上贴到内置档位后的结果），帧缓冲与布局都用它。
  * 不走 SDpiScale::NormalizeScale —— 那是"向下取整到内置档位"，浏览器缩放 110% /
@@ -1399,6 +1400,10 @@ extern "C"
      * SwinxDemoTaskLoopSelfTest：它只给无头烟测用，说明见它自己的注释。 */
     void SwinxDemoPump(void)
     {
+        /* 清理入口调用后主循环已取消；残留的 rAF 排队回调直接空返，避免访问已释放对象。 */
+        if (g_bCleanedUp)
+            return;
+
         MSG msg;
         // 一次 pump 只工作有限时间，剩下的消息留给下一次调用。
         // SOUI 的动画脉冲是 10ms 一个 tick（ITimelineHandler::kPulseInterval），
@@ -1689,6 +1694,45 @@ extern "C"
     const char *SwinxDemoFilePickPath(void)
     {
         return g_pick.szLastPath;
+    }
+
+    /* 显式退出/清理入口（EXIT_RUNTIME=0 下 exit() 不跑 C++ 析构）：
+     * 停主循环、销毁主窗口、释放 CWasmHostWnd 与 SApplication 单例。
+     * 由共享宿主 soui-host.js 在 pagehide 时调用，也可手动调 Module._SwinxDemoCleanup()。
+     * 幂等：首次返回 0，重复调用返回 1。不可从 SOUI 消息处理栈内调用。 */
+    int SwinxDemoCleanup(void)
+    {
+        if (g_bCleanedUp)
+            return 1;
+        g_bCleanedUp = TRUE;
+
+        emscripten_cancel_main_loop();
+
+        CWasmHostWnd *pHost = g_pHost;
+        g_pHost = NULL;
+        g_hWnd = NULL;
+        if (pHost)
+        {
+            if (pHost->IsWindow())
+                pHost->DestroyWindow();
+            delete pHost;
+        }
+
+        SApplication *pApp = SApplication::getSingletonPtr();
+        if (pApp)
+            delete pApp;
+        return 0;
+    }
+
+    /* 探针：1 = 应用单例/主窗口仍在，0 = 已析构；供无头测试断言清理效果。 */
+    int SwinxProbeAppAlive(void)
+    {
+        return SApplication::getSingletonPtr() != NULL ? 1 : 0;
+    }
+
+    int SwinxProbeHostAlive(void)
+    {
+        return g_pHost != NULL ? 1 : 0;
     }
 
 }

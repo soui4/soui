@@ -2,6 +2,11 @@
 # 1394020320@qq.com
 #
 
+if(SOUI_MINI)
+    # mini 模式不编译扩展控件库（ExtendCtrls），只保留 SOUI 内核自带的基础控件。
+    return()
+endif()
+
 include_directories(${CMAKE_CURRENT_SOURCE_DIR})
 
 set(SOUI_ROOT_DIR ${CMAKE_CURRENT_LIST_DIR}/..)

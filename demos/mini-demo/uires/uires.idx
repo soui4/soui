@@ -1,0 +1,38 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<resource>
+	<UIDEF>
+		<file name="xml_init" path="uidef\init.xml" />
+	</UIDEF>
+	<LAYOUT>
+		<file name="MAIN" path="xml\main.xml" />
+	</LAYOUT>
+	<values>
+		<file name="font" path="values\font.xml" />
+		<file name="skin" path="values\skin.xml" />
+	</values>
+	<svg>
+		<file name="logo" path="svg\logo.svg" />
+		<file name="skin_check" path="svg\check.svg" />
+		<file name="skin_radio" path="svg\radio.svg" />
+		<file name="skin_slider_thumb" path="svg\slider_thumb.svg" />
+		<file name="tab" path="svg\tab.svg" />
+		<file name="card" path="svg\card.svg" />
+		<file name="budget" path="svg\budget.svg" />
+		<file name="status" path="svg\status.svg" />
+		<file name="chip" path="svg\chip.svg" />
+		<file name="cell" path="svg\cell.svg" />
+		<file name="edit" path="svg\edit.svg" />
+		<file name="btn_primary" path="svg\btn_primary.svg" />
+		<file name="btn_ghost" path="svg\btn_ghost.svg" />
+		<file name="btn_close" path="svg\btn_close.svg" />
+		<file name="prog_track" path="svg\prog_track.svg" />
+		<file name="prog_fill" path="svg\prog_fill.svg" />
+		<file name="slider_rail" path="svg\slider_rail.svg" />
+		<file name="slider_fill" path="svg\slider_fill.svg" />
+		<file name="budget_track" path="svg\budget_track.svg" />
+		<file name="budget_fill" path="svg\budget_fill.svg" />
+		<file name="dot_green" path="svg\dot_green.svg" />
+		<file name="dot_indigo" path="svg\dot_indigo.svg" />
+		<file name="item_icon" path="svg\item_icon.svg" />
+	</svg>
+</resource>

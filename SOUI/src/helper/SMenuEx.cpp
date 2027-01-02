@@ -732,6 +732,12 @@ class SMenuExRunData : public TObjRefImpl<IObjRef> {
         , m_bExit(FALSE)
         , m_nCmdID(-1)
         , m_nScale(nScale)
+        , m_pTracker(NULL)
+        , m_hCurMenu(NULL)
+        , m_bMsgQuit(FALSE)
+        , m_nQuitCode(0)
+        , m_hActive(NULL)
+        , m_uTrackFlag(0)
     {
     }
 
@@ -818,9 +824,33 @@ class SMenuExRunData : public TObjRefImpl<IObjRef> {
     int m_nCmdID;
     HWND m_hOwner;
     int m_nScale;
+
+  public:
+    /* A1 协作化模态（wasm）跟踪状态：RunMenu 的循环体被提取为 MenuStepOnce，
+     * 这些字段承载原 RunMenu 局部变量，使桌面与 wasm 共用同一处理逻辑。 */
+    SMenuEx *m_pTracker;               /**< 发起 TrackPopupMenu 的实例（收尾时调 HideMenu/OnMenuEnd） */
+    SAutoRefPtr<IMessageLoop> m_pMsgLoop;
+    HWND m_hCurMenu;
+    BOOL m_bMsgQuit;
+    int m_nQuitCode;
+    HWND m_hActive;                    /**< TrackPopupMenu 的 hActive（收尾补发 WM_MOUSEMOVE） */
+    UINT m_uTrackFlag;                 /**< TPM_RETURNCMD 等标志（收尾时决定结果形态） */
 };
 
 static SMenuExRunData *s_MenuData = NULL;
+
+/* 菜单跟踪循环体（A1 协作化改造）：处理一条消息，从 RunMenu 提取而来，
+ * 桌面与 wasm 共用。返回值：
+ *   MENU_STEP_EXIT     菜单已结束（退出跟踪循环）
+ *   MENU_STEP_IDLE     队列无消息（仅协作模式返回；桌面模式内部 WaitMsg 阻塞）
+ *   MENU_STEP_CONTINUE 已处理一条消息，继续循环
+ */
+enum
+{
+    MENU_STEP_EXIT = 0,
+    MENU_STEP_IDLE = 1,
+    MENU_STEP_CONTINUE = 2
+};
 
 #if defined(SOUI_MENU_EX_TRACKING)
 static SHORT s_prevMenuButtons = 0;
@@ -989,6 +1019,19 @@ UINT SMenuEx::TrackPopupMenu(UINT flag, int x, int y, HWND hOwner, int nScale)
     s_buttonsArmed = (s_prevMenuButtons == 0);
     ::SetTimer(m_hWnd, TIMERID_MENU_POLL, TIMESPAN_MENU_POLL, NULL);
 #endif
+#if defined(__EMSCRIPTEN__)
+    /* A1 协作化模态（wasm 单线程）：不进入 RunMenu 嵌套泵。跟踪由宿主主泵
+     * 每帧调用 CoopStep() 驱动，选择结果经 SetCoopResultCallback 异步回执，
+     * 本函数立即返回 0（同步结果不可用）。 */
+    s_MenuData->m_pTracker = this;
+    s_MenuData->m_hActive = hActive;
+    s_MenuData->m_uTrackFlag = flag;
+    SApplication::getSingletonPtr()->GetMsgLoopFactory()->CreateMsgLoop(&s_MenuData->m_pMsgLoop, GetMsgLoop());
+    if (s_MenuData->GetOwner())
+        ::SendMessage(s_MenuData->GetOwner(), WM_ENTERMENULOOP, 0, 0);
+    return 0;
+#endif
+    s_MenuData->m_pTracker = this;
     RunMenu(hForeground);
 #if defined(SOUI_MENU_EX_TRACKING)
     ::KillTimer(m_hWnd, TIMERID_MENU_POLL);
@@ -1019,6 +1062,82 @@ UINT SMenuEx::TrackPopupMenu(UINT flag, int x, int y, HWND hOwner, int nScale)
         return TRUE;
     }
 }
+
+#if defined(__EMSCRIPTEN__)
+/* 协作化跟踪结果回调（单槽：同一时刻至多一个菜单栈在跟踪）。 */
+static void (*s_fnCoopResultCb)(int nCmdId, void *ctx) = NULL;
+static void *s_pCoopResultCtx = NULL;
+
+BOOL SMenuEx::IsMenuTracking()
+{
+    return s_MenuData != NULL;
+}
+
+void SMenuEx::SetCoopResultCallback(void (*fn)(int nCmdId, void *ctx), void *ctx)
+{
+    s_fnCoopResultCb = fn;
+    s_pCoopResultCtx = ctx;
+}
+
+void SMenuEx::CoopStep()
+{
+    SMenuExRunData *d = s_MenuData;
+    if (!d || !d->m_pTracker || !d->m_pMsgLoop)
+        return;
+    while (MenuStepOnce(0) == MENU_STEP_CONTINUE)
+    {
+    }
+    if (d->IsMenuExited())
+        CoopFinishTracking();
+}
+
+/* 协作跟踪收尾：对应桌面 TrackPopupMenu 中 RunMenu 返回之后的全部清理，
+ * 最后触发结果回调。执行后 s_MenuData 引用已释放。 */
+void SMenuEx::CoopFinishTracking()
+{
+    SMenuExRunData *d = s_MenuData;
+    SASSERT(d && d->IsMenuExited());
+    if (!d)
+        return;
+    SMenuEx *pTracker = d->m_pTracker;
+    HWND hOwner = d->GetOwner();
+    UINT flag = d->m_uTrackFlag;
+    HWND hActive = d->m_hActive;
+#if defined(SOUI_MENU_EX_TRACKING)
+    if (pTracker)
+        ::KillTimer(pTracker->m_hWnd, TIMERID_MENU_POLL);
+#endif
+    if (pTracker)
+        pTracker->HideMenu(FALSE);
+    if (pTracker)
+        pTracker->OnMenuEnd();
+
+    if (hActive)
+    {
+        CPoint pt;
+        ::GetCursorPos(&pt);
+        ::ScreenToClient(hActive, &pt);
+        ::PostMessage(hActive, WM_MOUSEMOVE, 0, MAKELPARAM(pt.x, pt.y));
+    }
+
+    if (hOwner)
+        ::SendMessage(hOwner, WM_EXITMENULOOP, 0, 0);
+
+    int nRet = d->GetCmdID();
+    void (*fn)(int, void *) = s_fnCoopResultCb;
+    void *ctx = s_pCoopResultCtx;
+    s_fnCoopResultCb = NULL;
+    s_pCoopResultCtx = NULL;
+    if (0 == d->Release())
+    {
+        s_MenuData = NULL;
+    }
+    if (fn)
+        fn(nRet, ctx);
+    if (!(flag & TPM_RETURNCMD) && hOwner)
+        ::SendMessage(hOwner, WM_COMMAND, MAKEWPARAM(nRet, 0), 0);
+}
+#endif // __EMSCRIPTEN__
 
 void SMenuEx::ShowMenu(UINT uFlag, int x, int y)
 {
@@ -1131,181 +1250,187 @@ int SMenuEx::OnMouseActivate(HWND wndTopLevel, UINT nHitTest, UINT message)
     return MA_NOACTIVATE;
 }
 
+int SMenuEx::MenuStepOnce(HWND hRoot)
+{
+    SMenuExRunData *d = s_MenuData;
+    SASSERT(d);
+    if (!d || d->IsMenuExited())
+        return MENU_STEP_EXIT;
+
+#if defined(_WIN32)
+    if (GetForegroundWindow() != hRoot)
+        return MENU_STEP_EXIT;
+#else
+    /* 非 Win32 托盘宿主可能隐藏/非激活，前台窗口不会是 hRoot；
+     * 点外部关闭改由下面的 TIMERID_MENU_POLL 轮询检测。 */
+    (void)hRoot;
+#endif
+    MSG msg = { 0 };
+
+    for (;;)
+    { // Obtain menu-related messages, copied from Wine code
+        if (d->m_pMsgLoop->PeekMsg(&msg, 0, 0, FALSE))
+        {
+            if (!CallMsgFilter(&msg, MSGF_MENU))
+                break;
+            d->m_pMsgLoop->PeekMsg(&msg, msg.message, msg.message, TRUE);
+        }
+        else
+        {
+#if defined(__EMSCRIPTEN__)
+            /* wasm 协作模式：无消息立即让出，等待主泵下一帧再来。 */
+            return MENU_STEP_IDLE;
+#else
+            d->m_pMsgLoop->WaitMsg();
+#endif
+        }
+    }
+    if (msg.message == WM_CANCELMODE)
+    {
+        d->ExitMenu(0);
+        return MENU_STEP_EXIT;
+    }
+    if (msg.message == WM_KEYDOWN || msg.message == WM_KEYUP || msg.message == WM_SYSKEYDOWN || msg.message == WM_SYSKEYUP)
+    { // Intercept the Alt key
+        if (msg.wParam == VK_MENU)
+        { // handle alt key down, exit menu loop
+            d->ExitMenu(0);
+            return MENU_STEP_EXIT;
+        }
+    }
+    else if (msg.message == WM_LBUTTONDOWN || msg.message == WM_RBUTTONDOWN || msg.message == WM_NCLBUTTONDOWN || msg.message == WM_NCRBUTTONDOWN || msg.message == WM_LBUTTONDBLCLK)
+    {
+        // click on other window
+        if (!d->IsMenuWnd(msg.hwnd))
+        {
+            d->ExitMenu(0);
+            return MENU_STEP_EXIT;
+        }
+        else
+        {
+            SMenuEx *pMenu = d->SMenuExFromHwnd(msg.hwnd);
+            pMenu->HideSubMenu();
+        }
+    }
+    else if (msg.message == WM_QUIT)
+    {
+        d->m_bMsgQuit = TRUE;
+        d->m_nQuitCode = (int)msg.wParam;
+    }
+
+    // Remove the current message from the message queue.
+    d->m_pMsgLoop->PeekMsg(&msg, msg.message, msg.message, TRUE);
+
+#if defined(SOUI_MENU_EX_TRACKING)
+    if (msg.message == WM_TIMER && msg.wParam == TIMERID_MENU_POLL)
+    {
+        POINT pt = { 0 };
+        if (::GetCursorPos(&pt))
+        {
+            HWND hHoverMenu = 0;
+            SPOSITION pos = d->m_lstMenuEx.GetTailPosition();
+            while (pos)
+            {
+                SMenuEx *pMenu = d->m_lstMenuEx.GetPrev(pos);
+                if (!pMenu->m_hWnd || !::IsWindowVisible(pMenu->m_hWnd))
+                    continue;
+                RECT rc;
+                if (!::GetWindowRect(pMenu->m_hWnd, &rc))
+                    continue;
+                if (pt.x >= rc.left && pt.x < rc.right && pt.y >= rc.top && pt.y < rc.bottom)
+                {
+                    hHoverMenu = pMenu->m_hWnd;
+                    break;
+                }
+            }
+
+            /* 只在鼠标按下的上升沿判定「点到了菜单外」，并且先等弹出菜单
+             * 的触发键松开再武装，避免触发键被误判为一次外部点击。 */
+            const SHORT buttons = MenuMouseButtons();
+            if (!s_buttonsArmed)
+            {
+                if (buttons == 0)
+                    s_buttonsArmed = TRUE;
+                s_prevMenuButtons = buttons;
+            }
+            else
+            {
+                const SHORT pressed = (SHORT)(buttons & ~s_prevMenuButtons);
+                s_prevMenuButtons = buttons;
+                if (pressed && !hHoverMenu)
+                {
+                    d->ExitMenu(0);
+                    return MENU_STEP_EXIT;
+                }
+            }
+
+            /* 非激活应用（macOS 的 NSNonactivatingPanel、Linux/X11 下宿主
+             * 隐藏且菜单不抢焦点时）可能收不到 mouseMoved，按光标位置补发
+             * hover 消息，使菜单项高亮与子菜单弹出和激活状态下一致。 */
+            if (hHoverMenu)
+            {
+                RECT rc;
+                ::GetWindowRect(hHoverMenu, &rc);
+                ::PostMessage(hHoverMenu, WM_MOUSEMOVE, 0,
+                              MAKELPARAM(pt.x - rc.left, pt.y - rc.top));
+            }
+        }
+        return MENU_STEP_CONTINUE;
+    }
+#endif
+
+    // Intercept the MouseMove message of non-menu windows
+    if (msg.message == WM_MOUSEMOVE)
+    {
+        if (msg.hwnd != d->m_hCurMenu)
+        {
+            if (d->m_hCurMenu)
+            {
+                ::SendMessage(d->m_hCurMenu, WM_MOUSELEAVE, 0, 0);
+            }
+            d->m_hCurMenu = msg.hwnd;
+        }
+
+        SMenuEx *pMenu = d->SMenuExFromHwnd(msg.hwnd);
+        if (!pMenu)
+        {
+            d->m_hCurMenu = NULL;
+        }
+    }
+
+    d->m_pMsgLoop->OnMsg(&msg);
+
+    if (msg.message == WM_KEYDOWN || msg.message == WM_KEYUP || msg.message == WM_CHAR)
+    { // Force-send the keyboard event to the last-level menu window, letting the menu handle the shortcut key
+        SMenuEx *pLastMenu = d->GetMenuEx();
+        if (pLastMenu && pLastMenu->m_hWnd)
+        {
+            HWND menuWnd = pLastMenu->m_hWnd;
+            ::SendMessage(menuWnd, msg.message, msg.wParam, msg.lParam);
+        }
+    }
+
+    if (d->m_bMsgQuit)
+    {
+        PostQuitMessage(d->m_nQuitCode);
+        return MENU_STEP_EXIT;
+    }
+    return MENU_STEP_CONTINUE;
+}
+
 void SMenuEx::RunMenu(HWND hRoot)
 {
     SASSERT(s_MenuData);
+    SMenuExRunData *d = s_MenuData;
 
-    BOOL bMsgQuit(FALSE);
-    HWND hCurMenu(NULL);
-    SAutoRefPtr<IMessageLoop> msgLoop;
-    SApplication::getSingletonPtr()->GetMsgLoopFactory()->CreateMsgLoop(&msgLoop, GetMsgLoop());
-    if (s_MenuData->GetOwner())
-        ::SendMessage(s_MenuData->GetOwner(), WM_ENTERMENULOOP, 0, 0);
-    for (;;)
+    SApplication::getSingletonPtr()->GetMsgLoopFactory()->CreateMsgLoop(&d->m_pMsgLoop, GetMsgLoop());
+    if (d->GetOwner())
+        ::SendMessage(d->GetOwner(), WM_ENTERMENULOOP, 0, 0);
+    while (MenuStepOnce(hRoot) == MENU_STEP_CONTINUE)
     {
-
-        if (s_MenuData->IsMenuExited())
-        {
-            break;
-        }
-
-#if defined(_WIN32)
-        if (GetForegroundWindow() != hRoot)
-        {
-            break;
-        }
-#else
-        /* 非 Win32 托盘宿主可能隐藏/非激活，前台窗口不会是 hRoot；
-         * 点外部关闭改由下面的 TIMERID_MENU_POLL 轮询检测。 */
-        (void)hRoot;
-#endif
-        MSG msg = { 0 };
-
-        for (;;)
-        { // Obtain menu-related messages, copied from Wine code
-            if (msgLoop->PeekMsg(&msg, 0, 0, FALSE))
-            {
-                if (!CallMsgFilter(&msg, MSGF_MENU))
-                    break;
-                msgLoop->PeekMsg(&msg, msg.message, msg.message, TRUE);
-            }
-            else
-            {
-                msgLoop->WaitMsg();
-            }
-        }
-        if (msg.message == WM_CANCELMODE)
-        {
-            s_MenuData->ExitMenu(0);
-            break;
-        }
-        if (msg.message == WM_KEYDOWN || msg.message == WM_KEYUP || msg.message == WM_SYSKEYDOWN || msg.message == WM_SYSKEYUP)
-        { // Intercept the Alt key
-            if (msg.wParam == VK_MENU)
-            { // handle alt key down, exit menu loop
-                s_MenuData->ExitMenu(0);
-                break;
-            }
-        }
-        else if (msg.message == WM_LBUTTONDOWN || msg.message == WM_RBUTTONDOWN || msg.message == WM_NCLBUTTONDOWN || msg.message == WM_NCRBUTTONDOWN || msg.message == WM_LBUTTONDBLCLK)
-        {
-            // click on other window
-            if (!s_MenuData->IsMenuWnd(msg.hwnd))
-            {
-                s_MenuData->ExitMenu(0);
-                break;
-            }
-            else
-            {
-                SMenuEx *pMenu = s_MenuData->SMenuExFromHwnd(msg.hwnd);
-                pMenu->HideSubMenu();
-            }
-        }
-        else if (msg.message == WM_QUIT)
-        {
-            bMsgQuit = TRUE;
-        }
-
-        // Remove the current message from the message queue.
-        msgLoop->PeekMsg(&msg, msg.message, msg.message, TRUE);
-
-#if defined(SOUI_MENU_EX_TRACKING)
-        if (msg.message == WM_TIMER && msg.wParam == TIMERID_MENU_POLL)
-        {
-            POINT pt = { 0 };
-            if (::GetCursorPos(&pt))
-            {
-                HWND hHoverMenu = 0;
-                SPOSITION pos = s_MenuData->m_lstMenuEx.GetTailPosition();
-                while (pos)
-                {
-                    SMenuEx *pMenu = s_MenuData->m_lstMenuEx.GetPrev(pos);
-                    if (!pMenu->m_hWnd || !::IsWindowVisible(pMenu->m_hWnd))
-                        continue;
-                    RECT rc;
-                    if (!::GetWindowRect(pMenu->m_hWnd, &rc))
-                        continue;
-                    if (pt.x >= rc.left && pt.x < rc.right && pt.y >= rc.top && pt.y < rc.bottom)
-                    {
-                        hHoverMenu = pMenu->m_hWnd;
-                        break;
-                    }
-                }
-
-                /* 只在鼠标按下的上升沿判定「点到了菜单外」，并且先等弹出菜单
-                 * 的触发键松开再武装，避免触发键被误判为一次外部点击。 */
-                const SHORT buttons = MenuMouseButtons();
-                if (!s_buttonsArmed)
-                {
-                    if (buttons == 0)
-                        s_buttonsArmed = TRUE;
-                    s_prevMenuButtons = buttons;
-                }
-                else
-                {
-                    const SHORT pressed = (SHORT)(buttons & ~s_prevMenuButtons);
-                    s_prevMenuButtons = buttons;
-                    if (pressed && !hHoverMenu)
-                    {
-                        s_MenuData->ExitMenu(0);
-                        break;
-                    }
-                }
-
-                /* 非激活应用（macOS 的 NSNonactivatingPanel、Linux/X11 下宿主
-                 * 隐藏且菜单不抢焦点时）可能收不到 mouseMoved，按光标位置补发
-                 * hover 消息，使菜单项高亮与子菜单弹出和激活状态下一致。 */
-                if (hHoverMenu)
-                {
-                    RECT rc;
-                    ::GetWindowRect(hHoverMenu, &rc);
-                    ::PostMessage(hHoverMenu, WM_MOUSEMOVE, 0,
-                                  MAKELPARAM(pt.x - rc.left, pt.y - rc.top));
-                }
-            }
-            continue;
-        }
-#endif
-
-        // Intercept the MouseMove message of non-menu windows
-        if (msg.message == WM_MOUSEMOVE)
-        {
-            if (msg.hwnd != hCurMenu)
-            {
-                if (hCurMenu)
-                {
-                    ::SendMessage(hCurMenu, WM_MOUSELEAVE, 0, 0);
-                }
-                hCurMenu = msg.hwnd;
-            }
-
-            SMenuEx *pMenu = s_MenuData->SMenuExFromHwnd(msg.hwnd);
-            if (!pMenu)
-            {
-                hCurMenu = NULL;
-            }
-        }
-
-        msgLoop->OnMsg(&msg);
-
-        if (msg.message == WM_KEYDOWN || msg.message == WM_KEYUP || msg.message == WM_CHAR)
-        { // Force-send the keyboard event to the last-level menu window, letting the menu handle the shortcut key
-            SMenuEx *pLastMenu = s_MenuData ? s_MenuData->GetMenuEx() : NULL;
-            if (pLastMenu && pLastMenu->m_hWnd)
-            {
-                HWND menuWnd = pLastMenu->m_hWnd;
-                ::SendMessage(menuWnd, msg.message, msg.wParam, msg.lParam);
-            }
-        }
-
-        if (bMsgQuit)
-        {
-            PostQuitMessage((int)msg.wParam);
-            break;
-        }
     }
-    if (s_MenuData->GetOwner())
-        ::SendMessage(s_MenuData->GetOwner(), WM_EXITMENULOOP, 0, 0);
+    if (d->GetOwner())
+        ::SendMessage(d->GetOwner(), WM_EXITMENULOOP, 0, 0);
 }
 
 class SMenuExEventOwner {

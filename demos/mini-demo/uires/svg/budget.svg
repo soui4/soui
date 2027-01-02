@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="80" height="64" viewBox="0 0 80 64">
+  <!-- Budget card, single state, r=16, deep indigo. -->
+  <rect x="0.5" y="0.5" width="79" height="63" rx="16" fill="#312E81" stroke="#4F46E5" stroke-width="1"/>
+</svg>

@@ -221,7 +221,8 @@ function readInts(m, buf, n) {
         '_SwinxDemoPump', '_SwinxDemoMouse', '_SwinxDemoWheel', '_SwinxDemoKey',
         '_SwinxDemoText', '_SwinxDemoCaretPos', '_SwinxDemoTaskLoopSelfTest',
         '_SwinxDemoFilePickSelfTest', '_SwinxDemoFilePickPath', '_SwinxFilePickDone',
-        '_SwinxFilterToAcceptA',
+        '_SwinxFilterToAcceptA', '_SwinxDemoCleanup',
+        '_SwinxProbeAppAlive', '_SwinxProbeHostAlive',
         '_SwinxClipboardSetBrowserText',
         '_SwinxFbWidth', '_SwinxFbHeight', '_SwinxFbBits',
         '_SwinxFbPresents', '_SwinxFbRequests', '_malloc', '_free',
@@ -438,7 +439,26 @@ function readInts(m, buf, n) {
         m._free(pickBuf);
     }
 
-    /* 8. 全程无致命错误 */
+    /* 8. 显式退出/清理入口：停主循环 + 析构主窗口与 SApplication 单例 */
+    check('清理前 SApplication/CWasmHostWnd 存活',
+        m._SwinxProbeAppAlive() === 1 && m._SwinxProbeHostAlive() === 1,
+        'app=' + m._SwinxProbeAppAlive() + ',host=' + m._SwinxProbeHostAlive());
+    check('清理入口首次调用成功', m._SwinxDemoCleanup() === 0);
+    check('清理后 SApplication 单例已析构', m._SwinxProbeAppAlive() === 0);
+    check('清理后 CWasmHostWnd 已释放', m._SwinxProbeHostAlive() === 0);
+    check('清理入口重复调用幂等', m._SwinxDemoCleanup() === 1);
+    const presentsAfterCleanup = m._SwinxFbPresents();
+    for (let i = 0; i < 3; ++i) {
+        m._SwinxDemoPump();
+        await sleep(0);
+    }
+    check('清理后主泵安全空返、不再上屏', m._SwinxFbPresents() === presentsAfterCleanup,
+        presentsAfterCleanup + '->' + m._SwinxFbPresents());
+    const heapProbe = m._malloc(64);
+    check('清理后线性内存堆仍可用', heapProbe !== 0);
+    if (heapProbe) m._free(heapProbe);
+
+    /* 9. 全程无致命错误 */
     check('无致命错误', fatal === null);
 
     await sleep(0);

@@ -1737,9 +1737,13 @@ static const SkMaskGamma& cachedMaskGamma(SkScalar contrast, SkScalar paintGamma
     gLinearMaskGamma = NULL;
     SkSafeUnref(gMaskGamma);
     gMaskGamma = NULL;
-    SkDEBUGCODE(gContrast = SK_ScalarMin;)
-    SkDEBUGCODE(gPaintGamma = SK_ScalarMin;)
-    SkDEBUGCODE(gDeviceGamma = SK_ScalarMin;)
+    // Reset the cache keys in every build: cachedMaskGamma() compares
+    // against them and returns *gMaskGamma without recreating it when
+    // they still match, so a release build would hand back NULL after a
+    // Term()/Init() cycle (e.g. a Skia render factory recreated in-process).
+    gContrast = SK_ScalarMin;
+    gPaintGamma = SK_ScalarMin;
+    gDeviceGamma = SK_ScalarMin;
 }
 
 /**

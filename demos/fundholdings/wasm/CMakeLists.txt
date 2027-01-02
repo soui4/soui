@@ -50,7 +50,7 @@ set(_soui_fund_preload
 
 # 观测口 / 输入口与 soui-wasm、cnchess 同一套契约。
 set(_soui_fund_exports
-    "_main,_FundStat,_FundPump,_FundMouse,_FundWheel,_FundKey,_FundText,_FundCaretPos,_FundTextOf,_FundClick,_SwinxClipboardSetBrowserText,_malloc,_free,_SwinxFbBits,_SwinxFbWidth,_SwinxFbHeight,_SwinxFbStride,_SwinxFbLogicalWidth,_SwinxFbLogicalHeight,_SwinxFbRequests,_SwinxFbPresents")
+    "_main,_FundStat,_FundPump,_FundMouse,_FundWheel,_FundKey,_FundText,_FundCaretPos,_FundTextOf,_FundClick,_SwinxClipboardSetBrowserText,_SwinxDemoCleanup,_SwinxProbeAppAlive,_SwinxProbeHostAlive,_malloc,_free,_SwinxFbBits,_SwinxFbWidth,_SwinxFbHeight,_SwinxFbStride,_SwinxFbLogicalWidth,_SwinxFbLogicalHeight,_SwinxFbRequests,_SwinxFbPresents")
 
 # 宿主脚本用仓库级共用的 tools/wasm/soui-host.js（下载进度、上屏、键鼠/滚轮注入、
 # IME 代理、剪贴板、崩溃上报都在里面）。壳页 fundholdings.html 只写排版与启动参数。

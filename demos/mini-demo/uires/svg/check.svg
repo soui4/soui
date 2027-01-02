@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="144" height="18" viewBox="0 0 144 18">
+  <!-- Checkbox sprite, 8 states of 18x18 laid out horizontally.
+       0-3 unchecked: normal / hover / pushdown / disable
+       4-7 checked:   normal / hover / pushdown / disable -->
+  <rect x="0.75" y="0.75" width="16.5" height="16.5" rx="5" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.5"/>
+  <rect x="18.75" y="0.75" width="16.5" height="16.5" rx="5" fill="#FFFFFF" stroke="#4F46E5" stroke-width="1.5"/>
+  <rect x="36.75" y="0.75" width="16.5" height="16.5" rx="5" fill="#EEF2FF" stroke="#4338CA" stroke-width="1.5"/>
+  <rect x="54.75" y="0.75" width="16.5" height="16.5" rx="5" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1.5"/>
+  <rect x="72.75" y="0.75" width="16.5" height="16.5" rx="5" fill="#4F46E5" stroke="#4F46E5" stroke-width="1.5"/>
+  <rect x="90.75" y="0.75" width="16.5" height="16.5" rx="5" fill="#4338CA" stroke="#4338CA" stroke-width="1.5"/>
+  <rect x="108.75" y="0.75" width="16.5" height="16.5" rx="5" fill="#3730A3" stroke="#3730A3" stroke-width="1.5"/>
+  <rect x="126.75" y="0.75" width="16.5" height="16.5" rx="5" fill="#CBD5E1" stroke="#CBD5E1" stroke-width="1.5"/>
+  <path d="M 76.5 9 L 79.5 12 L 85.5 5.5" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 94.5 9 L 97.5 12 L 103.5 5.5" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 112.5 9 L 115.5 12 L 121.5 5.5" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 130.5 9 L 133.5 12 L 139.5 5.5" fill="none" stroke="#F8FAFC" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

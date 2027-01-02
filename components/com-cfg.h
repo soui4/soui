@@ -34,29 +34,66 @@
 
 #ifdef LIB_SOUI_COM
 
+#if defined(SOUI_MINI)
+/* mini 模式下只链接用户实际启用的组件：开关来自 config.h 的 SOUI_BUILD_*。
+ * 组件全部为静态库，链接器仅抽取被引用的对象，未使用的组件不会增大 exe。 */
 #pragma comment(lib,"Usp10")
-#pragma comment(lib,"opengl32")
-
-#pragma comment(lib,"skia")
-#pragma comment(lib,"zlib")
-#pragma comment(lib, "aupng")
-#pragma comment(lib,"imgdecoder-wic")
+#if SOUI_BUILD_IMGDECODER_STB
+#pragma comment(lib,"aupng")
 #pragma comment(lib,"imgdecoder-stb")
-#pragma comment(lib,"render-gdi")
-#pragma comment(lib,"render-skia")
-#pragma comment(lib,"translator")
-#pragma comment(lib,"resprovider-zip")
-#pragma comment(lib,"7z")
-#pragma comment(lib,"resprovider-7zip")
-#pragma comment(lib,"log4z")
-#pragma comment(lib,"taskloop")
-
-#if defined(_WIN32)
+#endif
+#if SOUI_BUILD_IMGDECODER_WIC
+#pragma comment(lib,"imgdecoder-wic")
+#endif
+#if SOUI_BUILD_IMGDECODER_GDIP
 #pragma comment(lib,"imgdecoder-gdip")
+#endif
+#if SOUI_BUILD_RENDER_GDI
+#pragma comment(lib,"render-gdi")
+#endif
+#if SOUI_BUILD_RENDER_SKIA
+#pragma comment(lib,"opengl32")
+#pragma comment(lib,"skia")
+#pragma comment(lib,"render-skia")
+#endif
+#if SOUI_BUILD_RENDER_D2D
 #pragma comment(lib,"render-d2d")
 #pragma comment(lib,"d2d1")
 #pragma comment(lib,"dwrite")
-#endif//_WIN32
+#endif
+#if SOUI_BUILD_RES_ZIP
+#pragma comment(lib,"zlib")
+#pragma comment(lib,"resprovider-zip")
+#endif
+#if SOUI_BUILD_RES_7ZIP
+#pragma comment(lib,"7z")
+#pragma comment(lib,"resprovider-7zip")
+#endif
+#if SOUI_BUILD_RES_IPC
+#pragma comment(lib,"sipcobject")
+#endif
+#if SOUI_BUILD_SCRIPT_LUA
+#pragma comment(lib,"scriptmodule-lua")
+#endif
+#if SOUI_BUILD_TRANSLATOR
+#pragma comment(lib,"translator")
+#endif
+#if SOUI_BUILD_LOG4Z
+#pragma comment(lib,"log4z")
+#endif
+#if SOUI_BUILD_TASKLOOP
+#pragma comment(lib,"taskloop")
+#endif
+#if SOUI_BUILD_HTTPCLIENT
+#pragma comment(lib,"httpclient")
+#endif
+#if SOUI_BUILD_NETWORK
+#pragma comment(lib,"network")
+#endif
+#if SOUI_BUILD_WS
+#pragma comment(lib,"ws")
+#endif
+#endif // SOUI_MINI
 
 SNSBEGIN
 	namespace IMGDECODOR_WIC
@@ -67,8 +104,6 @@ SNSBEGIN
 	{
 		BOOL SCreateInstance(IObjRef **);
 	}
-
-#if defined(_WIN32)  && !defined(__MINGW32__)
 	namespace IMGDECODOR_GDIP
 	{
 		BOOL SCreateInstance(IObjRef **);
@@ -77,7 +112,6 @@ SNSBEGIN
 	{
 		BOOL SCreateInstance(IObjRef **);
 	}
-#endif//_WIN32
 	namespace RENDER_GDI
 	{
 		BOOL SCreateInstance(IObjRef **);
@@ -106,10 +140,12 @@ SNSBEGIN
 	{
 		BOOL SCreateInstance(IObjRef **);
 	}
-	namespace TASKLOOP {
+	namespace TASKLOOP
+	{
 		BOOL SCreateInstance(IObjRef **);
 	}
 
+#if defined(SOUI_MINI)
 	class SComMgr
 	{
 	public:
@@ -123,14 +159,137 @@ SNSBEGIN
 
 		BOOL CreateImgDecoder(IObjRef ** ppObj)
 		{
+			if (m_strImgDecoder == _T("imgdecoder-stb") || m_strImgDecoder == _T("libimgdecoder-stb"))
+			{
+#if SOUI_BUILD_IMGDECODER_STB
+				return IMGDECODOR_STB::SCreateInstance(ppObj);
+#else
+				return FALSE;
+#endif
+			}
+#if SOUI_BUILD_IMGDECODER_WIC
+			if (m_strImgDecoder == _T("imgdecoder-wic") || m_strImgDecoder == _T("libimgdecoder-wic"))
+				return IMGDECODOR_WIC::SCreateInstance(ppObj);
+#endif
+#if SOUI_BUILD_IMGDECODER_GDIP
+			if (m_strImgDecoder == _T("imgdecoder-gdip") || m_strImgDecoder == _T("libimgdecoder-gdip"))
+				return IMGDECODOR_GDIP::SCreateInstance(ppObj);
+#endif
+			SASSERT(0);
+			return FALSE;
+		}
+
+		BOOL CreateRender_GDI(IObjRef **ppObj)
+		{
+#if SOUI_BUILD_RENDER_GDI
+			return RENDER_GDI::SCreateInstance(ppObj);
+#else
+			return FALSE;
+#endif
+		}
+
+		BOOL CreateRender_Skia(IObjRef **ppObj)
+		{
+#if SOUI_BUILD_RENDER_SKIA
+			return RENDER_SKIA::SCreateInstance(ppObj);
+#else
+			return FALSE;
+#endif
+		}
+
+		BOOL CreateRender_D2D(IObjRef **ppObj)
+		{
+#if SOUI_BUILD_RENDER_D2D
+			return RENDER_D2D::SCreateInstance(ppObj);
+#else
+			return FALSE;
+#endif
+		}
+
+		BOOL CreateScrpit_Lua(IObjRef **ppObj)
+		{
+#if SOUI_BUILD_SCRIPT_LUA
+			return SCRIPT_LUA::SCreateInstance(ppObj);
+#else
+			return FALSE;
+#endif
+		}
+
+		BOOL CreateTranslator(IObjRef **ppObj)
+		{
+#if SOUI_BUILD_TRANSLATOR
+			return TRANSLATOR::SCreateInstance(ppObj);
+#else
+			return FALSE;
+#endif
+		}
+
+		BOOL CreateResProvider_ZIP(IObjRef **ppObj)
+		{
+#if SOUI_BUILD_RES_ZIP
+			return RESPROVIDER_ZIP::SCreateInstance(ppObj);
+#else
+			return FALSE;
+#endif
+		}
+
+		BOOL CreateResProvider_7ZIP(IObjRef **ppObj)
+		{
+#if SOUI_BUILD_RES_7ZIP
+			return RESPROVIDER_7ZIP::SCreateInstance(ppObj);
+#else
+			return FALSE;
+#endif
+		}
+
+		BOOL CreateLog4z(IObjRef **ppObj)
+		{
+#if SOUI_BUILD_LOG4Z
+			return LOG4Z::SCreateInstance(ppObj);
+#else
+			return FALSE;
+#endif
+		}
+
+		BOOL CreateTaskLoop(IObjRef **ppObj)
+		{
+#if SOUI_BUILD_TASKLOOP
+			return TASKLOOP::SCreateInstance(ppObj);
+#else
+			return FALSE;
+#endif
+		}
+
+		HMODULE GetRenderModule() {
+			return NULL;
+		}
+
+		SStringT    m_strImgDecoder;
+	};
+#else
+	class SComMgr
+	{
+	public:
+		SComMgr(LPCTSTR pszImgDecoder = NULL)
+		{
+			if (pszImgDecoder) m_strImgDecoder = pszImgDecoder;
+			else m_strImgDecoder = COM_IMGDECODER;
+		}
+
+		void SetDllPath(const SStringT & strDllPath) {}
+
+		BOOL CreateImgDecoder(IObjRef ** ppObj)
+		{
+#ifndef SOUI_MINI
 #ifdef _WIN32
 			if (m_strImgDecoder == _T("imgdecoder-wic") || m_strImgDecoder == _T("libimgdecoder-wic"))
 				return IMGDECODOR_WIC::SCreateInstance(ppObj);
 			else
 #endif
+#endif//SOUI_MINI
 			if (m_strImgDecoder == _T("imgdecoder-stb") || m_strImgDecoder == _T("libimgdecoder-stb"))
 				return IMGDECODOR_STB::SCreateInstance(ppObj);
-#if defined(_WIN32)  && !defined(__MINGW32__)
+#if defined(_WIN32)  && !defined(__MINGW32__) && !defined(SOUI_MINI)
 			else if (m_strImgDecoder == _T("imgdecoder-gdip") || m_strImgDecoder == _T("libimgdecoder-gdip"))
 				return IMGDECODOR_GDIP::SCreateInstance(ppObj);
 #endif//_WIN32
@@ -146,6 +305,7 @@ SNSBEGIN
 			return RENDER_GDI::SCreateInstance(ppObj);
 		}
 
+#ifndef SOUI_MINI
 		BOOL CreateRender_Skia(IObjRef **ppObj)
 		{
 			return RENDER_SKIA::SCreateInstance(ppObj);
@@ -166,12 +326,13 @@ SNSBEGIN
 		{
 			return TRANSLATOR::SCreateInstance(ppObj);
 		}
+#endif//SOUI_MINI
 		BOOL CreateResProvider_ZIP(IObjRef **ppObj)
 		{
 			return RESPROVIDER_ZIP::SCreateInstance(ppObj);
 		}
 
-
+#ifndef SOUI_MINI
 		BOOL CreateResProvider_7ZIP(IObjRef **ppObj)
 		{
 			return RESPROVIDER_7ZIP::SCreateInstance(ppObj);
@@ -186,6 +347,7 @@ SNSBEGIN
 		{
 			return TASKLOOP::SCreateInstance(ppObj);
 		}
+#endif//SOUI_MINI
 
 		HMODULE GetRenderModule() {
 			return NULL;
@@ -193,6 +355,7 @@ SNSBEGIN
 
 		SStringT    m_strImgDecoder;
 	};
+#endif // SOUI_MINI
 
 SNSEND
 

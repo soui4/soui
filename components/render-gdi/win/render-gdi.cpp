@@ -1683,11 +1683,13 @@ HRESULT SRenderTarget_GDI::BitBlt(LPCRECT pRcDest, IRenderTarget *pRTSour, int x
     return S_OK;
 }
 
-HRESULT SRenderTarget_GDI::DrawText(LPCTSTR pszText, int cchLen, LPRECT pRc, UINT uFormat)
+HRESULT SRenderTarget_GDI::DrawTextA(LPCSTR pszText, int cchLen, LPRECT pRc, UINT uFormat)
 {
+    if (!pszText)
+        return E_INVALIDARG;
     if (uFormat & DT_CALCRECT)
     {
-        int nRet = ::DrawText(m_hdc, pszText, cchLen, pRc, uFormat);
+        int nRet = ::DrawTextA(m_hdc, pszText, cchLen, pRc, uFormat);
         if (!nRet)
         {
             pRc->right = pRc->left;
@@ -1701,38 +1703,178 @@ HRESULT SRenderTarget_GDI::DrawText(LPCTSTR pszText, int cchLen, LPRECT pRc, UIN
 
     {
         DCBuffer dcBuf(m_hdc, pRc, m_curColor.a);
-        ::DrawText(dcBuf, pszText, cchLen, pRc, uFormat);
+        ::DrawTextA(dcBuf, pszText, cchLen, pRc, uFormat);
     }
 
     return S_OK;
 }
 
-HRESULT SRenderTarget_GDI::MeasureText(LPCTSTR pszText, int cchLen, SIZE *psz)
+HRESULT SRenderTarget_GDI::DrawTextW(LPCWSTR pszText, int cchLen, LPRECT pRc, UINT uFormat)
 {
-    return MeasureTextEx(pszText, cchLen, NULL, psz);
+    if (!pszText)
+        return E_INVALIDARG;
+    if (uFormat & DT_CALCRECT)
+    {
+        int nRet = ::DrawTextW(m_hdc, pszText, cchLen, pRc, uFormat);
+        if (!nRet)
+        {
+            pRc->right = pRc->left;
+            pRc->bottom = pRc->top;
+        }
+        return S_OK;
+    }
+
+    if (cchLen == 0)
+        return S_OK;
+
+    {
+        DCBuffer dcBuf(m_hdc, pRc, m_curColor.a);
+        ::DrawTextW(dcBuf, pszText, cchLen, pRc, uFormat);
+    }
+
+    return S_OK;
 }
 
-HRESULT SRenderTarget_GDI::MeasureTextEx(LPCTSTR pszText, int cchLen, int *pDx, SIZE *psz)
+// 返回 pszText[index] 起始的一个 Unicode 字符占用的 WCHAR 数（UTF-16 代理对占 2 个）。
+static int GdiTCharSpanW(const WCHAR *pszText, int index, int len)
 {
+#if defined(WCHAR_SIZE) && WCHAR_SIZE == 2
+    const unsigned int ch = (unsigned int)(unsigned short)pszText[index];
+    if (ch >= 0xD800 && ch <= 0xDBFF && index + 1 < len)
+    {
+        const unsigned int low = (unsigned int)(unsigned short)pszText[index + 1];
+        if (low >= 0xDC00 && low <= 0xDFFF)
+            return 2;
+    }
+    return 1;
+#else
+    (void)pszText;
+    (void)index;
+    (void)len;
+    return 1;
+#endif
+}
+
+// 返回 pszText[index] 起始的一个 Unicode 字符占用的 ANSI 字节数（CP_ACP 的 DBCS 字节对占 2 个）。
+static int GdiTCharSpanA(const char *pszText, int index, int len)
+{
+    const unsigned char lead = (unsigned char)pszText[index];
+    if (::IsDBCSLeadByteEx((UINT)::GetACP(), lead) && index + 1 < len)
+        return 2;
+    return 1;
+}
+
+HRESULT SRenderTarget_GDI::MeasureTextA(LPCSTR pszText, int cchLen, SIZE *psz)
+{
+    return MeasureTextExA(pszText, cchLen, NULL, psz, NULL);
+}
+
+HRESULT SRenderTarget_GDI::MeasureTextW(LPCWSTR pszText, int cchLen, SIZE *psz)
+{
+    return MeasureTextExW(pszText, cchLen, NULL, psz, NULL);
+}
+
+HRESULT SRenderTarget_GDI::MeasureTextExA(LPCSTR pszText, int cchLen, int *pDx, SIZE *psz, int *pCharCount)
+{
+    if (pCharCount)
+        *pCharCount = 0;
     if (cchLen < 0)
-        cchLen = (int)_tcslen(pszText);
+        cchLen = (int)strlen(pszText);
     if (cchLen <= 0)
     {
         // 空串只取当前字体的行高，与 GetTextExtentPoint32 的原始测量口径一致
         if (psz)
-            ::GetTextExtentPoint32(m_hdc, _T(""), 0, psz);
+            ::GetTextExtentPoint32A(m_hdc, "", 0, psz);
         return S_OK;
     }
     if (!pDx)
     {
         if (psz)
-            ::GetTextExtentPoint32(m_hdc, pszText, cchLen, psz);
+            ::GetTextExtentPoint32A(m_hdc, pszText, cchLen, psz);
+        if (pCharCount)
+        {
+            int nChars = 0;
+            for (int i = 0; i < cchLen;)
+            {
+                int span = GdiTCharSpanA(pszText, i, cchLen);
+                if (span < 1 || i + span > cchLen)
+                    span = 1;
+                i += span;
+                ++nChars;
+            }
+            *pCharCount = nChars;
+        }
         return S_OK;
     }
     SIZE sz = { 0, 0 };
     // nMaxExtent 取足够大，确保所有字符的累计宽度都写入 pDx
-    if (!::GetTextExtentExPoint(m_hdc, pszText, cchLen, 0x7FFFFFFF, NULL, pDx, &sz))
+    if (!::GetTextExtentExPointA(m_hdc, pszText, cchLen, 0x7FFFFFFF, NULL, pDx, &sz))
         return E_FAIL;
+    // lpDx 按 ANSI 字节索引，这里就地压缩为每个 Unicode 字符一项：只保留该字符
+    // 最后一个字节的累计结束位置（DBCS 字节对的 lead 丢弃）。
+    int nChars = 0;
+    for (int i = 0; i < cchLen;)
+    {
+        int span = GdiTCharSpanA(pszText, i, cchLen);
+        if (span < 1 || i + span > cchLen)
+            span = 1;
+        pDx[nChars++] = pDx[i + span - 1];
+        i += span;
+    }
+    if (pCharCount)
+        *pCharCount = nChars;
+    if (psz)
+        *psz = sz;
+    return S_OK;
+}
+
+HRESULT SRenderTarget_GDI::MeasureTextExW(LPCWSTR pszText, int cchLen, int *pDx, SIZE *psz, int *pCharCount)
+{
+    if (pCharCount)
+        *pCharCount = 0;
+    if (cchLen < 0)
+        cchLen = (int)wcslen(pszText);
+    if (cchLen <= 0)
+    {
+        if (psz)
+            ::GetTextExtentPoint32W(m_hdc, L"", 0, psz);
+        return S_OK;
+    }
+    if (!pDx)
+    {
+        if (psz)
+            ::GetTextExtentPoint32W(m_hdc, pszText, cchLen, psz);
+        if (pCharCount)
+        {
+            int nChars = 0;
+            for (int i = 0; i < cchLen;)
+            {
+                int span = GdiTCharSpanW(pszText, i, cchLen);
+                if (span < 1 || i + span > cchLen)
+                    span = 1;
+                i += span;
+                ++nChars;
+            }
+            *pCharCount = nChars;
+        }
+        return S_OK;
+    }
+    SIZE sz = { 0, 0 };
+    if (!::GetTextExtentExPointW(m_hdc, pszText, cchLen, 0x7FFFFFFF, NULL, pDx, &sz))
+        return E_FAIL;
+    // lpDx 按 UTF-16 码元索引，这里就地压缩为每个 Unicode 字符一项：只保留该字符
+    // 最后一个码元的累计结束位置（代理对的高位丢弃）。
+    int nChars = 0;
+    for (int i = 0; i < cchLen;)
+    {
+        int span = GdiTCharSpanW(pszText, i, cchLen);
+        if (span < 1 || i + span > cchLen)
+            span = 1;
+        pDx[nChars++] = pDx[i + span - 1];
+        i += span;
+    }
+    if (pCharCount)
+        *pCharCount = nChars;
     if (psz)
         *psz = sz;
     return S_OK;
@@ -1911,12 +2053,14 @@ HRESULT SRenderTarget_GDI::FillPolygon(LPPOINT pPt, size_t nCount)
     return S_OK;
 }
 
-HRESULT SRenderTarget_GDI::TextOut(int x, int y, LPCTSTR lpszString, int nCount)
+HRESULT SRenderTarget_GDI::TextOutA(int x, int y, LPCSTR lpszString, int nCount)
 {
+    if (!lpszString)
+        return E_INVALIDARG;
     if (nCount < 0)
-        nCount = (int)_tcslen(lpszString);
+        nCount = (int)strlen(lpszString);
     SIZE sz;
-    MeasureText(lpszString, nCount, &sz);
+    MeasureTextA(lpszString, nCount, &sz);
     int escape = m_curFont->LogFont()->lfEscapement;
     if (escape != 0)
     {
@@ -1943,13 +2087,58 @@ HRESULT SRenderTarget_GDI::TextOut(int x, int y, LPCTSTR lpszString, int nCount)
             rc = rc2;
         }
         DCBuffer dcBuf(m_hdc, &rc, m_curColor.a);
-        ::TextOut(dcBuf, x, y, lpszString, nCount);
+        ::TextOutA(dcBuf, x, y, lpszString, nCount);
     }
     else
     {
         RECT rc = { x, y, x + sz.cx, y + sz.cy };
         DCBuffer dcBuf(m_hdc, &rc, m_curColor.a);
-        ::TextOut(dcBuf, x, y, lpszString, nCount);
+        ::TextOutA(dcBuf, x, y, lpszString, nCount);
+    }
+    return S_OK;
+}
+
+HRESULT SRenderTarget_GDI::TextOutW(int x, int y, LPCWSTR lpszString, int nCount)
+{
+    if (!lpszString)
+        return E_INVALIDARG;
+    if (nCount < 0)
+        nCount = (int)wcslen(lpszString);
+    SIZE sz;
+    MeasureTextW(lpszString, nCount, &sz);
+    int escape = m_curFont->LogFont()->lfEscapement;
+    if (escape != 0)
+    {
+        // calc bound rect
+        RECT rc;
+        if (escape == 900)
+        {
+            RECT rc2 = { x, y - sz.cx, x + sz.cy, y };
+            rc = rc2;
+        }
+        else if (escape == 1800)
+        {
+            RECT rc2 = { x - sz.cx, y - sz.cy, x, y };
+            rc = rc2;
+        }
+        else if (escape == 2700)
+        {
+            RECT rc2 = { x - sz.cy, y, x, y + sz.cx };
+            rc = rc2;
+        }
+        else
+        {
+            RECT rc2 = { 0, 0, (long)m_curBmp->Width(), (long)m_curBmp->Height() };
+            rc = rc2;
+        }
+        DCBuffer dcBuf(m_hdc, &rc, m_curColor.a);
+        ::TextOutW(dcBuf, x, y, lpszString, nCount);
+    }
+    else
+    {
+        RECT rc = { x, y, x + sz.cx, y + sz.cy };
+        DCBuffer dcBuf(m_hdc, &rc, m_curColor.a);
+        ::TextOutW(dcBuf, x, y, lpszString, nCount);
     }
     return S_OK;
 }
@@ -2370,7 +2559,9 @@ HRESULT SRenderTarget_GDI::DrawEllipse(LPCRECT pRect)
         SetupGdiPlusGraphics(graphics, m_hdc);
         Gdiplus::Pen pen(Gdiplus::Color(0, 0, 0), (Gdiplus::REAL)m_curPen->GetWidth());
         SetupGdiPlusPen(m_curPen, m_curPen->GetWidth(), pen);
-        graphics.DrawEllipse(&pen, pRect->left, pRect->top, pRect->right - pRect->left, pRect->bottom - pRect->top);
+        // MinGW 下 LONG 对 GDI+ 的 INT/REAL 重载存在歧义，显式选整数重载
+        graphics.DrawEllipse(&pen, (INT)pRect->left, (INT)pRect->top,
+            (INT)(pRect->right - pRect->left), (INT)(pRect->bottom - pRect->top));
         graphics.Restore(state);
         return S_OK;
     }

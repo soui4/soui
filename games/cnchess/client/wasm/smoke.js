@@ -432,6 +432,7 @@ async function stageServer() {
                   '_CnchessText', '_CnchessCaretPos', '_CnchessPlayEffectSound', '_CnchessClick',
                   '_CnchessChildRect', '_CnchessChildText', '_CnchessChildVisible',
                   '_CnchessChildCount', '_CnchessSetText', '_SwinxClipboardSetBrowserText',
+                  '_SwinxDemoCleanup', '_SwinxProbeAppAlive', '_SwinxProbeHostAlive',
                   '_malloc', '_free'];
     const noExport = NEED.filter((f) => typeof m[f] !== 'function');
     check('导出符号齐全', noExport.length === 0, noExport.join(','));
@@ -675,6 +676,29 @@ async function stageServer() {
     /* ---- 7. 帧循环 ---- */
     check('主循环在出画', st(ST.present) > 0, 'presents=' + st(ST.present));
     check('每帧都在预算内返回', st(ST.truncated) === 0);
+
+    /* ---- 8. 显式退出/清理入口：停主循环 + 析构主窗口/Profile/主题/SApplication ---- */
+    check('清理前 SApplication/CMainDlg 存活',
+        m._SwinxProbeAppAlive() === 1 && m._SwinxProbeHostAlive() === 1,
+        'app=' + m._SwinxProbeAppAlive() + ',host=' + m._SwinxProbeHostAlive());
+    check('清理入口首次调用成功', m._SwinxDemoCleanup() === 0);
+    check('清理后 SApplication 单例已析构', m._SwinxProbeAppAlive() === 0);
+    check('清理后 CMainDlg 已释放', m._SwinxProbeHostAlive() === 0);
+    check('清理入口重复调用幂等', m._SwinxDemoCleanup() === 1);
+    const presentsAfterCleanup = st(ST.present);
+    const pumpsAfterCleanup = st(ST.pump);
+    for (let i = 0; i < 3; ++i) {
+        m._CnchessPump();
+        await sleep(0);
+    }
+    check('清理后主泵安全空返、不再上屏',
+        st(ST.present) === presentsAfterCleanup && st(ST.pump) === pumpsAfterCleanup,
+        'presents=' + presentsAfterCleanup + '->' + st(ST.present) +
+        ' pumps=' + pumpsAfterCleanup + '->' + st(ST.pump));
+    const heapProbe = m._malloc(64);
+    check('清理后线性内存堆仍可用', heapProbe !== 0);
+    if (heapProbe) m._free(heapProbe);
+
     check('没有 fatal 回调', fatal === null, fatal || '');
 
     stopServer();

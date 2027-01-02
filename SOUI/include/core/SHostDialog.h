@@ -80,6 +80,27 @@ class SOUI_EXP SHostDialog : public THostWndProxy<IHostDialog> {
      */
     STDMETHOD_(void, EndDialog)(THIS_ INT_PTR nResult) OVERRIDE;
 
+#if defined(__EMSCRIPTEN__)
+    /**
+     * @brief    A1 协作化模态（wasm 单线程）：非阻塞模态对话框
+     * @param    hParent  Handle to the parent window（显示期间被禁用）
+     * @param    fnDone   对话框结束回执（用户关闭/EndDialog 时调用，可为 NULL）
+     * @param    ctx      回执上下文
+     * @return   立即返回 0（真实结果经 fnDone 异步回执）
+     *
+     * @details  禁用父窗口、创建并显示对话框后立即返回主泵，不进入嵌套消息
+     *           循环。对话框由主泵驱动；用户关闭时 EndDialog 收尾（恢复父窗
+     *           使能、销毁窗口、触发回执）。仅可用于堆分配的对话框实例
+     *           （结束回执后自删除）。
+     */
+    STDMETHOD_(INT_PTR, DoModalEx)(THIS_ HWND hParent, void (*fnDone)(INT_PTR nResult, void *ctx), void *ctx);
+
+    /**
+     * @brief    非阻塞模态收尾：隐藏窗口、恢复父窗使能、销毁、回执并自删除
+     */
+    void CoopModalFinish();
+#endif
+
     /**
      * @brief    Casts the object to SHostWnd
      * @return   Pointer to the SHostWnd object
@@ -131,6 +152,12 @@ class SOUI_EXP SHostDialog : public THostWndProxy<IHostDialog> {
   protected:
     INT_PTR m_nRetCode;                  /**< Result code of the dialog. */
     SAutoRefPtr<IMessageLoop> m_MsgLoop; /**< Message loop for the dialog. */
+#if defined(__EMSCRIPTEN__)
+    BOOL m_bCoopModal;                            /**< 非阻塞模态形态（DoModalEx 创建）。 */
+    HWND m_hCoopParent;                           /**< 非阻塞模态的父窗口（收尾时恢复使能）。 */
+    void (*m_fnCoopDone)(INT_PTR nResult, void *ctx); /**< 非阻塞模态结束回执。 */
+    void *m_pCoopCtx;                             /**< 回执上下文。 */
+#endif
 };
 
 SNSEND

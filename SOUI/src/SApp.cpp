@@ -201,6 +201,42 @@ void SObjectDefaultRegister::RegisterWindows(SObjectFactoryMgr *objFactory) cons
 #endif // _WIN32
 }
 
+void SObjectMiniRegister::RegisterWindows(SObjectFactoryMgr *objFactory) const
+{
+    objFactory->TplRegisterFactory<SWindow>();
+    objFactory->TplRegisterFactory<SPanel>();
+    objFactory->TplRegisterFactory<SStatic>();
+    objFactory->TplRegisterFactory<SButton>();
+    objFactory->TplRegisterFactory<SImageWnd>();
+    objFactory->TplRegisterFactory<SProgress>();
+    objFactory->TplRegisterFactory<SImageButton>();
+    objFactory->TplRegisterFactory<SHrLine>();
+    objFactory->TplRegisterFactory<SCheckBox>();
+    objFactory->TplRegisterFactory<SIconWnd>();
+    objFactory->TplRegisterFactory<SRadioBox>();
+    objFactory->TplRegisterFactory<SRadioGroup>();
+    objFactory->TplRegisterFactory<SLink>();
+    objFactory->TplRegisterFactory<SGroup>();
+    objFactory->TplRegisterFactory<SScrollView>();
+    objFactory->TplRegisterFactory<SRealWnd>();
+    objFactory->TplRegisterFactory<SToggle>();
+    objFactory->TplRegisterFactory<SCaption>();
+    objFactory->TplRegisterFactory<STabCtrl>();
+    objFactory->TplRegisterFactory<STabPage>();
+    objFactory->TplRegisterFactory<SSplitPane>();
+    objFactory->TplRegisterFactory<SSplitWnd>();
+    objFactory->TplRegisterFactory<SSplitWnd_Col>();
+    objFactory->TplRegisterFactory<SSplitWnd_Row>();
+    objFactory->TplRegisterFactory<SSliderBar>();
+    objFactory->TplRegisterFactory<SScrollBar>();
+    objFactory->TplRegisterFactory<SListBox>();
+    objFactory->TplRegisterFactory<SListView>();
+    objFactory->TplRegisterFactory<SEdit>();
+    objFactory->TplRegisterFactory<SComboBox>();
+    objFactory->TplRegisterFactory<SComboView>();
+    objFactory->TplRegisterFactory<SMenuBar>();
+}
+
 void SObjectDefaultRegister::RegisterSkins(SObjectFactoryMgr *objFactory) const
 {
     objFactory->TplRegisterFactory<SSkinImgList>();
@@ -282,6 +318,42 @@ void SObjectDefaultRegister::RegisterValueAnimator(SObjectFactoryMgr *objFactory
     objFactory->TplRegisterFactory<SSizeAnimator>();
     objFactory->TplRegisterFactory<SRectAnimator>();
 }
+void SObjectMiniRegister::RegisterSkins(SObjectFactoryMgr *objFactory) const
+{
+    objFactory->TplRegisterFactory<SSkinImgList>();
+    objFactory->TplRegisterFactory<SSkinImgCenter>();
+    objFactory->TplRegisterFactory<SSkinImgFrame>();
+    objFactory->TplRegisterFactory<SSkinImgFrame2>();
+    objFactory->TplRegisterFactory<SSkinButton>();
+    objFactory->TplRegisterFactory<SSkinGradation>();
+    objFactory->TplRegisterFactory<SSkinScrollbar>();
+    objFactory->TplRegisterFactory<SSkinColorRect>();
+    objFactory->TplRegisterFactory<SSkinShape>();
+    objFactory->TplRegisterFactory<SSKinGroup>();
+}
+
+void SObjectMiniRegister::RegisterLayouts(SObjectFactoryMgr *objFactory) const
+{
+    objFactory->TplRegisterFactory<SouiLayout>();
+    objFactory->TplRegisterFactory<SLinearLayout>();
+    objFactory->TplRegisterFactory<SHBox>();
+    objFactory->TplRegisterFactory<SVBox>();
+    objFactory->TplRegisterFactory<SGridLayout>();
+}
+
+void SObjectMiniRegister::RegisterInterpolator(SObjectFactoryMgr *objFactory) const
+{
+    objFactory->TplRegisterFactory<SLinearInterpolator>();
+    objFactory->TplRegisterFactory<SAccelerateInterpolator>();
+    objFactory->TplRegisterFactory<SDecelerateInterpolator>();
+    objFactory->TplRegisterFactory<SAccelerateDecelerateInterpolator>();
+    objFactory->TplRegisterFactory<SAnticipateInterpolator>();
+    objFactory->TplRegisterFactory<SAnticipateOvershootInterpolator>();
+    objFactory->TplRegisterFactory<SBounceInterpolator>();
+    objFactory->TplRegisterFactory<SCycleInterpolator>();
+    objFactory->TplRegisterFactory<SOvershootInterpolator>();
+}
+
 ///////////////////////////////////////////////////////////////////////
 /** SApplication */
 SApplication *SApplication::ms_Singleton = NULL;

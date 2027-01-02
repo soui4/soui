@@ -184,8 +184,10 @@ endif()
 #     src/platform/wasm/dlghelper.cpp 里，不是演示专有）。漏了这一项，宿主钩子
 #     选完文件也只能报 "Module._SwinxFilePickDone is not a function"。
 #   _SwinxFilterToAcceptA -- swinx 的筛选串换算，烟测直接拿它对 accept 串做断言。
+#   _SwinxDemoCleanup -- 显式退出/清理入口（停主循环 + 析构主窗口与 SApplication）。
+#   _SwinxProbeAppAlive/_SwinxProbeHostAlive -- 清理状态探针。
 set(_soui_demo_exports
-    "_main,_SwinxDemoPump,_SwinxDemoMouse,_SwinxDemoWheel,_SwinxDemoKey,_SwinxDemoText,_SwinxDemoCaretPos,_SwinxClipboardSetBrowserText,_SwinxDemoTaskLoopSelfTest,_SwinxDemoFilePickSelfTest,_SwinxDemoFilePickPath,_SwinxFilePickDone,_SwinxFilterToAcceptA,_malloc,_free,_SwinxFbBits,_SwinxFbWidth,_SwinxFbHeight,_SwinxFbStride,_SwinxFbLogicalWidth,_SwinxFbLogicalHeight,_SwinxFbRequests,_SwinxFbPresents")
+    "_main,_SwinxDemoPump,_SwinxDemoMouse,_SwinxDemoWheel,_SwinxDemoKey,_SwinxDemoText,_SwinxDemoCaretPos,_SwinxClipboardSetBrowserText,_SwinxDemoTaskLoopSelfTest,_SwinxDemoFilePickSelfTest,_SwinxDemoFilePickPath,_SwinxFilePickDone,_SwinxFilterToAcceptA,_SwinxDemoCleanup,_SwinxProbeAppAlive,_SwinxProbeHostAlive,_malloc,_free,_SwinxFbBits,_SwinxFbWidth,_SwinxFbHeight,_SwinxFbStride,_SwinxFbLogicalWidth,_SwinxFbLogicalHeight,_SwinxFbRequests,_SwinxFbPresents")
 
 add_executable(soui-wasm-demo soui_main.cpp)
 

@@ -29,6 +29,12 @@ endif()
 target_compile_definitions(imgdecoder-stb
   PUBLIC SOUI_IMAGE_DECODER_USE_STB
 )
+if(SOUI_MINI)
+    # mini 模式仅保留 PNG/APNG 读写，避免 stb_image 的 JPEG/GIF/BMP/TGA 等体积开销。
+    target_compile_definitions(imgdecoder-stb PRIVATE
+        STBI_NO_JPEG STBI_NO_BMP STBI_NO_PSD STBI_NO_TGA STBI_NO_GIF
+        STBI_NO_HDR STBI_NO_PIC STBI_NO_PNM STBI_NO_WEBP)
+endif()
 
 target_include_directories(imgdecoder-stb
   PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}

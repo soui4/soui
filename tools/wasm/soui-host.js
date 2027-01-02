@@ -1265,6 +1265,20 @@
      * 所以这里赋值不会和加载器打架。 */
     global.Module = Module;
 
+    /* EXIT_RUNTIME=0 下 exit() 不跑 C++ 析构；页面退出时主动调用导出清理入口
+     * _SwinxDemoCleanup（停主循环 + 销毁主窗口 + 析构 SApplication 单例）。
+     * 各 wasm app 的 C++ 侧按需导出该符号，未导出的不受影响。
+     * 若只是进入 bfcache 随后恢复，已清理的 wasm 实例不可复用，直接重载。 */
+    global.addEventListener('pagehide', function () {
+      try {
+        if (Module && typeof Module._SwinxDemoCleanup === 'function')
+          Module._SwinxDemoCleanup();
+      } catch (e) { /* 卸载途中不做错误上报 */ }
+    });
+    global.addEventListener('pageshow', function (e) {
+      if (e.persisted) global.location.reload();
+    });
+
     var hook = {
       canvas: canvas,
       module: Module,

@@ -31,6 +31,13 @@ include_directories(
   
 ########################################################################
 add_library(gtest STATIC src/gtest-all.cc src/gtest_main.cc)
+if(MSVC AND MSVC_VERSION GREATER_EQUAL 1900)
+    # VS2015+ 的 <tuple> 在 _HAS_TR1_NAMESPACE 下把 std::tr1::tuple 实现为
+    # std::tuple 的别名，gtest 自带的 tr1 tuple 特化（gtest-tuple.h）会与
+    # std::tuple_size/tuple_element 冲突（C2888/C3855/C2039）。禁用 tr1 tuple：
+    # fun_test 不使用 TEST_P/TYPED_TEST，不受影响。
+    target_compile_definitions(gtest PUBLIC GTEST_HAS_TR1_TUPLE=0)
+endif()
 
 set_target_properties (gtest PROPERTIES
     FOLDER third-part

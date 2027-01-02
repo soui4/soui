@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="24" viewBox="0 0 48 24">
+  <!-- Caption chip, single state, capsule r=12, translucent white over indigo. -->
+  <rect x="0.5" y="0.5" width="47" height="23" rx="12" fill="rgba(255,255,255,0.16)" stroke="rgba(255,255,255,0.30)" stroke-width="1"/>
+</svg>

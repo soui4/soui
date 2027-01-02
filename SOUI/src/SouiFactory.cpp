@@ -28,7 +28,7 @@ SouiFactory &SouiFactory::instance(void)
 
 IApplication *SouiFactory::CreateApp(THIS_ IRenderFactory *pRenderFac, HMODULE hInst, LPCTSTR pszHostClassName, BOOL bImeApp)
 {
-    return new SApplication(pRenderFac, hInst, pszHostClassName, SObjectDefaultRegister(), bImeApp);
+    return new SApplication(pRenderFac, hInst, pszHostClassName, SObjectAppRegister(), bImeApp);
 }
 
 INativeWnd *SouiFactory::CreateNativeWnd(THIS)

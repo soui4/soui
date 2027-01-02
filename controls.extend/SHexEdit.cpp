@@ -129,7 +129,7 @@ SHexEdit::SHexEdit()
     , m_bHighBits(true)
     , m_bCaretAscii(false)
     , m_bReadOnly(false)
-    , m_overwriteMode(false)
+    , m_overwriteMode(true)
     , m_nHighlightedBegin(NOSECTION_VAL)
     , m_nHighlightedEnd(NOSECTION_VAL)
     , m_nSelectionBegin(NOSECTION_VAL)
@@ -156,6 +156,8 @@ SHexEdit::SHexEdit()
     , m_bDiffHighlight(false)
     , m_crDiffBkgnd(RGBA(255, 170, 170, 255))
     , m_crDiffText(RGBA(120, 0, 0, 255))
+    , m_crCurrentBkgnd(RGBA(255, 220, 110, 255))
+    , m_crCurrentText(RGBA(40, 30, 0, 255))
 {
     m_bFocusable = TRUE;
     memset(&m_tPaintDetails, 0, sizeof(m_tPaintDetails));
@@ -262,6 +264,16 @@ void SHexEdit::ClearDiffHighlight(bool bUpdate)
         Invalidate();
 }
 
+void SHexEdit::SetCurrentHighlightColors(COLORREF crCurrentBkgnd,
+                                         COLORREF crCurrentText,
+                                         bool bUpdate)
+{
+    m_crCurrentBkgnd = crCurrentBkgnd;
+    m_crCurrentText = crCurrentText;
+    if (bUpdate)
+        Invalidate();
+}
+
 void SHexEdit::EnsureOffsetVisible(UINT nOffset, bool bUpdate)
 {
     if (m_tPaintDetails.nBytesPerRow == 0)
@@ -362,6 +374,12 @@ void SHexEdit::SetShowAscii(bool bShow, bool bUpdate)
 
 void SHexEdit::SetSelection(UINT nBegin, UINT nEnd, bool bMakeVisible, bool bUpdate)
 {
+    if (GetDataSize() == 0)
+    {
+        m_nSelectionBegin = NOSECTION_VAL;
+        m_nSelectionEnd = NOSECTION_VAL;
+        return;
+    }
     if ((m_nSelectionEnd != nEnd) || (m_nSelectionBegin != nBegin))
     {
         if ((nEnd >= GetDataSize()) && (nEnd != NOSECTION_VAL))
@@ -392,6 +410,87 @@ void SHexEdit::SetReadonly(bool bReadOnly, bool bUpdate)
     {
         Invalidate();
     }
+}
+
+void SHexEdit::SetOverwriteMode(bool bOverwrite, bool bUpdate)
+{
+    if (m_overwriteMode == bOverwrite)
+        return;
+    m_overwriteMode = bOverwrite;
+    if (bUpdate)
+    {
+        SetEditCaretPos(m_nCurrentAddress, m_bHighBits);
+        Invalidate();
+    }
+}
+
+void SHexEdit::SetCurrentAddress(UINT nOffset, bool bUpdate)
+{
+    if (GetDataSize() == 0)
+    {
+        m_nCurrentAddress = 0;
+        m_nSelectingBeg = NOSECTION_VAL;
+        m_nSelectionBegin = NOSECTION_VAL;
+        m_nSelectingEnd = NOSECTION_VAL;
+        m_nSelectionEnd = NOSECTION_VAL;
+        if (bUpdate)
+            Invalidate();
+        return;
+    }
+    if (nOffset >= GetDataSize())
+        nOffset = GetDataSize() - 1;
+    m_nSelectingBeg = NOSECTION_VAL;
+    m_nSelectionBegin = NOSECTION_VAL;
+    m_nSelectingEnd = NOSECTION_VAL;
+    m_nSelectionEnd = NOSECTION_VAL;
+    m_nCurrentAddress = nOffset;
+    m_bCaretAtLineEnd = false;
+    m_bHighBits = true;
+    EnsureOffsetVisible(nOffset, false);
+    MakeVisible(nOffset, nOffset, false);
+    SetEditCaretPos(nOffset, true);
+    if (bUpdate)
+        Invalidate();
+}
+
+bool SHexEdit::ReplaceBytes(UINT nOffset, UINT nOldLen, const BYTE *pData,
+                            UINT nLen, bool bUpdate)
+{
+    if (m_bReadOnly || nOffset > GetDataSize())
+        return false;
+    if (nOldLen > GetDataSize() - nOffset)
+        nOldLen = GetDataSize() - nOffset;
+    if (nOldLen == 0 && (nLen == 0 || pData == NULL))
+        return false;
+
+    SByteArray oldData = m_xData.Mid(nOffset, nOldLen);
+    SByteArray newData;
+    if (pData && nLen > 0)
+        newData.Append((BYTE *)pData, nLen);
+
+    SaveUndoAction(SHexEditAction::paste, nOffset, oldData, newData);
+    if (nOldLen > 0)
+        m_xData.Remove(nOffset, nOldLen);
+    if (newData.Size() > 0)
+        m_xData.Insert(nOffset, newData);
+    m_bRecalc = true;
+    m_nSelectingBeg = NOSECTION_VAL;
+    m_nSelectionBegin = NOSECTION_VAL;
+    m_nSelectingEnd = NOSECTION_VAL;
+    m_nSelectionEnd = NOSECTION_VAL;
+    m_nCurrentAddress = nOffset + newData.Size();
+    if (GetDataSize() > 0 && m_nCurrentAddress >= GetDataSize())
+        m_nCurrentAddress = GetDataSize() - 1;
+    m_bCaretAtLineEnd = false;
+    m_bHighBits = true;
+    EnsureOffsetVisible(m_nCurrentAddress, false);
+    SetEditCaretPos(m_nCurrentAddress, true);
+    if (bUpdate)
+        Invalidate();
+
+    EventHexEditDataChanged evt(this);
+    FireEvent(evt);
+    return true;
 }
 
 void SHexEdit::SetAddressSize(BYTE nAdrSize, bool bUpdate)
@@ -898,10 +997,11 @@ void SHexEdit::PaintHexData(IRenderTarget *pRT)
             rcChar.right = rcChar.left + 2 * (int)m_tPaintDetails.nCharacterWidth;
             UINT nByteAt = nRowBase + (UINT)(i / 3);
             bool bDiff = m_bDiffHighlight && nByteAt < m_diffMask.size() && m_diffMask[nByteAt] != 0;
+            bool bCurrent = bDiff && m_diffMask[nByteAt] == 2;
             if (bDiff)
             {
-                pRT->FillSolidRect(rcChar, m_crDiffBkgnd);
-                pRT->SetTextColor(m_crDiffText);
+                pRT->FillSolidRect(rcChar, bCurrent ? m_crCurrentBkgnd : m_crDiffBkgnd);
+                pRT->SetTextColor(bCurrent ? m_crCurrentText : m_crDiffText);
             }
             else
             {
@@ -1046,10 +1146,11 @@ void SHexEdit::PaintAsciiData(IRenderTarget *pRT)
             rcChar.left = cAsciiRect.left + i * (int)m_tPaintDetails.nCharacterWidth;
             UINT nByteAt = nAdr + (UINT)i;
             bool bDiff = m_bDiffHighlight && nByteAt < m_diffMask.size() && m_diffMask[nByteAt] != 0;
+            bool bCurrent = bDiff && m_diffMask[nByteAt] == 2;
             if (bDiff)
             {
-                pRT->FillSolidRect(rcChar, m_crDiffBkgnd);
-                pRT->SetTextColor(m_crDiffText);
+                pRT->FillSolidRect(rcChar, bCurrent ? m_crCurrentBkgnd : m_crDiffBkgnd);
+                pRT->SetTextColor(bCurrent ? m_crCurrentText : m_crDiffText);
             }
             else
             {
@@ -1296,6 +1397,10 @@ void SHexEdit::MoveScrollPostionX(int iDelta, bool bUpdate)
 
 void SHexEdit::MakeVisible(UINT nBegin, UINT nEnd, bool bUpdate)
 {
+    // P323: before the first paint/layout the paint details are not computed
+    // yet (nBytesPerRow == 0); keep programmatic selection/scroll safe.
+    if (m_tPaintDetails.nBytesPerRow == 0)
+        return;
     UINT nAdrBeg = m_nScrollPostionY * m_tPaintDetails.nBytesPerRow;
     UINT nFullBytesPerScreen = m_tPaintDetails.nFullVisibleLines * m_tPaintDetails.nBytesPerRow;
     UINT nAdrEnd = nAdrBeg + nFullBytesPerScreen;
@@ -1841,16 +1946,6 @@ void SHexEdit::OnEditPaste()
     if (clipText.empty())
         return;
 
-    UINT nPasteAdr = m_nCurrentAddress;
-    UINT nReplaceLength = 0;
-    if (IsSelection())
-    {
-        nPasteAdr = m_nSelectionBegin;
-        nReplaceLength = m_nSelectionEnd - m_nSelectionBegin + 1;
-        if (m_nSelectionEnd >= GetDataSize())
-            nReplaceLength--;
-    }
-
     bool doHexdecode = false;
     int nHexDigits = countHexDigits(clipText.c_str(),
                                     clipText.length()); // < 0 or odd if non valid hex encoding
@@ -1864,6 +1959,23 @@ void SHexEdit::OnEditPaste()
         pasteData.FromHexString(clipText);
     else
         pasteData.Append((BYTE *)clipText.c_str(), clipText.length());
+
+    UINT nPasteAdr = m_nCurrentAddress;
+    UINT nReplaceLength = 0;
+    if (IsSelection())
+    {
+        nPasteAdr = m_nSelectionBegin;
+        nReplaceLength = m_nSelectionEnd - m_nSelectionBegin + 1;
+        if (m_nSelectionEnd >= GetDataSize())
+            nReplaceLength--;
+    }
+    else if (m_overwriteMode && nPasteAdr < GetDataSize())
+    {
+        // P323: overwrite mode pastes over existing bytes and only grows the
+        // buffer when the pasted block runs past the end of the data.
+        const UINT nAvail = GetDataSize() - nPasteAdr;
+        nReplaceLength = pasteData.Size() < nAvail ? pasteData.Size() : nAvail;
+    }
 
     SaveUndoAction(SHexEditAction::paste, nPasteAdr, m_xData.Mid(nPasteAdr, nReplaceLength), pasteData);
 
@@ -1957,7 +2069,31 @@ void SHexEdit::OnDelete(WPARAM wParam)
         return;
     if (IsSelection())
     {
-        OnEditCut();
+        // P323: Delete/Backspace over a selection clears the bytes without
+        // touching the clipboard (previously called OnEditCut and copied them).
+        UINT nDelLength = m_nSelectionEnd - m_nSelectionBegin + 1;
+        if (m_nSelectionEnd >= GetDataSize())
+            nDelLength--;
+        if (nDelLength > 0)
+        {
+            SaveUndoAction(SHexEditAction::cut, m_nSelectionBegin,
+                           m_xData.Mid(m_nSelectionBegin, nDelLength),
+                           SByteArray());
+            m_xData.Remove(m_nSelectionBegin, nDelLength);
+            m_bRecalc = true;
+            m_nCurrentAddress = m_nSelectionBegin;
+            if (GetDataSize() > 0 && m_nCurrentAddress >= GetDataSize())
+                m_nCurrentAddress = GetDataSize() - 1;
+            m_nSelectingBeg = NOSECTION_VAL;
+            m_nSelectionBegin = NOSECTION_VAL;
+            m_nSelectingEnd = NOSECTION_VAL;
+            m_nSelectionEnd = NOSECTION_VAL;
+            SetEditCaretPos(m_nCurrentAddress, true);
+            Invalidate();
+            EventHexEditDataChanged evt(this);
+            FireEvent(evt);
+        }
+        return;
     }
     else
     {

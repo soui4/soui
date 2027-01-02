@@ -60,6 +60,7 @@ static const double kPumpBudgetMs = 100.0;
 
 static HWND g_hWnd = NULL;
 static CMainDlg *g_pMain = NULL;
+static BOOL g_bCleanedUp = FALSE;
 // main() 选出的渲染档位（dpr 向上贴到内置档位后的结果）。帧缓冲按它建立，
 // HandleScaleChange 也以它为准 —— SDpiHandler 归一后的档位可能比它小。
 static int g_nWasmDpiScale = 100;
@@ -101,6 +102,10 @@ static SWindow *findByName(const char *pszName)
 
 extern "C" void FundPump(void)
 {
+    /* 清理入口调用后主循环已取消；残留的 rAF 排队回调直接空返，避免访问已释放对象。 */
+    if (g_bCleanedUp)
+        return;
+
     MSG msg;
     ++g_cPumps;
     g_cPumpTruncated = 0;
@@ -237,6 +242,47 @@ int FundStat(int index)
         case 10: return g_cPumpTruncated;
         default: return 0;
     }
+}
+
+/* 显式退出/清理入口（EXIT_RUNTIME=0 下 exit() 不跑 C++ 析构）：
+ * 停主循环、销毁主窗口、Shutdown() 停后台 TaskLoop/HTTP、释放 CMainDlg 与
+ * SApplication 单例。由共享宿主 soui-host.js 在 pagehide 时调用，也可手动调
+ * Module._SwinxDemoCleanup()。幂等：首次返回 0，重复调用返回 1。
+ * 不可从 SOUI 消息处理栈内调用。 */
+int SwinxDemoCleanup(void)
+{
+    if (g_bCleanedUp)
+        return 1;
+    g_bCleanedUp = TRUE;
+
+    emscripten_cancel_main_loop();
+
+    CMainDlg *pMain = g_pMain;
+    g_pMain = NULL;
+    g_hWnd = NULL;
+    if (pMain)
+    {
+        if (pMain->IsWindow())
+            pMain->DestroyWindow();
+        pMain->Shutdown();
+        delete pMain;
+    }
+
+    SApplication *pApp = SApplication::getSingletonPtr();
+    if (pApp)
+        delete pApp;
+    return 0;
+}
+
+/* 探针：1 = 应用单例/主窗口仍在，0 = 已析构；供无头测试断言清理效果。 */
+int SwinxProbeAppAlive(void)
+{
+    return SApplication::getSingletonPtr() != NULL ? 1 : 0;
+}
+
+int SwinxProbeHostAlive(void)
+{
+    return g_pMain != NULL ? 1 : 0;
 }
 }
 

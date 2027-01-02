@@ -1,0 +1,65 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<skin>
+	<!-- 窗口背景：柔和靛蓝到浅灰（SSkinGradation，GDI 支持 DrawGradientRect）。 -->
+	<gradation name="skin_bg" colorFrom="#EEF2FF" colorTo="#F8FAFC" vertical="1"/>
+
+	<!-- 标题栏：<caption> 背景，贴窗口顶边的直角实心靛蓝。 -->
+	<shape name="skin_caption" shape="rectangle">
+		<solid color="#4338CA"/>
+	</shape>
+
+	<!-- 页签：透明底 / 悬停浅靛蓝 / 选中主色（四态 SVG 精灵，选中态用 pushdown 槽位，GDI+ 反走样圆角）。 -->
+	<imgframe name="skin_tab" src="svg:tab" states="4" margin="9,9,9,9"/>
+
+	<!-- 标题栏关闭按钮：四态 SVG，悬停/按下转红。 -->
+	<imgframe name="skin_btn_close" src="svg:btn_close" states="4" margin="9,9,9,9"/>
+
+	<!-- 白色内容卡片（SVG 九宫格，反走样圆角） -->
+	<imgframe name="skin_card" src="svg:card" margin="17,17,17,17"/>
+
+	<!-- 状态栏底（SVG 九宫格） -->
+	<imgframe name="skin_status" src="svg:status" margin="11,11,11,11"/>
+
+	<!-- 头部小标签（SVG 九宫格胶囊） -->
+	<imgframe name="skin_chip" src="svg:chip" margin="13,12,13,12"/>
+
+	<!-- 标题左侧强调条 -->
+	<shape name="skin_accent" shape="rectangle">
+		<corners radius="2"/>
+		<solid color="#4F46E5"/>
+	</shape>
+
+	<!-- 圆点状态指示（SVG 矢量圆） -->
+	<imglist name="skin_dot_green" src="svg:dot_green"/>
+	<imglist name="skin_dot_indigo" src="svg:dot_indigo"/>
+
+	<!-- 按钮：四态 SVG 精灵（GDI+ 反走样圆角，主/幽灵） -->
+	<imgframe name="skin_btn_primary" src="svg:btn_primary" states="4" margin="10,10,10,10"/>
+	<imgframe name="skin_btn_ghost" src="svg:btn_ghost" states="4" margin="10,10,10,10"/>
+
+	<!-- 进度条轨道与填充（SVG 水平九宫格，圆角端点） -->
+	<imgframe name="skin_prog_track" src="svg:prog_track" margin="5,0,5,0"/>
+	<imgframe name="skin_prog_fill" src="svg:prog_fill" margin="5,0,5,0"/>
+
+	<!-- 滑块轨道与填充（SVG；imglist 帧高 6px 即轨道高度） -->
+	<imgframe name="skin_slider_rail" src="svg:slider_rail" margin="4,0,4,0"/>
+	<imgframe name="skin_slider_fill" src="svg:slider_fill" margin="4,0,4,0"/>
+
+	<!-- 体积预算卡片与进度（SVG 九宫格） -->
+	<imgframe name="skin_budget" src="svg:budget" margin="17,17,17,17"/>
+	<imgframe name="skin_budget_track" src="svg:budget_track" margin="4,0,4,0"/>
+	<imgframe name="skin_budget_fill" src="svg:budget_fill" margin="4,0,4,0"/>
+
+	<!-- 编辑框背景（四态 SVG，Windows mini 下由系统 RichEdit 绘制文本） -->
+	<imgframe name="skin_edit" src="svg:edit" states="4" margin="9,9,9,9"/>
+
+	<!-- MVC 行头像底、组件选项页单元格（SVG） -->
+	<imglist name="skin_item_icon" src="svg:item_icon"/>
+	<imgframe name="skin_cell" src="svg:cell" margin="11,11,11,11"/>
+
+	<!-- 图标与状态精灵（SVG） -->
+	<imglist name="skin_logo" src="svg:logo"/>
+	<imglist name="skin_check" src="svg:skin_check" states="8" checkAsPushdown="0"/>
+	<imglist name="skin_radio" src="svg:skin_radio" states="8" checkAsPushdown="0"/>
+	<imglist name="skin_slider_thumb" src="svg:skin_slider_thumb" states="4"/>
+</skin>

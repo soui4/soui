@@ -1147,9 +1147,12 @@ void SSkinScrollbar::DrawByStateAnimated(IRenderTarget *pRT, LPCRECT prcDraw, DW
 
     // Cross-fade the resting frame into the hover frame while revealing it
     // from the window edge so the scrollbar visibly widens toward the content.
-    const BYTE byBaseAlpha = (BYTE)(byAlpha * (1.0f - fHover) + 0.5f);
-    if (byBaseAlpha > 0)
-        _DrawByState(pRT, prcDraw, MAKESBSTATE(nSbCode, SBST_NORMAL, bVertical), byBaseAlpha);
+    // Keep the resting frame opaque and fade only the overlay: the scrollbar
+    // is drawn over the window background, so fading the base out would let
+    // that background bleed through and flash the whole rail during the
+    // transition.
+    if (byAlpha > 0)
+        _DrawByState(pRT, prcDraw, MAKESBSTATE(nSbCode, SBST_NORMAL, bVertical), byAlpha);
 
     const BYTE byHoverAlpha = (BYTE)(byAlpha * fHover + 0.5f);
     if (byHoverAlpha == 0)

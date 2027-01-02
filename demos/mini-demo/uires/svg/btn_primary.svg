@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="36" viewBox="0 0 256 36">
+  <!-- Primary button sprite, 4 states of 64x36 (r=9): normal / hover / pushdown / disable. -->
+  <rect x="0.5" y="0.5" width="63" height="35" rx="9" fill="#4F46E5" stroke="#4F46E5" stroke-width="1"/>
+  <rect x="64.5" y="0.5" width="63" height="35" rx="9" fill="#4338CA" stroke="#4338CA" stroke-width="1"/>
+  <rect x="128.5" y="0.5" width="63" height="35" rx="9" fill="#3730A3" stroke="#3730A3" stroke-width="1"/>
+  <rect x="192.5" y="0.5" width="63" height="35" rx="9" fill="#CBD5E1" stroke="#CBD5E1" stroke-width="1"/>
+</svg>

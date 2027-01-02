@@ -184,6 +184,69 @@ class SOUI_EXP SObjectDefaultRegister : public ISystemObjectRegister {
     void RegisterValueAnimator(SObjectFactoryMgr *objFactory) const;
 };
 
+/**
+ * @class SObjectMiniRegister
+ * @brief Registrar for the SOUI_MINI lightweight mode, selected by the business layer.
+ *
+ * SObjectDefaultRegister always registers all built-in objects; the kernel does not
+ * trim the registration table for SOUI_MINI. Which objects get registered is decided
+ * by the ISystemObjectRegister instance passed to the SApplication constructor,
+ * exactly like registering custom controls. This class keeps the basic object set of
+ * mini mode (32 window classes plus the basic skins/layouts/interpolators) and leaves
+ * the XML animation/value-animator factories unregistered. Business code may derive
+ * from it to register additional (or fewer) objects.
+ */
+class SOUI_EXP SObjectMiniRegister : public ISystemObjectRegister {
+  public:
+    /**
+     * @brief Register the basic window objects kept by mini mode.
+     * @param objFactory Pointer to the object factory manager.
+     */
+    void RegisterWindows(SObjectFactoryMgr *objFactory) const;
+
+    /**
+     * @brief Register the basic skin objects kept by mini mode.
+     * @param objFactory Pointer to the object factory manager.
+     */
+    void RegisterSkins(SObjectFactoryMgr *objFactory) const;
+
+    /**
+     * @brief Register the basic layout objects kept by mini mode.
+     * @param objFactory Pointer to the object factory manager.
+     */
+    void RegisterLayouts(SObjectFactoryMgr *objFactory) const;
+
+    /**
+     * @brief Register the basic interpolator objects kept by mini mode.
+     * @param objFactory Pointer to the object factory manager.
+     */
+    void RegisterInterpolator(SObjectFactoryMgr *objFactory) const;
+
+    /**
+     * @brief Mini mode keeps the XML animation factories unregistered by default.
+     */
+    void RegisterAnimation(SObjectFactoryMgr *objFactory) const{}
+
+    /**
+     * @brief Mini mode keeps the XML value-animator factories unregistered by default.
+     */
+    void RegisterValueAnimator(SObjectFactoryMgr *objFactory) const{}
+};
+
+#ifdef SOUI_MINI
+/**
+ * @brief Default registrar used by the framework entry points (the SApplication
+ * constructor default argument and SouiFactory::CreateApp) in mini mode.
+ * Business code can always pass its own ISystemObjectRegister instead.
+ */
+typedef SObjectMiniRegister SObjectAppRegister;
+#else
+/**
+ * @brief Default registrar used by the framework entry points in full mode.
+ */
+typedef SObjectDefaultRegister SObjectAppRegister;
+#endif
+
  /**
   * @class     SApplication
   * @brief     SOUI Application
@@ -206,12 +269,12 @@ class SOUI_EXP SObjectDefaultRegister : public ISystemObjectRegister {
      SApplication(IRenderFactory *pRendFactory,
                   HINSTANCE hInst,
                   LPCTSTR pszHostClassName = _T("SOUI4HOST"),
-                  const ISystemObjectRegister &sysObjRegister = SObjectDefaultRegister(),
+                  const ISystemObjectRegister &sysObjRegister = SObjectAppRegister(),
                   BOOL bImeApp = FALSE);
  
      SApplication(HINSTANCE hInst,
         LPCTSTR pszHostClassName = _T("SOUI4HOST"),
-        const ISystemObjectRegister &sysObjRegister = SObjectDefaultRegister(),
+        const ISystemObjectRegister &sysObjRegister = SObjectAppRegister(),
         BOOL bImeApp = FALSE);
 
 

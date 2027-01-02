@@ -10,6 +10,26 @@
 #cmakedefine SOUI_ENABLE_SPY
 #cmakedefine SOUI_ENABLE_SVG
 #cmakedefine SOUI_ENABLE_SINGLE_HOST
+#cmakedefine SOUI_MINI
+
+// 组件编译开关（与 components/CMakeLists.txt 的 SOUI_BUILD_* 一一对应）。
+// 供 com-cfg.h / commgr2.h 判断某个组件是否已编入、能否参与静态链接。
+#cmakedefine01 SOUI_BUILD_IMGDECODER_STB
+#cmakedefine01 SOUI_BUILD_IMGDECODER_WIC
+#cmakedefine01 SOUI_BUILD_IMGDECODER_GDIP
+#cmakedefine01 SOUI_BUILD_RENDER_GDI
+#cmakedefine01 SOUI_BUILD_RENDER_SKIA
+#cmakedefine01 SOUI_BUILD_RENDER_D2D
+#cmakedefine01 SOUI_BUILD_RES_ZIP
+#cmakedefine01 SOUI_BUILD_RES_7ZIP
+#cmakedefine01 SOUI_BUILD_RES_IPC
+#cmakedefine01 SOUI_BUILD_SCRIPT_LUA
+#cmakedefine01 SOUI_BUILD_TRANSLATOR
+#cmakedefine01 SOUI_BUILD_LOG4Z
+#cmakedefine01 SOUI_BUILD_TASKLOOP
+#cmakedefine01 SOUI_BUILD_HTTPCLIENT
+#cmakedefine01 SOUI_BUILD_NETWORK
+#cmakedefine01 SOUI_BUILD_WS
 
 #ifdef _WIN32
 #ifdef SOUI_ENABLE_SPY

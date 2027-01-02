@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="36" viewBox="0 0 256 36">
+  <!-- Ghost button sprite, 4 states of 64x36 (r=9): normal / hover / pushdown / disable. -->
+  <rect x="0.5" y="0.5" width="63" height="35" rx="9" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+  <rect x="64.5" y="0.5" width="63" height="35" rx="9" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1"/>
+  <rect x="128.5" y="0.5" width="63" height="35" rx="9" fill="#E2E8F0" stroke="#64748B" stroke-width="1"/>
+  <rect x="192.5" y="0.5" width="63" height="35" rx="9" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1"/>
+</svg>

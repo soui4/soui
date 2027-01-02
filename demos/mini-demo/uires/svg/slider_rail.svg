@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="12" height="6" viewBox="0 0 12 6">
+  <!-- Slider rail, single state, r=3 rounded ends. Frame height defines rail thickness. -->
+  <rect x="0" y="0" width="12" height="6" rx="3" fill="#E2E8F0"/>
+</svg>

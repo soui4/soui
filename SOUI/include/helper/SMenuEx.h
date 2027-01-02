@@ -343,6 +343,27 @@ class SOUI_EXP SMenuEx
      */
     static void EndMenu(int nCmdId = 0);
 
+#if defined(__EMSCRIPTEN__)
+    /**
+     * @brief A1 协作化模态（wasm 单线程）：是否有菜单栈在跟踪中
+     * @return TRUE=TrackPopupMenu 已弹出且尚未收尾
+     */
+    static BOOL IsMenuTracking();
+
+    /**
+     * @brief 主泵每帧驱动一次菜单跟踪：消费队列中全部菜单相关消息，
+     *        菜单退出时执行收尾并触发结果回调
+     */
+    static void CoopStep();
+
+    /**
+     * @brief 注册跟踪结束结果回调（单槽，TrackPopupMenu 协作形态的结果通道）
+     * @param fn  回调（nCmdId 为选中命令 ID，0=未选中/取消）
+     * @param ctx 上下文
+     */
+    static void SetCoopResultCallback(void (*fn)(int nCmdId, void *ctx), void *ctx);
+#endif
+
     /**
      * @brief Get event owner
      * @return Pointer to event owner object
@@ -492,6 +513,19 @@ class SOUI_EXP SMenuEx
      * @param hOwner Owner window handle
      */
     void RunMenu(HWND hOwner);
+
+    /**
+     * @brief 菜单跟踪循环体：处理一条消息（A1 协作化改造，从 RunMenu 提取）
+     * @return MENU_STEP_EXIT / MENU_STEP_IDLE / MENU_STEP_CONTINUE
+     */
+    static int MenuStepOnce(HWND hRoot);
+
+#if defined(__EMSCRIPTEN__)
+    /**
+     * @brief 协作跟踪收尾：清理 + 结果回调（CoopStep 检测到菜单退出时调用）
+     */
+    static void CoopFinishTracking();
+#endif
 
     /**
      * @brief Pop up submenu

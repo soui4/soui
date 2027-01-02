@@ -1,0 +1,12 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<font>
+	<default value="face:Microsoft YaHei UI,size:12"/>
+	<f10 value="face:Microsoft YaHei UI,size:10"/>
+	<f11 value="face:Microsoft YaHei UI,size:11"/>
+	<f11b value="face:Microsoft YaHei UI,size:11,bold:1"/>
+	<f12 value="face:Microsoft YaHei UI,size:12"/>
+	<f12b value="face:Microsoft YaHei UI,size:12,bold:1"/>
+	<f13b value="face:Microsoft YaHei UI,size:13,bold:1"/>
+	<f14b value="face:Microsoft YaHei UI,size:14,bold:1"/>
+	<f22b value="face:Microsoft YaHei UI,size:22,bold:1"/>
+</font>

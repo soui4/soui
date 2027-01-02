@@ -1502,9 +1502,24 @@ HRESULT SRenderTarget_D2D::BitBlt(LPCRECT pRcDest, IRenderTarget *pRTSour, int x
     return S_OK;
 }
 
-HRESULT SRenderTarget_D2D::DrawText(LPCTSTR pszText, int cchLen, LPRECT pRc, UINT uFormat)
+HRESULT SRenderTarget_D2D::DrawTextA(LPCSTR pszText, int cchLen, LPRECT pRc, UINT uFormat)
 {
-    SStringW wstr = S_CT2W(SStringT(pszText, cchLen));
+    if (!pszText)
+        return E_INVALIDARG;
+    if (cchLen < 0)
+        cchLen = (int)strlen(pszText);
+    // A 版输入为本机 ANSI 代码页（CP_ACP）字节串，DirectWrite 只接受 UTF-16。
+    const SStringW wstr = S_CA2W(SStringA(pszText, cchLen), CP_ACP);
+    return DrawTextW(wstr, wstr.GetLength(), pRc, uFormat);
+}
+
+HRESULT SRenderTarget_D2D::DrawTextW(LPCWSTR pszText, int cchLen, LPRECT pRc, UINT uFormat)
+{
+    if (!pszText)
+        return E_INVALIDARG;
+    if (cchLen < 0)
+        cchLen = (int)wcslen(pszText);
+    SStringW wstr(pszText, cchLen);
     ID2D1Factory *pFac = toD2DFac(m_pRenderFactory);
     IDWriteFactory *pWriteFac = toD2DWriteFac(m_pRenderFactory);
     SFont_D2D *pFont = m_curFont;
@@ -1653,15 +1668,56 @@ HRESULT SRenderTarget_D2D::DrawText(LPCTSTR pszText, int cchLen, LPRECT pRc, UIN
     return S_OK;
 }
 
-HRESULT SRenderTarget_D2D::MeasureText(LPCTSTR pszText, int cchLen, SIZE *psz)
+// DirectWrite 的 cluster 长度与 pszText 下标都以 UTF-16 码元计；统计其中
+// Unicode 字符数（代理对按 1 个字符算）。
+static int D2DCountChars(const WCHAR *pszText, int start, int units)
 {
-    return MeasureTextEx(pszText, cchLen, NULL, psz);
+    int count = 0;
+    for (int i = 0; i < units;)
+    {
+        const unsigned int ch = (unsigned int)(unsigned short)pszText[start + i];
+        if (ch >= 0xD800 && ch <= 0xDBFF && i + 1 < units)
+        {
+            const unsigned int low = (unsigned int)(unsigned short)pszText[start + i + 1];
+            if (low >= 0xDC00 && low <= 0xDFFF)
+                ++i;
+        }
+        ++i;
+        ++count;
+    }
+    return count;
 }
 
-HRESULT SRenderTarget_D2D::MeasureTextEx(LPCTSTR pszText, int cchLen, int *pDx, SIZE *psz)
+HRESULT SRenderTarget_D2D::MeasureTextA(LPCSTR pszText, int cchLen, SIZE *psz)
 {
+    return MeasureTextExA(pszText, cchLen, NULL, psz, NULL);
+}
+
+HRESULT SRenderTarget_D2D::MeasureTextW(LPCWSTR pszText, int cchLen, SIZE *psz)
+{
+    return MeasureTextExW(pszText, cchLen, NULL, psz, NULL);
+}
+
+HRESULT SRenderTarget_D2D::MeasureTextExA(LPCSTR pszText, int cchLen, int *pDx, SIZE *psz, int *pCharCount)
+{
+    if (!pszText)
+        return E_INVALIDARG;
     if (cchLen < 0)
-        cchLen = (int)_tcslen(pszText);
+        cchLen = (int)strlen(pszText);
+    // A 版输入是本机 ANSI 代码页（CP_ACP）字节串；DirectWrite 只接受 UTF-16，
+    // 转成宽串后复用 W 版，pDx/pCharCount 仍按 Unicode 字符输出。
+    const SStringW strW = S_CA2W(SStringA(pszText, cchLen), CP_ACP);
+    return MeasureTextExW(strW, strW.GetLength(), pDx, psz, pCharCount);
+}
+
+HRESULT SRenderTarget_D2D::MeasureTextExW(LPCWSTR pszText, int cchLen, int *pDx, SIZE *psz, int *pCharCount)
+{
+    if (!pszText)
+        return E_INVALIDARG;
+    if (pCharCount)
+        *pCharCount = 0;
+    if (cchLen < 0)
+        cchLen = (int)wcslen(pszText);
 
     SRenderFactory_D2D *pFactoryD2D = (SRenderFactory_D2D *)(IRenderFactory *)m_pRenderFactory;
     IDWriteFactory *pWriteFac = pFactoryD2D ? pFactoryD2D->GetDWriteFactory() : NULL;
@@ -1670,10 +1726,13 @@ HRESULT SRenderTarget_D2D::MeasureTextEx(LPCTSTR pszText, int cchLen, int *pDx, 
     if (!pWriteFac || !txtFormat)
         return E_FAIL;
 
+    const WCHAR *pszW = pszText;
+    const int nWide = cchLen;
+
     // 只测量原始数据：不经过 DrawText（DT_CALCRECT 会剥离 '&' 助记符并处理
     // '\n'/'\r'，破坏测量语义）。MeasureText 与 MeasureTextEx 共用同一 layout。
     SComPtr<IDWriteTextLayout> layout;
-    HRESULT hr = pWriteFac->CreateTextLayout(pszText ? pszText : _T(""), (UINT32)cchLen,
+    HRESULT hr = pWriteFac->CreateTextLayout(pszW, (UINT32)nWide,
         txtFormat, 10000000.0f, 10000000.0f, &layout);
     if (FAILED(hr) || !layout)
         return E_FAIL;
@@ -1687,7 +1746,13 @@ HRESULT SRenderTarget_D2D::MeasureTextEx(LPCTSTR pszText, int cchLen, int *pDx, 
         psz->cx = totalWidth;
         psz->cy = (int)ceil(metrics.height);
     }
-    if (!pDx || cchLen <= 0)
+    if (!pDx)
+    {
+        if (pCharCount && nWide > 0)
+            *pCharCount = D2DCountChars(pszW, 0, nWide);
+        return S_OK;
+    }
+    if (nWide <= 0)
         return S_OK;
 
     UINT32 cClusters = 0;
@@ -1701,34 +1766,58 @@ HRESULT SRenderTarget_D2D::MeasureTextEx(LPCTSTR pszText, int cchLen, int *pDx, 
     if (FAILED(hr) || cActual == 0)
         return E_FAIL;
 
-    // DirectWrite 的 cluster 宽度已含 shaping/kerning，按 cluster 内字符数分摊
-    // 得到每个 UTF-16 代码单元的累计结束位置（同 GDI GetTextExtentExPoint 的 lpDx）。
+    // DirectWrite 的 cluster 宽度已含 shaping/kerning。按 cluster 内的 Unicode
+    // 字符数分摊（代理对算一个字符），直接得到每个字符的累计结束位置。
+    // 累计位置保留浮点，再按与总宽相同的 ceil 取整：若按 (int) 截断，首字符的
+    // 累计位置会小于单独测量该字符的 ceil 结果（如 5 vs 6），与 GDI/Skia 口径
+    // 不一致，也会让光标在首字符后偏左 1px。
+    std::vector<double> cumWidths;
+    cumWidths.reserve((size_t)nWide);
     double acc = 0.0;
-    int charPos = 0;
-    for (UINT32 c = 0; c < cActual && charPos < cchLen; ++c)
+    int textPos = 0;
+    for (UINT32 c = 0; c < cActual && textPos < nWide; ++c)
     {
-        const int n = (int)clusters[c].length;
-        const double step = clusters[c].width / (n > 0 ? n : 1);
-        for (int k = 0; k < n && charPos < cchLen; ++k)
+        int units = (int)clusters[c].length;
+        if (units <= 0)
+            continue;
+        if (textPos + units > nWide)
+            units = nWide - textPos;
+        const int nChars = D2DCountChars(pszW, textPos, units);
+        textPos += units;
+        if (nChars <= 0)
+            continue;
+        const double step = clusters[c].width / nChars;
+        for (int k = 0; k < nChars; ++k)
         {
             acc += step;
-            pDx[charPos++] = (int)acc;
+            cumWidths.push_back(acc);
         }
     }
-    for (; charPos < cchLen; ++charPos)
-        pDx[charPos] = (int)acc;
+    // 控制字符等可能不产生 cluster，尾部字符按当前累计宽度补齐。
+    if (textPos < nWide)
+    {
+        const int nTail = D2DCountChars(pszW, textPos, nWide - textPos);
+        for (int k = 0; k < nTail; ++k)
+            cumWidths.push_back(acc);
+    }
+    const int nOut = (int)cumWidths.size();
+    if (pCharCount)
+        *pCharCount = nOut;
+    if (nOut <= 0)
+        return E_FAIL;
 
     // 与 layout 报告的总宽对齐，避免 cluster 累加的浮点误差导致光标/选区错位
+    double scale = 1.0;
     if (acc > 0.0 && totalWidth > 0)
+        scale = (double)totalWidth / acc;
+    for (int i = 0; i < nOut; ++i)
     {
-        const double scale = (double)totalWidth / acc;
-        if (fabs(scale - 1.0) > 1e-6)
-        {
-            for (int i = 0; i < cchLen; ++i)
-                pDx[i] = (int)(pDx[i] * scale);
-        }
+        int px = (int)ceil(cumWidths[i] * scale);
+        if (px > totalWidth)
+            px = totalWidth;
+        pDx[i] = px;
     }
-    pDx[cchLen - 1] = totalWidth;
+    pDx[nOut - 1] = totalWidth;
     return S_OK;
 }
 
@@ -1963,13 +2052,24 @@ HRESULT SRenderTarget_D2D::GetCurrentPositionEx(LPPOINT lpPoint)
     return S_OK;
 }
 
-HRESULT SRenderTarget_D2D::TextOut(int x, int y, LPCTSTR lpszString, int nCount)
+HRESULT SRenderTarget_D2D::TextOutA(int x, int y, LPCSTR lpszString, int nCount)
 {
+    if (!lpszString)
+        return E_INVALIDARG;
     if (nCount < 0)
-        nCount = (int)_tcslen(lpszString);
-    // 优化: 减少MeasureText调用，使用更大的初始矩形
-    RECT rc = { x, y, x + 10000, y + 10000 };
-    return DrawText(lpszString, nCount, &rc, DT_LEFT | DT_SINGLELINE);
+        nCount = (int)strlen(lpszString);
+    const SStringW wstr = S_CA2W(SStringA(lpszString, nCount), CP_ACP);
+    return TextOutW(x, y, wstr, wstr.GetLength());
+}
+
+HRESULT SRenderTarget_D2D::TextOutW(int x, int y, LPCWSTR lpszString, int nCount)
+{
+    if (!lpszString)
+        return E_INVALIDARG;
+    if (nCount < 0)
+        nCount = (int)wcslen(lpszString);
+    RECT rc = { x, y, x + 1000000, y + 1000000 };
+    return DrawTextW(lpszString, nCount, &rc, DT_LEFT | DT_SINGLELINE);
 }
 
 HRESULT SRenderTarget_D2D::DrawIconEx(int xLeft, int yTop, HICON hIcon, int cxWidth, int cyWidth, UINT diFlags)
@@ -4412,9 +4512,18 @@ void SPath_D2D::addString(THIS_ LPCTSTR pszText, int nLen, float x, float y, con
     if (!pTextFormat)
         return;
 
+    // DirectWrite 只接受 UTF-16；Windows ANSI/MBCS 构建的 LPCTSTR 需先转宽串。
+#if defined(_UNICODE)
+    const WCHAR *pszW = pszText;
+    const int nWLen = nLen;
+#else
+    const SStringW strW = S_CT2W(SStringT(pszText, nLen));
+    const WCHAR *pszW = strW;
+    const int nWLen = strW.GetLength();
+#endif
     // Create text layout to get text metrics
     SComPtr<IDWriteTextLayout> pTextLayout;
-    HRESULT hr = pDWriteFac->CreateTextLayout(pszText, nLen, pTextFormat, 10000.0f, 10000.0f, &pTextLayout);
+    HRESULT hr = pDWriteFac->CreateTextLayout(pszW, nWLen, pTextFormat, 10000.0f, 10000.0f, &pTextLayout);
     if (FAILED(hr) || !pTextLayout)
         return;
 

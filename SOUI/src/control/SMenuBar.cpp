@@ -162,7 +162,18 @@ UINT SMenuBarItem::PopMenu()
     if (IsUseMenuEx())
     {
         if (m_pMenuEx)
+        {
+#if defined(__EMSCRIPTEN__)
+            /* A1 协作化（wasm 单线程）：TrackPopupMenu 立即返回 0，菜单跟踪由
+             * 主泵 CoopStep 驱动；本函数的收尾（SetCheck(FALSE)、hook 卸载、
+             * m_pNowMenu 清理、EventSelectMenu）移入 CoopMenuEnd 回调，
+             * 不能在此提前执行——菜单还开着，hook 链与 m_pNowMenu 必须保留。 */
+            SMenuEx::SetCoopResultCallback(&SMenuBar::CoopMenuEnd, this);
+            m_pMenuEx->TrackPopupMenu(TPM_RETURNCMD, rcHost.left + rcMenu.left, rcHost.top + rcMenu.bottom + 2, m_pHostMenu->m_hWnd, GetScale());
+            return 0;
+#endif
             iRet = m_pMenuEx->TrackPopupMenu(TPM_RETURNCMD, rcHost.left + rcMenu.left, rcHost.top + rcMenu.bottom + 2, m_pHostMenu->m_hWnd, GetScale());
+        }
     }
     else
     {
@@ -201,6 +212,48 @@ UINT SMenuBarItem::PopMenu()
 
     return iRet;
 }
+
+#if defined(__EMSCRIPTEN__)
+/* A1 协作化（wasm）：SMenuEx 菜单栈退出后的收尾，对应 PopMenu 同步路径中
+ * TrackPopupMenu 返回之后的清理段。ctx 为发起弹出的 SMenuBarItem。 */
+void SMenuBar::CoopMenuEnd(int nCmdId, void *ctx)
+{
+    SMenuBarItem *pItem = (SMenuBarItem *)ctx;
+    if (!pItem)
+        return;
+    SMenuBar *pHost = pItem->m_pHostMenu;
+
+    pItem->SetCheck(FALSE);
+    pHost->m_bIsShow = FALSE;
+    if (pHost->m_pNowMenu != pItem || nCmdId == 0)
+    {
+        pHost->m_pNowMenu = NULL;
+        pHost->m_iNowMenu = -1;
+    }
+    else
+    {
+        pHost->m_pNowMenu->KillTimer(TIMER_POP);
+        pHost->m_iNowMenu = -1;
+        pHost->m_pNowMenu = NULL;
+    }
+
+    // uninstall hook and unbind this instance
+    HHOOK hMsgHook = SMenuBar::GetMsgHook();
+    if (hMsgHook)
+    {
+        ::UnhookWindowsHookEx(hMsgHook);
+        SMenuBar::SetMsgHook(NULL);
+    }
+    if (SMenuBar::GetMenuBar() == pHost)
+        SMenuBar::SetMenuBar(NULL);
+
+    // Send the selection event
+    EventSelectMenu evt_sel(pHost);
+    evt_sel.nMenuId = nCmdId;
+    evt_sel.pMenu = pItem;
+    pHost->FireEvent(evt_sel);
+}
+#endif
 
 HRESULT SMenuBarItem::OnAttrSrc(const SStringW &strValue, BOOL bLoading)
 {

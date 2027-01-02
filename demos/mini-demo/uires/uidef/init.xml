@@ -1,0 +1,18 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<UIDEF>
+	<unit defUnit="dp"/>
+	<deffont value="face:Microsoft YaHei UI,size:12"/>
+	<font src="values:font"/>
+	<skin src="values:skin"/>
+	<style>
+		<class name="cls_btn_primary" colorText="#FFFFFF" colorTextHover="#FFFFFF"
+			colorTextPush="#E0E7FF" colorTextDisable="#F8FAFC"
+			font="@font/f12b" align="center" valign="middle" cursor="hand" drawFocusRect="0"/>
+		<class name="cls_btn_ghost" colorText="#334155" colorTextHover="#0F172A"
+			colorTextPush="#1E293B" colorTextDisable="#94A3B8"
+			font="@font/f12" align="center" valign="middle" cursor="hand" drawFocusRect="0"/>
+		<class name="cls_btn_close" colorText="#E0E7FF" colorTextHover="#FFFFFF"
+			colorTextPush="#FFFFFF" colorTextDisable="#94A3B8"
+			font="@font/f22b" align="center" valign="middle" cursor="hand" drawFocusRect="0"/>
+	</style>
+</UIDEF>

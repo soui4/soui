@@ -24,10 +24,22 @@ INT_PTR SMessageBoxImpl::MessageBox(HWND hWnd, LPCTSTR lpText, LPCTSTR lpCaption
     SXmlNode xmlTemplate = SApplication::getSingletonPtr()->GetMessageBoxTemplate();
     if (!xmlTemplate)
         return ::MessageBox(hWnd, lpText, lpCaption, uType);
+#if defined(__EMSCRIPTEN__)
+    /* A1 协作化模态（wasm 单线程）：调用方多为栈对象（SMessageBox/NppMessageBox），
+     * 不能在其上进非阻塞模态——创建堆实例异步显示，栈壳立即返回 0。
+     * 参数经全局 s_MsgBoxInfo 传递（DoModalEx 的 CreateEx/WM_INITDIALOG 在
+     * 本次调用内同步完成，读取后才会被后续调用覆盖）。 */
+    s_MsgBoxInfo.pszText = lpText;
+    s_MsgBoxInfo.pszCaption = lpCaption;
+    s_MsgBoxInfo.uType = uType;
+    SMessageBoxImpl *pMsgBox = new SMessageBoxImpl();
+    return pMsgBox->DoModalEx(hWnd, NULL, NULL);
+#else
     s_MsgBoxInfo.pszText = lpText;
     s_MsgBoxInfo.pszCaption = lpCaption;
     s_MsgBoxInfo.uType = uType;
     return DoModal(hWnd);
+#endif
 }
 
 BOOL SMessageBoxImpl::OnSetIcon(UINT uType)

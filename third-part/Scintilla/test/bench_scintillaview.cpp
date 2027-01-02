@@ -320,12 +320,9 @@ void PaintNew(IRenderTarget *pRT, void *sci, const RECT &rcDirty, double *tEngin
     pRT->PushClipRect(&rcDirty, RGN_AND);
 
     CRect rcPaint(rcClient);
-    POINT ptOrg;
-    pRT->GetViewportOrg(&ptOrg);
     CRect rcClip;
     if (pRT->GetClipBox(&rcClip) == S_OK)
     {
-        rcClip.OffsetRect(-ptOrg.x, -ptOrg.y);
         if (!rcPaint.IntersectRect(&rcClient, &rcClip))
             rcPaint.SetRect(0, 0, 0, 0);
     }
@@ -492,7 +489,7 @@ void RunMicroBenchmarks(BenchApp &app, IRenderTarget *pRT, RenderBackend backend
         {
             int dx[128];
             SIZE sz = { 0, 0 };
-            pRT->MeasureTextEx(strT, strT.GetLength(), dx, &sz);
+            pRT->MeasureTextEx(strT, strT.GetLength(), dx, &sz, NULL);
         }
         exPointEx.push_back(NowUs() - t0);
 

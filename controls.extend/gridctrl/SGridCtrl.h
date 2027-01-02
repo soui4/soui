@@ -720,6 +720,11 @@ public:
         return m_pInplaceWnd;
     }
 
+    // Printing
+    STDMETHOD_(BOOL, Print)(THIS_ const SGridPrintSettings *pSettings, LPCTSTR pszPdfPath) OVERRIDE;
+    STDMETHOD_(BOOL, PrintPage)(THIS_ IRenderTarget *pRT, const SGridPrintPage *pPage,
+                                RECT rcTable, double scaleX, double scaleY) OVERRIDE;
+
     // Drag and drop support
     virtual void OnBeginDrag();
     virtual void OnDragEnter();

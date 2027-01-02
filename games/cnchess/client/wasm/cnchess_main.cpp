@@ -76,6 +76,7 @@ static HWND g_hWnd = NULL;
 static CMainDlg *g_pMain = NULL;
 static SAutoRefPtr<SGameTheme> g_pTheme;
 static MyProfile *g_pProfile = NULL;
+static BOOL g_bCleanedUp = FALSE;
 
 static int g_fbW = 0;
 static int g_fbH = 0;
@@ -226,6 +227,10 @@ extern "C"
 
     void CnchessPump(void)
     {
+        /* 清理入口调用后主循环已取消；残留的 rAF 排队回调直接空返，避免访问已释放对象。 */
+        if (g_bCleanedUp)
+            return;
+
         MSG msg;
         ++g_cPumps;
         g_cPumpTruncated = 0;
@@ -416,6 +421,49 @@ extern "C"
             pRect[3] = rc.bottom;
         }
         return 1;
+    }
+
+    /* 显式退出/清理入口（EXIT_RUNTIME=0 下 exit() 不跑 C++ 析构）：
+     * 停主循环、销毁主窗口、释放 MyProfile / SGameTheme / CMainDlg 与
+     * SApplication 单例。由共享宿主 soui-host.js 在 pagehide 时调用，也可手动调
+     * Module._SwinxDemoCleanup()。幂等：首次返回 0，重复调用返回 1。
+     * 不可从 SOUI 消息处理栈内调用。 */
+    int SwinxDemoCleanup(void)
+    {
+        if (g_bCleanedUp)
+            return 1;
+        g_bCleanedUp = TRUE;
+
+        emscripten_cancel_main_loop();
+
+        CMainDlg *pMain = g_pMain;
+        g_pMain = NULL;
+        g_hWnd = NULL;
+        if (pMain)
+        {
+            if (pMain->IsWindow())
+                pMain->DestroyWindow();
+            delete pMain;
+        }
+        delete g_pProfile;
+        g_pProfile = NULL;
+        g_pTheme = NULL;
+
+        SApplication *pApp = SApplication::getSingletonPtr();
+        if (pApp)
+            delete pApp;
+        return 0;
+    }
+
+    /* 探针：1 = 应用单例/主窗口仍在，0 = 已析构；供无头测试断言清理效果。 */
+    int SwinxProbeAppAlive(void)
+    {
+        return SApplication::getSingletonPtr() != NULL ? 1 : 0;
+    }
+
+    int SwinxProbeHostAlive(void)
+    {
+        return g_pMain != NULL ? 1 : 0;
     }
 }
 

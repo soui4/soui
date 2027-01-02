@@ -606,7 +606,7 @@ CZipFile::CZipFile(DWORD dwSize/*=0*/)
 			#elif defined(_WIN32)
 				wchar_t wFile[MAX_PATH];
 				int nLen = ::MultiByteToWideChar(CP_UTF8, 0, fh->GetName(), fh->fnameLen, wFile, MAX_PATH);
-				nLen = ::WideCharToMultiByte(CP_ACP,0,wFile,nLen,szFile,MAX_PATH);
+				nLen = ::WideCharToMultiByte(CP_ACP,0,wFile,nLen,szFile,MAX_PATH,NULL,NULL);
 				szFile[nLen > 0 ? nLen : 0]=0;
 			#else
 				strncpy(szFile,fh->GetName(),fh->fnameLen);

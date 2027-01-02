@@ -855,11 +855,15 @@ uint16_t SkScalerContext_GDI::generateCharToGlyph(SkUnichar utf32) {
         WORD outGlyphs[maxGlyphs];
         WORD logClust[numWCHAR];
         int numGlyphs;
-        HRZM(ScriptShape(fDDC, &fSC, utf16, numWCHAR, maxGlyphs, &si[0].a,
-                         outGlyphs, logClust, vsa, &numGlyphs),
-             "Could not shape character.");
-        if (1 == numGlyphs) {
-            index = outGlyphs[0];
+        // A missing glyph for a non-BMP character makes ScriptShape fail; that is a
+        // normal fallback to glyph 0. Do not trace it through HRZM: its
+        // "file(line) : error 0x..." text is reported as a build error by MSBuild
+        // when fun_test runs as a post-build step.
+        if (SUCCEEDED(ScriptShape(fDDC, &fSC, utf16, numWCHAR, maxGlyphs, &si[0].a,
+                                  outGlyphs, logClust, vsa, &numGlyphs))) {
+            if (1 == numGlyphs) {
+                index = outGlyphs[0];
+            }
         }
     }
     return index;
@@ -2646,7 +2650,7 @@ static bool FontHasCharacter2(HDC hdc, const LOGFONT &lf, WCHAR ch)
     HFONT hOldFont = (HFONT)::SelectObject(hdc, hFont);
 
     WORD glyphIndex = 0;
-    BOOL result = ::GetGlyphIndices(hdc, &ch, 1, &glyphIndex, GGI_MARK_NONEXISTING_GLYPHS);
+    BOOL result = ::GetGlyphIndicesW(hdc, &ch, 1, &glyphIndex, GGI_MARK_NONEXISTING_GLYPHS);
 
     ::SelectObject(hdc, hOldFont);
     ::DeleteObject(hFont);

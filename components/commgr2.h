@@ -7,8 +7,30 @@
 #include <commask.h>
 
 #ifndef SCOM_MASK
+#ifdef SOUI_MINI
+/* mini 模式下默认掩码只包含用户实际启用的组件（SOUI_BUILD_* 由 config.h 导出）：
+ * 未启用的分支在 SComMgr2 内联成 return FALSE，不产生任何符号引用。 */
+#define SCOM_MASK ( \
+    (SOUI_BUILD_TRANSLATOR * scom_mask_translator) | \
+    (SOUI_BUILD_LOG4Z * scom_mask_log4z) | \
+    (SOUI_BUILD_TASKLOOP * scom_mask_taskloop) | \
+    (SOUI_BUILD_RENDER_SKIA * scom_mask_render_skia) | \
+    (SOUI_BUILD_RENDER_GDI * scom_mask_render_gdi) | \
+    (SOUI_BUILD_RENDER_D2D * scom_mask_render_d2d) | \
+    (SOUI_BUILD_IMGDECODER_GDIP * scom_mask_imgdecoder_gdip) | \
+    (SOUI_BUILD_IMGDECODER_STB * scom_mask_imgdecoder_stb) | \
+    (SOUI_BUILD_IMGDECODER_WIC * scom_mask_imgdecoder_wic) | \
+    (SOUI_BUILD_RES_ZIP * scom_mask_resprovider_zip) | \
+    (SOUI_BUILD_RES_7ZIP * scom_mask_resprovider_7z) | \
+    (SOUI_BUILD_SCRIPT_LUA * scom_mask_script_lua) | \
+    (SOUI_BUILD_RES_IPC * scom_mask_ipcobject) | \
+    (SOUI_BUILD_HTTPCLIENT * scom_mask_httpclient) | \
+    (SOUI_BUILD_NETWORK * scom_mask_network) | \
+    (SOUI_BUILD_WS * scom_mask_ws))
+#else
 #define SCOM_MASK scom_mask_scom_all
-#endif 
+#endif
+#endif
     
 #if  defined(_WIN32) && !defined(__MINGW32__) && !defined(__MINGW64__) 
 #define COM_IMGDECODER  _T("imgdecoder-stb")

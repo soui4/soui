@@ -106,6 +106,16 @@ class SOUI_EXP SMenuBar : public SWindow {
      */
     static LRESULT CALLBACK MenuSwitch(int code, WPARAM wParam, LPARAM lParam);
 
+#if defined(__EMSCRIPTEN__)
+    /**
+     * @brief A1 协作化（wasm）：SMenuEx 菜单栈退出后的收尾回调，
+     *        对应 PopMenu 同步路径中 TrackPopupMenu 返回之后的清理段
+     * @param nCmdId 选中的菜单命令 ID（0=取消）
+     * @param ctx    发起弹出的 SMenuBarItem
+     */
+    static void CoopMenuEnd(int nCmdId, void *ctx);
+#endif
+
     SOUI_ATTRS_BEGIN()
         ATTR_BOOL(L"useMenuEx", m_bUseMenuEx, FALSE)
     SOUI_ATTRS_END()

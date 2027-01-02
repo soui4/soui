@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="12" height="6" viewBox="0 0 12 6">
+  <!-- Budget progress track, single state, translucent white over deep indigo. -->
+  <rect x="0" y="0" width="12" height="6" rx="3" fill="rgba(255,255,255,0.22)"/>
+</svg>

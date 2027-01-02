@@ -45,11 +45,16 @@
           <text text="" size="-2,10"/>
           <button name="btn_merge" text="Merge Cells" width="120" height="25" tip="Merge selected cells"/>
           <button name="btn_unmerge" text="Unmerge Cells" width="120" height="25" tip="Unmerge selected cells"/>
+          <text text="" size="-2,8"/>
+          <text text="Printing:" font="size:12,weight:bold"/>
+          <button name="btn_print_preview" text="Print Preview" width="120" height="25" tip="Preview and configure printing"/>
+          <button name="btn_print" text="Print" width="120" height="25" tip="Print the grid"/>
+          <button name="btn_save_pdf" text="Export PDF" width="120" height="25" tip="Save the grid as a PDF file"/>
         </window>
       </window>
       <!-- Status bar -->
       <window size="-2,30" colorBkgnd="#F0F0F0">
-        <text pos="10,5,-10,-5" text="Ready - Click color/datetime cells to test new features. Copy/paste between same cell types."/>
+        <text name="txt_status" pos="10,5,-10,-5" text="Ready - Click color/datetime cells to test new features. Copy/paste between same cell types."/>
       </window>
     </window>
   </root>

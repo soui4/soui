@@ -216,6 +216,23 @@ LRESULT SScintillaView::SendEditor(unsigned int uMsg, WPARAM wParam, LPARAM lPar
     return static_cast<LRESULT>(Scintilla_DirectFunction(m_sci, uMsg, wParam, lParam));
 }
 
+void SScintillaView::SetWindowText(LPCTSTR pszText)
+{
+    if (pszText)
+    {
+        SStringA strUtf8 = S_CT2A(pszText, CP_UTF8);
+        SetEditorText(strUtf8.c_str());
+    }
+}
+
+void SScintillaView::SetWindowTextU8(const char *pszTextUtf8)
+{
+    if (pszTextUtf8)
+    {
+        SetEditorText(pszTextUtf8);
+    }
+}
+
 void SScintillaView::SetEditorText(const char *pSrc)
 {
     if (m_sci)
@@ -750,12 +767,20 @@ bool SScintillaView::HandleClipboardShortcut(UINT nChar)
 
 void SScintillaView::OnChar(UINT nChar, UINT nRepCnt, UINT nFlags)
 {
-    // Win32 TranslateMessage translates Ctrl+C/X/V into WM_CHAR 0x03/0x18/0x16.
-    // Those were already consumed by HandleClipboardShortcut (WM_KEYDOWN was
-    // never forwarded, so the engine's lastKeyDownConsumed is still false);
-    // forwarding them would insert literal control bytes into the document.
-    if ((nChar == 0x03 || nChar == 0x16 || nChar == 0x18) &&
-        (::GetKeyState(VK_CONTROL) & 0x8000))
+    // Win32 TranslateMessage turns Ctrl+letter/symbol into a C0 control char
+    // (vk & 0x1F): Ctrl+Shift+A -> 0x01 (SOH), Ctrl+Shift+H -> 0x08 (BS),
+    // Ctrl+Shift+I -> 0x09 (TAB), Ctrl+Shift+J -> 0x0A (LF)...
+    // When the combination is not bound to a command, ScintillaWin's
+    // lastKeyDownConsumed stays false and the control byte is inserted as
+    // literal text (rendered as "SOH", "STX", ...). Ignore all C0 WM_CHAR
+    // under Ctrl (real BS/TAB/CR/ESC are handled on WM_KEYDOWN), matching
+    // Win32 EDIT control behavior; this also covers Ctrl+C/X/V which
+    // HandleClipboardShortcut already consumed.
+    const bool ctrl = (::GetKeyState(VK_CONTROL) & 0x8000) != 0 ||
+        (m_host && !m_host->IsNative() &&
+         ((::GetKeyState(VK_LWIN) & 0x8000) != 0 ||
+          (::GetKeyState(VK_RWIN) & 0x8000) != 0));
+    if (ctrl && nChar < 0x20)
         return;
     if (m_sci)
     {

@@ -132,3 +132,58 @@ TEST(soui_skin_scrollbar, bitmap_margin_scales_with_bitmap)
     // 位图在 SSkinImgList::_Scale 中已放大，margin 必须同步放大。
     EXPECT_EQ(8, dst.GetMarginForTest());
 }
+
+TEST(soui_skin_scrollbar, hover_fade_keeps_resting_frame_opaque)
+{
+    funtest::HeadlessApp app;
+
+    SAutoRefPtr<IBitmapS> pBmp;
+    ASSERT_TRUE(app.renderFactory->CreateBitmap(&pBmp));
+    ASSERT_TRUE(SUCCEEDED(pBmp->Init(144, 48, NULL)));
+
+    // 9 列 x 3 状态(16px 一格)：第 3 列为垂直滑块，状态 0 普通、状态 1 悬停。
+    LPBYTE pBits = (LPBYTE)pBmp->LockPixelBits();
+    for (int y = 0; y < 48; y++)
+    {
+        for (int x = 0; x < 144; x++)
+        {
+            BYTE cr = 240, cg = 240, cb = 240;
+            if (x >= 32 && x < 48 && y < 32)
+            {
+                // 普通态灰色，悬停态蓝色，便于区分两者与背景。
+                cr = y < 16 ? 128 : 76;
+                cg = y < 16 ? 128 : 153;
+                cb = y < 16 ? 128 : 234;
+            }
+            LPBYTE p = pBits + (y * 144 + x) * 4;
+            // 32bpp 位图内存首字节为 R，与 COLORREF 通道顺序一致。
+            p[0] = cr;
+            p[1] = cg;
+            p[2] = cb;
+            p[3] = 255;
+        }
+    }
+    pBmp->UnlockPixelBits(pBits);
+
+    CScrollbarScaleSkin skin;
+    skin.SetBitmapForTest(pBmp);
+
+    SAutoRefPtr<IRenderTarget> pRT;
+    ASSERT_TRUE(app.renderFactory->CreateRenderTarget(&pRT, 16, 40));
+    CRect rc(0, 0, 16, 40);
+    pRT->BeginDraw();
+    pRT->FillSolidRect(&rc, RGBA(255, 255, 255, 255));
+    // 悬停动画进行到一半：普通态底图必须保持不透明，否则背景会透出来。
+    skin.DrawByStateAnimated(pRT, &rc, MAKESBSTATE(SB_THUMBTRACK, SBST_HOVER, TRUE), 255, 0.5f);
+    pRT->EndDraw();
+
+    // 展开裁剪区以外仍是完整的普通态颜色，不能与白色背景混合变浅。
+    COLORREF crLeft = pRT->GetPixel(2, 20);
+    EXPECT_EQ(128, (int)GetRValue(crLeft));
+    EXPECT_EQ(128, (int)GetGValue(crLeft));
+    EXPECT_EQ(128, (int)GetBValue(crLeft));
+
+    // 裁剪区以内已混入悬停态蓝色。
+    COLORREF crRight = pRT->GetPixel(12, 20);
+    EXPECT_GT((int)GetBValue(crRight), (int)GetRValue(crRight));
+}

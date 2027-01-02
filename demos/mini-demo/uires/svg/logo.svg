@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="56" height="56" viewBox="0 0 56 56">
+  <!-- SOUI4 mini logo: gradient rounded square + white "S4" (vector, DPI-crisp).
+       Replaces logo.png which showed aliasing when scaled under GDI rendering. -->
+  <defs>
+    <linearGradient id="lg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8B5CF6"/>
+      <stop offset="1" stop-color="#4F46E5"/>
+    </linearGradient>
+  </defs>
+  <rect x="1" y="1" width="54" height="54" rx="14" fill="url(#lg)"/>
+  <!-- "S" -->
+  <path d="M 33.5 17.5 C 33.5 14.0 22.5 14.0 22.5 18.5 C 22.5 23.0 33.5 22.5 33.5 28.0 C 33.5 33.0 22.5 33.0 22.5 29.5"
+        fill="none" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="round"/>
+  <!-- "4" -->
+  <path d="M 40.5 31.5 L 40.5 16.5 L 34.5 25.5 L 43.5 25.5"
+        fill="none" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="28" viewBox="0 0 128 28">
+  <!-- Caption close button sprite, 4 states of 32x28 (r=8): caption-colored / red hover / red push / disable. -->
+  <rect x="0.5" y="0.5" width="31" height="27" rx="8" fill="#4338CA" stroke="#4338CA" stroke-width="1"/>
+  <rect x="32.5" y="0.5" width="31" height="27" rx="8" fill="#EF4444" stroke="#EF4444" stroke-width="1"/>
+  <rect x="64.5" y="0.5" width="31" height="27" rx="8" fill="#DC2626" stroke="#DC2626" stroke-width="1"/>
+  <rect x="96.5" y="0.5" width="31" height="27" rx="8" fill="#4338CA" stroke="#4338CA" stroke-width="1"/>
+</svg>

@@ -113,6 +113,15 @@ SImgFrame_STB::SImgFrame_STB(const BYTE *data, int w, int h, int nDelay,BOOL bMo
             upng_free(upng);
         }
         int *delays = NULL;
+#ifdef SOUI_MINI
+        // mini 模式只需要 PNG（含 APNG）解码，不编 stb 的 GIF/JPEG/BMP 等解码器。
+        unsigned char *data = stbi_load_from_memory((stbi_uc const *)pBuf, (int)bufLen, &width, &height, NULL, 4);
+        if (!data)
+            return 0;
+        delays = (int *)malloc(sizeof(int));
+        *delays = 0;
+        frames = 1;
+#else
         //test for gif
         unsigned char *data = stbi_load_gif_from_memory((const stbi_uc *)pBuf, (int)bufLen, &delays, &width, &height, &frames, &comp, STBI_rgb_alpha);
         if (!data)
@@ -126,6 +135,7 @@ SImgFrame_STB::SImgFrame_STB(const BYTE *data, int w, int h, int nDelay,BOOL bMo
             *delays = 0;
             frames = 1;
         }
+#endif//SOUI_MINI
         SASSERT(data);
         m_arrFrames.SetCount(frames);
         unsigned char *p = data;
@@ -291,6 +301,7 @@ SImgFrame_STB::SImgFrame_STB(const BYTE *data, int w, int h, int nDelay,BOOL bMo
             int ret = stbi_write_png(fileu8.c_str(), nWid, nHei, 4, pBits, nWid * 4);
             return ret ? S_OK : E_FAIL;
         }
+#ifndef SOUI_MINI
         else if(imgFmt == Img_TGA){
             int ret = stbi_write_tga(fileu8.c_str(),nWid,nHei,4,pBits);
         }
@@ -304,6 +315,7 @@ SImgFrame_STB::SImgFrame_STB(const BYTE *data, int w, int h, int nDelay,BOOL bMo
             int ret = stbi_write_jpg(fileu8.c_str(), nWid, nHei, 4, pBits, 90);
             return ret ? S_OK : E_FAIL;
         }
+#endif//SOUI_MINI
 		return E_NOTIMPL;
 	}
 

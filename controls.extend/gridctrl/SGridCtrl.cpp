@@ -12,6 +12,7 @@
 #include <commdlg.h>
 #include <res.mgr/SNamedValue.h>
 #include "SGridCtrl.h"
+#include "SGridPrint.h"
 
 // Custom clipboard format for cell types
 static UINT CF_GRIDCELLTYPES = 0;
@@ -495,8 +496,14 @@ BOOL  SGridCell::ValidateEdit(LPCTSTR str)
 
 BOOL  SGridCell::PrintCell(IRenderTarget* pRT, int nRow, int nCol, RECT rect)
 {
-    // Default implementation uses the same drawing as screen
-    return Draw(pRT, nRow, nCol, rect, TRUE);
+    // Printing uses the same cell rendering as the screen, but selection /
+    // focus / drop-highlight states must not bleed into the printed page.
+    // Touch m_nState directly to avoid Invalidate() from SetState().
+    const DWORD oldState = m_nState;
+    m_nState &= ~(SGVIS_SELECTED | SGVIS_FOCUSED | SGVIS_DROPHILITED);
+    const BOOL bRet = Draw(pRT, nRow, nCol, rect, TRUE);
+    m_nState = oldState;
+    return bRet;
 }
 
 IGridInplaceWnd *  SGridCell::CreateInplaceWnd(CTHIS_ int nRow,int nCol) SCONST{
@@ -6460,6 +6467,193 @@ SStringT SGridDateTimeCell::GetDateTimeText() const
                    m_sysTime.wYear, m_sysTime.wMonth, m_sysTime.wDay);
     }
     return str;
+}
+
+//------------------------------------------------------------------------
+// Printing support (shared with SGridPrintRenderer)
+//------------------------------------------------------------------------
+
+BOOL SGridCtrl::Print(const SGridPrintSettings *pSettings, LPCTSTR pszPdfPath)
+{
+    SGridPrintSettings settings =
+        pSettings ? *pSettings : gridPrintSettingsDefaults();
+    gridPrintSettingsNormalize(&settings);
+    if (settings.printSelection && !settings.hasSelection)
+    {
+        SCELLRANGE range;
+        if (GetSelectedCellRange(&range) && IsRangeValid(&range))
+        {
+            settings.hasSelection = TRUE;
+            settings.selection = range;
+        }
+    }
+    if (settings.documentTitle.empty())
+    {
+        const SStringW strTitle(GetWindowText(FALSE));
+        settings.documentTitle = std::wstring((const wchar_t *)strTitle);
+    }
+
+    SGridPrintTemplateContext ctx;
+    ctx.title = settings.documentTitle;
+    gridPrintFillDateTime(&ctx, time(NULL));
+
+    // Grid row/column sizes are in logical (96 dpi) pixels.
+    SGridPrintJobResult result;
+    if (pszPdfPath && *pszPdfPath)
+    {
+        const SStringW strPdf(pszPdfPath);
+        const std::string pdfPath =
+            gridPrintWideToUtf8(std::wstring((const wchar_t *)strPdf));
+        return gridPrintExecuteToPdf(this, settings, ctx, 96, pdfPath, &result)
+                   ? TRUE
+                   : FALSE;
+    }
+    if (gridPrintIsPdfDestination(settings))
+    {
+        const std::wstring pdfPath =
+            gridPrintSuggestedPdfPath(L"", settings.documentTitle);
+        return gridPrintExecuteToPdf(this, settings, ctx, 96,
+                                     gridPrintWideToUtf8(pdfPath), &result)
+                   ? TRUE
+                   : FALSE;
+    }
+    return gridPrintExecuteToPrinter(this, settings, ctx, 96, &result)
+               ? TRUE
+               : FALSE;
+}
+
+BOOL SGridCtrl::PrintPage(IRenderTarget *pRT, const SGridPrintPage *pPage,
+                          RECT rcTable, double scaleX, double scaleY)
+{
+    if (!pRT || !pPage || m_nRows <= 0 || m_nCols <= 0)
+        return FALSE;
+    if (scaleX <= 0.0)
+        scaleX = 1.0;
+    if (scaleY <= 0.0)
+        scaleY = 1.0;
+
+    CRect rc(rcTable);
+    pRT->FillSolidRect(&rc, m_crGridBkColor);
+
+    std::vector<int> rows, cols;
+    if (pPage->repeatFixedRows)
+    {
+        for (int r = 0; r < m_nFixedRows; ++r)
+            rows.push_back(r);
+    }
+    for (int r = pPage->rowStart; r <= pPage->rowEnd; ++r)
+    {
+        if (r >= 0 && r < m_nRows)
+            rows.push_back(r);
+    }
+    if (pPage->repeatFixedCols)
+    {
+        for (int c = 0; c < m_nFixedCols; ++c)
+            cols.push_back(c);
+    }
+    for (int c = pPage->colStart; c <= pPage->colEnd; ++c)
+    {
+        if (c >= 0 && c < m_nCols)
+            cols.push_back(c);
+    }
+    if (rows.empty() || cols.empty())
+        return TRUE;
+
+    std::vector<int> xs(cols.size() + 1, 0);
+    std::vector<int> ys(rows.size() + 1, 0);
+    xs[0] = rc.left;
+    for (size_t c = 0; c < cols.size(); ++c)
+        xs[c + 1] = xs[c] + smax(1, (int)(GetColumnWidth(cols[c]) * scaleX + 0.5));
+    ys[0] = rc.top;
+    for (size_t r = 0; r < rows.size(); ++r)
+        ys[r + 1] = ys[r] + smax(1, (int)(GetRowHeight(rows[r]) * scaleY + 0.5));
+
+    SPainter painter;
+    BeforePaint(pRT, painter);
+
+    // Draw normal cells (merged cells are drawn once below, over their range).
+    for (size_t r = 0; r < rows.size(); ++r)
+    {
+        for (size_t c = 0; c < cols.size(); ++c)
+        {
+            const int nRow = rows[r];
+            const int nCol = cols[c];
+            if (IsCellMerged(nRow, nCol))
+                continue;
+            CRect rcCell(xs[c], ys[r], xs[c + 1], ys[r + 1]);
+            IGridCell *pCell = GetCell(nRow, nCol);
+            if (pCell)
+                pCell->PrintCell(pRT, nRow, nCol, rcCell);
+            else
+                pRT->FillSolidRect(&rcCell, RGBA(255, 255, 255, 255));
+        }
+    }
+
+    // Draw merged cells clipped to the portion visible on this page.
+    for (int i = 0; i < m_MergedCells.GetCount(); ++i)
+    {
+        const SMergedCell &merged = m_MergedCells.GetAt(i);
+        int r0 = -1, r1 = -1, c0 = -1, c1 = -1;
+        for (size_t r = 0; r < rows.size(); ++r)
+        {
+            if (rows[r] >= merged.range.minRow && rows[r] <= merged.range.maxRow)
+            {
+                if (r0 < 0) r0 = (int)r;
+                r1 = (int)r;
+            }
+        }
+        for (size_t c = 0; c < cols.size(); ++c)
+        {
+            if (cols[c] >= merged.range.minCol && cols[c] <= merged.range.maxCol)
+            {
+                if (c0 < 0) c0 = (int)c;
+                c1 = (int)c;
+            }
+        }
+        if (r0 < 0 || c0 < 0)
+            continue;
+        CRect rcMerged(xs[c0] + 1, ys[r0] + 1, xs[c1 + 1], ys[r1 + 1]);
+        IGridCell *pCell =
+            GetCell(merged.masterCell.row, merged.masterCell.col);
+        if (pCell)
+            pCell->PrintCell(pRT, merged.masterCell.row, merged.masterCell.col,
+                             rcMerged);
+        else
+            pRT->FillSolidRect(&rcMerged, RGBA(255, 255, 255, 255));
+    }
+
+    if (m_nGridLines != SGVL_NONE)
+    {
+        SAutoRefPtr<IPenS> pPen, pOldPen;
+        pRT->CreatePen(PS_SOLID, m_crGridLineColor, 1, &pPen);
+        if (pPen)
+        {
+            pRT->SelectObject(pPen, (IRenderObj **)&pOldPen);
+            if (m_nGridLines & SGVL_VERT)
+            {
+                for (size_t c = 1; c < cols.size(); ++c)
+                {
+                    POINT pt[2] = {{xs[c], ys[0]},
+                                   {xs[c], ys[rows.size()]}};
+                    pRT->DrawLines(pt, 2);
+                }
+            }
+            if (m_nGridLines & SGVL_HORZ)
+            {
+                for (size_t r = 1; r < rows.size(); ++r)
+                {
+                    POINT pt[2] = {{xs[0], ys[r]},
+                                   {xs[cols.size()], ys[r]}};
+                    pRT->DrawLines(pt, 2);
+                }
+            }
+            if (pOldPen)
+                pRT->SelectObject(pOldPen, NULL);
+        }
+    }
+
+    AfterPaint(pRT, painter);
+    return TRUE;
 }
 
 SNSEND

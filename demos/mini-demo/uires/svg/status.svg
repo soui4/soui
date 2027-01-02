@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="28" viewBox="0 0 48 28">
+  <!-- Status bar background, single state, r=10. -->
+  <rect x="0.5" y="0.5" width="47" height="27" rx="10" fill="#F1F5F9"/>
+</svg>

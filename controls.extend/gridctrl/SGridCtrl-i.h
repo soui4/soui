@@ -18,6 +18,9 @@ typedef struct _SCELLRANGE
     int maxRow, maxCol;    /**< Bottom-right cell */
 }SCELLRANGE;
 
+struct SGridPrintSettings;
+struct SGridPrintPage;
+
 
 /**
  * @struct SGV_ITEM
@@ -418,6 +421,14 @@ DECLARE_INTERFACE_(IGridCtrl, ICtrl)
     STDMETHOD_(BOOL, GetCellRect)(THIS_ int nRow, int nCol, RECT *pRect) SCONST PURE;
     STDMETHOD_(BOOL, GetCellRectEx)(THIS_ int nRow, int nCol, RECT *pRect) SCONST PURE;
     STDMETHOD_(IGridInplaceWnd *,GetInplaceWnd)() SCONST PURE;
+
+    // Printing (see SGridPrint.h). Print() renders the whole grid using
+    // *pSettings (or defaults when NULL); a non-empty pszPdfPath saves a PDF,
+    // otherwise the job goes to the configured/default printer.
+    STDMETHOD_(BOOL, Print)(THIS_ const SGridPrintSettings *pSettings, LPCTSTR pszPdfPath) PURE;
+    // Draws one laid-out page into pRT within rcTable; used by SGridPrintRenderer.
+    STDMETHOD_(BOOL, PrintPage)(THIS_ IRenderTarget *pRT, const SGridPrintPage *pPage,
+                                RECT rcTable, double scaleX, double scaleY) PURE;
 };
 
 // {F2A8B7C3-4D5E-4F6A-8B9C-1D2E3F4A5B00}

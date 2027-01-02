@@ -36,6 +36,7 @@ static int UTF8CharBytes(unsigned char lead)
     return 1;
 }
 
+
 } // namespace
 
 class SurfaceSOUI : public ::Surface {
@@ -155,22 +156,26 @@ class SurfaceSOUI : public ::Surface {
         m_bMetricsValid = true;
     }
 
-    SStringT ConvertText(const char *s, int len) const
+    SStringW ConvertTextW(const char *s, int len) const
     {
-        int cp = m_unicodeMode ? CP_UTF8 : m_codePage;
-        return S_CA2T(SStringA(s, len), cp);
+        // Scintilla 在 UTF-8 模式下给的是 UTF-8 字节；旧代码页模式下给的是
+        // m_codePage 字节（0 表示单字节，按 CP_ACP 处理）。统一转成宽串交给
+        // W 版测量/绘制：Windows 为 UTF-16（非 BMP 字符是代理对、按 1 个
+        // Unicode 字符计），POSIX 为 UTF-32。
+        const UINT cp = m_unicodeMode ? CP_UTF8 : (m_codePage ? m_codePage : CP_ACP);
+        return S_CA2W(SStringA(s, len), cp);
     }
 
     void DrawTextCommon(::PRectangle rc, ::Font &font_, ::XYPOSITION ybase, const char *s, int len, UINT fuOptions)
     {
         if (!SetFont(font_) || !s || len <= 0)
             return;
-        SStringT strT = ConvertText(s, len);
-        if (strT.IsEmpty())
+        const SStringW strW = ConvertTextW(s, len);
+        if (strW.IsEmpty())
             return;
         UpdateMetrics();
         CRect rcw = SOUIRect(rc);
-        // SOUI 的 TextOut 使用 TA_TOP，而 Scintilla 传入的是 baseline，
+        // SOUI 的 TextOutW 使用 TA_TOP，而 Scintilla 传入的是 baseline，
         // 减去当前字体的 ascent 即可对齐到同一基线（GDI / Skia 一致）。
         const int x = (int)rc.left;
         const int y = (int)ybase - (int)m_tm.tmAscent;
@@ -182,7 +187,7 @@ class SurfaceSOUI : public ::Surface {
             m_pRT->PushClipRect(&rcw, RGN_AND);
             ++m_nClipPushes;
         }
-        m_pRT->TextOut(x, y, strT, strT.GetLength());
+        m_pRT->TextOutW(x, y, strW, strW.GetLength());
         if (bClipped)
         {
             m_pRT->PopClip();
@@ -531,41 +536,35 @@ public:
         if (!SetFont(font_) || !s || len <= 0)
             return;
 
-        // 一次把 UTF-8/DBCS 转换为 TCHAR 序列，并记录每个 TCHAR 覆盖的原始字节跨度。
-        std::vector<TCHAR> chars;
-        std::vector<int> steps;
-        chars.reserve(len);
-        steps.reserve(len);
-        int i = 0;
-        while (i < len)
-        {
-            const int nBytes = m_unicodeMode
-                ? UTF8CharBytes((unsigned char)s[i])
-                : ::Platform::DBCSCharLength(m_codePage, s + i);
-            const int step = (nBytes >= 1 && i + nBytes <= len) ? nBytes : 1;
-            const SStringT one = ConvertText(s + i, step);
-            for (int t = 0; t < one.GetLength(); ++t)
-            {
-                chars.push_back(one[t]);
-                steps.push_back(step);
-            }
-            i += step;
-        }
-        if (chars.empty())
+        // 整段转换成宽串后一次测量。W 版 MeasureTextEx 按 Unicode 字符（码点）
+        // 输出累计结束位置（代理对算一个字符），与 Scintilla 的输入字符一一对应，
+        // 无需在 WCHAR 跨度与输入字节之间来回映射。
+        const SStringW text = ConvertTextW(s, len);
+        if (text.IsEmpty())
             return;
 
-        // IRenderTarget::MeasureTextEx 一次返回每个字符的累计结束位置
-        // （同 GDI GetTextExtentExPoint 的 lpDx），避免逐前缀调用 MeasureText。
-        std::vector<int> dx(chars.size(), 0);
-        if (FAILED(m_pRT->MeasureTextEx(&chars[0], (int)chars.size(), &dx[0], NULL)))
+        // pDx 缓冲区需容纳 text 的 WCHAR 数；实际写入的字符数不大于 WCHAR 数。
+        std::vector<int> dx((size_t)text.GetLength(), 0);
+        int nChars = 0;
+        if (FAILED(m_pRT->MeasureTextExW(text, text.GetLength(), &dx[0], NULL, &nChars)) || nChars <= 0)
             return;
 
         int bytePos = 0;
-        for (size_t k = 0; k < chars.size(); ++k)
+        int charIndex = 0;
+        int lastX = 0;
+        while (bytePos < len)
         {
-            for (int b = 0; b < steps[k] && bytePos + b < len; ++b)
-                positions[bytePos + b] = (::XYPOSITION)dx[k];
-            bytePos += steps[k];
+            const int nBytes = m_unicodeMode
+                ? UTF8CharBytes((unsigned char)s[bytePos])
+                : ::Platform::DBCSCharLength(m_codePage, s + bytePos);
+            const int step = (nBytes >= 1 && bytePos + nBytes <= len) ? nBytes : 1;
+            // 一个 Scintilla 字符对应 MeasureTextExW 的一个 Unicode 字符；
+            // 转换异常丢失字符时沿用上一个结束位置，保持 positions 单调。
+            if (charIndex < nChars)
+                lastX = dx[charIndex++];
+            for (int b = 0; b < step && bytePos + b < len; ++b)
+                positions[bytePos + b] = (::XYPOSITION)lastX;
+            bytePos += step;
         }
     }
 
@@ -573,9 +572,9 @@ public:
     {
         if (!SetFont(font_) || !s || len <= 0)
             return 0;
-        SStringT strT = ConvertText(s, len);
+        const SStringW strW = ConvertTextW(s, len);
         SIZE sz = { 0, 0 };
-        m_pRT->MeasureText(strT, strT.GetLength(), &sz);
+        m_pRT->MeasureTextW(strW, strW.GetLength(), &sz);
         return (XYPOSITION)sz.cx;
     }
 

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="28" viewBox="0 0 192 28">
+  <!-- Edit background sprite, 4 states of 48x28 (r=8): normal / hover / pushdown / disable. -->
+  <rect x="0.5" y="0.5" width="47" height="27" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+  <rect x="48.5" y="0.5" width="47" height="27" rx="8" fill="#FFFFFF" stroke="#6366F1" stroke-width="1"/>
+  <rect x="96.5" y="0.5" width="47" height="27" rx="8" fill="#FFFFFF" stroke="#6366F1" stroke-width="1"/>
+  <rect x="144.5" y="0.5" width="47" height="27" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+</svg>

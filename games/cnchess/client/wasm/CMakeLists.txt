@@ -83,7 +83,7 @@ set(_soui_cnchess_preload
 #     随后注入的 Ctrl+V 才读得到（符号在 swinx/platform/wasm/SConnection.cpp 里，
 #     不是演示专有，cnchess 直接复用）
 set(_soui_cnchess_exports
-    "_main,_CnchessStat,_CnchessPump,_CnchessMouse,_CnchessWheel,_CnchessKey,_CnchessText,_CnchessCaretPos,_CnchessPlayEffectSound,_CnchessClick,_CnchessChildRect,_CnchessChildText,_CnchessChildVisible,_CnchessChildCount,_CnchessSetText,_SwinxClipboardSetBrowserText,_malloc,_free,_SwinxFbBits,_SwinxFbWidth,_SwinxFbHeight,_SwinxFbStride,_SwinxFbLogicalWidth,_SwinxFbLogicalHeight,_SwinxFbRequests,_SwinxFbPresents")
+    "_main,_CnchessStat,_CnchessPump,_CnchessMouse,_CnchessWheel,_CnchessKey,_CnchessText,_CnchessCaretPos,_CnchessPlayEffectSound,_CnchessClick,_CnchessChildRect,_CnchessChildText,_CnchessChildVisible,_CnchessChildCount,_CnchessSetText,_SwinxClipboardSetBrowserText,_SwinxDemoCleanup,_SwinxProbeAppAlive,_SwinxProbeHostAlive,_malloc,_free,_SwinxFbBits,_SwinxFbWidth,_SwinxFbHeight,_SwinxFbStride,_SwinxFbLogicalWidth,_SwinxFbLogicalHeight,_SwinxFbRequests,_SwinxFbPresents")
 
 # 页面宿主用仓库级共用的 tools/wasm/soui-host.js（下载进度、上屏、键鼠/滚轮注入、
 # IME 代理、剪贴板、WebAudio 音效、崩溃上报都在里面）。壳页 cnchess.html 只写自己的
