@@ -1,7 +1,6 @@
 
+add_subdirectory(mini-demo)
 if(SOUI_MINI)
-    # mini 模式只构建体积验证用的基础 demo，其他 demo 可能依赖已关闭的扩展组件。
-    add_subdirectory(mini-demo)
     return()
 endif()
 

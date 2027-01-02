@@ -302,6 +302,15 @@ class SOUI_EXP SwndContainerImpl
     BOOL OnFrameSetCursor(const CPoint &pt);
 
     /**
+     * @brief Reconciles the hovered window when an operation resolves a new
+     *        hit-test target outside the WM_MOUSEMOVE path.
+     * @param hNew New hovered SWND (may be 0).
+     * @param uFlag Mouse key flags reported to WM_MOUSEHOVER.
+     * @param pt Root-client coordinates used for the hit-test.
+     */
+    void SyncHoverWindow(SWND hNew, UINT uFlag, CPoint pt);
+
+    /**
      * @brief Handles mouse events within the frame.
      * @param uMsg Message identifier.
      * @param wParam Additional message-specific information.

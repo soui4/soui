@@ -456,6 +456,43 @@ BOOL SwndContainerImpl::OnFrameSetCursor(const CPoint &pt)
     return FALSE;
 }
 
+void SwndContainerImpl::SyncHoverWindow(SWND hNew, UINT uFlag, CPoint pt)
+{
+    if (m_hHover == hNew)
+        return;
+
+    SWND hOld = m_hHover;
+    m_hHover = hNew;
+
+    SWindow *pOldHover = SWindowMgr::GetWindow(hOld);
+    if (pOldHover)
+    {
+        // A window using trackMouseEvent stays hovered until the pointer leaves
+        // its own bounds, matching OnFrameMouseMove's hover retention.
+        BOOL bLeave = TRUE;
+        if (pOldHover->GetStyle().m_bTrackMouseEvent)
+        {
+            CPoint ptOld = pt;
+            pOldHover->TransformPointEx(ptOld);
+            bLeave = !pOldHover->IsContainPoint(ptOld, FALSE);
+        }
+        if (bLeave && !pOldHover->IsDisabled(TRUE))
+        {
+            if (m_uNcHitTest != HTCLIENT)
+                pOldHover->SSendMessage(WM_NCMOUSELEAVE, m_uNcHitTest, 0);
+            pOldHover->SSendMessage(WM_MOUSELEAVE);
+        }
+    }
+
+    SWindow *pNewHover = SWindowMgr::GetWindow(hNew);
+    if (pNewHover && !pNewHover->IsDisabled(TRUE) && !(pNewHover->GetState() & WndState_Hover))
+    {
+        if (m_uNcHitTest != HTCLIENT)
+            pNewHover->SSendMessage(WM_NCMOUSEHOVER, m_uNcHitTest, MAKELPARAM(pt.x, pt.y));
+        pNewHover->SSendMessage(WM_MOUSEHOVER, uFlag, MAKELPARAM(pt.x, pt.y));
+    }
+}
+
 void SwndContainerImpl::OnFrameMouseEvent(UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
     SWindow *pCapture = SWindowMgr::GetWindow(m_hCapture);
@@ -476,7 +513,7 @@ void SwndContainerImpl::OnFrameMouseEvent(UINT uMsg, WPARAM wParam, LPARAM lPara
     else
     {
         CPoint pt(GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam));
-        m_hHover = m_pRoot->SwndFromPoint(pt);
+        SyncHoverWindow(m_pRoot->SwndFromPoint(pt), (UINT)(wParam & 0xFFFF), pt);
         SWindow *pHover = SWindowMgr::GetWindow(m_hHover);
         if (pHover && !pHover->IsDisabled(TRUE))
         {
@@ -508,7 +545,7 @@ LRESULT SwndContainerImpl::OnFrameMouseWheel(UINT uMsg, WPARAM wParam, LPARAM lP
         if (IsSendWheel2Hover())
         {
             CPoint pt(GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam));
-            m_hHover = m_pRoot->SwndFromPoint(pt);
+            SyncHoverWindow(m_pRoot->SwndFromPoint(pt), (UINT)(wParam & 0xFFFF), pt);
             pWndTarget = SWindowMgr::GetWindow(m_hHover);
         }
         else

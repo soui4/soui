@@ -2,7 +2,6 @@
 #include <SAppCfg.h>
 #include <core/SHostWnd.h>
 #include <helper/SAdapterBase.h>
-
 using namespace SOUI;
 
 static ULONGLONG GetSelfFileSize()

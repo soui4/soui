@@ -41,8 +41,9 @@ namespace funtest
 	public:
 		int m_nFiredEvents;
 		DWORD m_nLastEventId;
+		BOOL m_bSendWheel2Hover;
 	public:
-		TestContainer():m_nFiredEvents(0),m_nLastEventId(0){
+		TestContainer():m_nFiredEvents(0),m_nLastEventId(0),m_bSendWheel2Hover(FALSE){
 		  }
         /**
          * @brief 容器层收到的事件计数。
@@ -88,7 +89,7 @@ namespace funtest
 
         STDMETHOD_(BOOL, IsSendWheel2Hover)(CTHIS) SCONST OVERRIDE
         {
-            return FALSE;
+            return m_bSendWheel2Hover;
         }
 
         STDMETHOD_(int, GetScale)(CTHIS) SCONST OVERRIDE

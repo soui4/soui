@@ -75,6 +75,7 @@ class SouiTestFixture : public ::testing::Test
     {
         SWindow *root = new SWindow();
         m_roots.push_back(root);
+        m_container->SetRoot(root);
         EXPECT_TRUE(funtest::CreateRootFromXml(*root, m_container, xml));
         root->SetVisible(TRUE);
         root->OnRelayout(rc);
